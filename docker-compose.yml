@@ -1,0 +1,36 @@
+# Members area + Postgres on one machine.
+# 1. cp .env.example .env, then fill SITE_URL, REGLAGES_CLE and an e-mail service (see README).
+# 2. docker compose up -d
+# 3. docker compose logs app | grep -i installation   → the setup code for the first run
+# Put a reverse proxy with HTTPS (Caddy, Nginx, Traefik) in front of port 3000:
+# login cookies are only sent over HTTPS.
+
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://members:${POSTGRES_PASSWORD:-change-me}@db:5432/members
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: members
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+      POSTGRES_DB: members
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U members -d members"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  db-data:

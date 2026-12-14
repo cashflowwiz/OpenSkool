@@ -1,0 +1,639 @@
+# Members area
+
+A members area to sell and teach your own online courses: courses split into sections and lessons
+(Vimeo or YouTube video + text), progress tracking, comments, notifications, a Skool-style community,
+passwordless login, and an admin panel with revenue (MRR, ARR), subscribers and churn. Payments come
+from **Stripe** or **Whop**. The interface is in French.
+
+**[English](#english)** · **[Français](#français)**
+
+---
+
+## English
+
+### What you get
+
+| For your members | For you (admin) |
+| --- | --- |
+| Courses › sections › lessons, Vimeo or YouTube | Figures: MRR, ARR, revenue per day, revenue per subscriber |
+| Progress, "mark as done", thumbs up | Subscribers, churn (who left and when), gift an access |
+| Comments under every lesson, notifications | Moderate comments and community posts |
+| Community: categories, polls, GIFs, attachments (you approve posts with links or files) | Content: courses, sections, lessons, drafts |
+| "My account": purchases, receipts, manage the subscription | Announcements by e-mail, call-to-action cards, tracking pixels |
+| Login by e-mail code or link, no password | Brand (name, logo, colour), sales page, payments |
+
+Stack: Next.js 16 (App Router), React 19, Postgres. No external service is needed to try it locally.
+
+### 1. Try it on your computer (5 minutes)
+
+Requirements: Node.js 20.9 or later.
+
+```bash
+npm install
+npm run dev
+```
+
+Open http://localhost:3210. A built-in database (PGlite, stored in `.data/`) is created on the spot.
+The terminal prints a **setup code** such as `ABCD-EFGH`: you need it on the first screen.
+
+E-mails (login codes, welcome e-mails) are not sent locally: they are written as files in `.outbox/`,
+and the login code is in the subject line.
+
+Want a site already full of demo data (24 fake customers, revenue, comments)? Run `npm run db:seed`
+before `npm run dev`, then log in as `admin@example.com`.
+
+### 2. First run
+
+The first visit opens `/installation`, four steps:
+
+1. **Account**: the setup code, then your name and e-mail. You become the trainer and administrator.
+2. **Brand**: the name of your school, a logo (PNG, JPEG or WebP, 1 MB max), a colour, a support e-mail
+   and the links shown in the footer.
+3. **Content**: add two demo courses to see how it looks, or start empty.
+4. **Payment**: connect Stripe or Whop now, or later from admin › Intégrations › Paiements.
+
+Everything set here can be changed later in the admin.
+
+If the code is lost: locally, restart `npm run dev` (a new one is printed each time). Online, either read
+the server log again, or set `SETUP_TOKEN` to a code of your choice (8 characters or more) and restart.
+
+### 3. Put it online with ExtraOrbital (recommended)
+
+[ExtraOrbital](https://extraorbital.dev) hosts the site, its Postgres database and its e-mail sending,
+and fills most settings by itself from `.env.example`. Three commands:
+
+```bash
+npx extraorbital add neon          # a Postgres database for the project
+npx extraorbital deploy            # builds and puts the site online, prints its address
+npx extraorbital logs --prod       # the server log: the setup code is there
+```
+
+`npm run deploy` does the same as the second line. Then open the printed address: it starts the first run.
+
+What ExtraOrbital fills for you, at every deploy:
+- `SITE_URL`: the site's address (your own domain once it is live);
+- `REGLAGES_CLE`: a random encryption key, created once and kept;
+- `ADMIN_EMAILS`: the e-mail of the account that deploys;
+- `POSTGRES_URL`: from the `neon` database.
+
+**Your own domain and e-mails.** Login codes must be e-mailed, so the site needs a sending domain:
+
+```bash
+npx extraorbital domains check myacademy        # available names and prices
+npx extraorbital domains buy myacademy.com      # or: domains attach courses.example.com --wait
+npx extraorbital emails                         # sending status
+npx extraorbital deploy                         # once more, so the site picks up the domain
+```
+
+With a domain, `SES_API_URL`, `SES_API_KEY` and `SES_FROM_DOMAIN` are set for you: e-mails leave from
+`connexion@e.myacademy.com` under your brand name, and mail sent to `@myacademy.com` is forwarded to you.
+
+Before deploying, `npx extraorbital deploy --check` lists any variable production would still lack.
+`npx extraorbital deployments` lists versions and `npx extraorbital rollback` goes back one.
+
+### 4. Other hosts
+
+#### Vercel
+
+1. Create a Postgres database (Neon, Supabase, Vercel Postgres…).
+2. Import the project in Vercel and set the variables of `.env.example` in Project › Settings ›
+   Environment Variables, replacing every `{…}` template with a real value:
+   - `SITE_URL=https://your-domain`;
+   - `POSTGRES_URL` or `DATABASE_URL`;
+   - `REGLAGES_CLE`: generate it with `openssl rand -hex 32`;
+   - `ADMIN_EMAILS`: your e-mail, or leave it empty;
+   - `MAIL_FROM`, plus `RESEND_API_KEY` or your own SES keys.
+3. Deploy, then read the setup code in the function logs (or set `SETUP_TOKEN` beforehand).
+
+#### Docker (your own server)
+
+```bash
+cp .env.example .env      # fill SITE_URL, REGLAGES_CLE, MAIL_FROM and an e-mail service
+docker compose up -d      # the site on port 3000 + a Postgres database
+docker compose logs app | grep -i installation    # the setup code
+```
+
+`docker-compose.yml` sets `DATABASE_URL` to its own Postgres; set `POSTGRES_PASSWORD` in your shell or in
+`.env`. Put a reverse proxy with HTTPS (Caddy, Nginx, Traefik) in front of port 3000: login cookies are
+HTTPS-only. The image alone: `docker build -t members-area .`, with `DATABASE_URL` pointing to any Postgres.
+
+### 5. Settings
+
+Every variable is explained in [`.env.example`](.env.example). Most settings live in the admin:
+
+| Admin tab (Réglages holds Identité, Google, Page de vente; Intégrations holds Paiements, Giphy, Pixels) | What |
+| --- | --- |
+| Paiements | Stripe and Whop keys (stored encrypted), webhook addresses to copy, products that open the whole area |
+| Identité | Name, description, logo, browser-tab icon, colour, support e-mail, footer links |
+| Google | The site's address, title and description on Google, share image for social networks, whether Google may list the sales page |
+| Invitations | Links that open free access, see below |
+| Activité | Members active per day, week and month, visits, visitors and conversion of the sales page |
+| Page de vente | The home page for visitors: title, promise, bullet points, price, button, payment link or Whop checkout |
+| Pixels | Google Analytics, Google Ads, Meta, TikTok |
+| Contenu | Courses, sections, lessons; each course gets the product reference of your payment provider |
+
+Time zone and currency: `TIMEZONE` (default Europe/Paris) and `CURRENCY` (default EUR).
+
+### 6. Payments
+
+When someone pays, the provider calls the site; the site creates the member's account, opens their access
+and e-mails them a login link. Nobody needs an account before paying.
+
+**Stripe**
+1. Developers › API keys: create a **restricted key** (read access is enough, plus write on Customer
+   portal if members should manage their subscription) and paste it in admin › Intégrations › Paiements.
+2. Developers › Webhooks › Add destination: the address shown in admin › Intégrations › Paiements
+   (`https://your-site/api/paiements/stripe`), with these events: `checkout.session.completed`,
+   `checkout.session.async_payment_succeeded`, `customer.subscription.created`,
+   `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`,
+   `invoice.payment_failed`, `charge.refunded`. Paste its signing secret (`whsec_…`) in the admin.
+3. In each course (admin › Contenu), enter the Stripe product (`prod_…`) or price (`price_…`) and the
+   Payment Link (`https://buy.stripe.com/…`). A product listed under "ouvre tout l'espace" opens every course.
+
+**Whop**
+1. Developer › Webhooks (API v1): the address `https://your-site/api/paiements/whop`, events
+   `membership.activated`, `membership.updated`, `membership.deactivated`, `payment.succeeded`,
+   `refund.created`, `refund.updated`. Paste its secret in admin › Intégrations › Paiements.
+2. In each course, enter the Whop product (`prod_…`) or plan (`plan_…`). On the sales page, a Whop plan
+   shows Whop's checkout embedded in the page.
+
+**When a subscriber leaves** (Whop and Stripe alike): a subscriber who cancels, or whose subscription the provider
+ends before term, keeps access until the last day of the period they paid for, and still counts as a member
+until then (community card, figures, activity, announcement recipients). Access then closes by itself. Only a
+full refund closes it at once.
+
+**Another provider** (Paddle, Lemon Squeezy, PayPal…): add `src/lib/paiements/<id>.ts` with a `recevoir`
+function that checks the signature and turns the event into a `CommandeNormalisee`, using `whop.ts` and
+`stripe.ts` as models; register its secrets in `src/lib/reglages.ts` and add it to `FOURNISSEURS` in
+`src/lib/paiements/index.ts`. The admin and the first run then show it on their own.
+
+**Free access**: admin › Abonnés › "Offrir un accès" opens one course or the whole area to any e-mail.
+
+**Invitation links** (admin › Invitations): a link you share. When creating it you choose:
+- what it opens: the whole area (including courses published later) or one course; the community comes with it;
+- for how long: unlimited, or 7, 14, 30, 90 days or 1 year, after which access closes by itself;
+- for how many people: unlimited, or a number of seats;
+- until when the link works: no end, or a date.
+
+What a link never gives: administrator rights, or revenue (the access is free and does not count in MRR or churn).
+The link alone logs nobody in: the person enters their e-mail, confirms it with the usual code, and only then
+gets access. "Arrêter le lien" stops new entries; "Arrêter et retirer les accès" also closes the access it gave.
+
+### 7. Security
+
+- **No password.** Login by a 6-digit code or a link, single use, valid 15 minutes, stored as a hash;
+  5 tries per code and 10 wrong codes per address per day; the same answer whether the address is a
+  member or not. Sessions are stored in the database and revocable, in an `__Host-` httpOnly cookie.
+- **The first run is protected** by the setup code, so nobody can claim a fresh site before you.
+- **Payments**: every webhook is signed and checked in constant time on the raw body; Stripe state is
+  read again from Stripe's API. Access comes only from the provider's confirmed state.
+- **Secrets pasted in the admin** are encrypted (AES-256-GCM) with `REGLAGES_CLE`. Keep that key safe and
+  never change it once set.
+- A locked lesson sends neither its video nor its text to the browser. Logos are PNG, JPEG or WebP only
+  (no SVG, which can carry scripts). A community post with a link, a video or an attachment waits for your approval.
+- Parameterised SQL, Markdown without raw HTML, a nonce-based Content Security Policy, the page cannot be
+  framed, and members never see each other's e-mail addresses.
+- Vimeo: set each video to "Hide from Vimeo" and restrict embedding to your domain.
+
+### 8. Development
+
+```bash
+npm run typecheck    # TypeScript
+npm test             # tests on an in-memory database
+npm run db:seed      # demo data
+npm run installation:code   # print a new setup code (site not installed yet)
+```
+
+The schema is `db/schema.sql`. It is applied on every start when it changes, and is idempotent: to evolve
+it, add `alter table … add column if not exists …` at the end. Code and comments are in French.
+
+### 9. Roadmap: what it takes to make it a real product
+
+Each line says what it is, why it helps, and where it stands: **done**, **partly** or **to do**.
+It is a list of landmarks: not everything has to be built, least of all at the start.
+
+**Selling**
+- Stripe as well as Whop: trainers keep the payment tool they know, and Stripe is the most common. *Done.*
+- Several prices per course (monthly, yearly, one-off, instalments): every trainer sells their own way; today a course has a single purchase link. *To do.*
+- Stripe checkout inside the page, like Whop's: buyers never leave the site, so fewer drop out. *To do.*
+- Discount codes and free trials set from the admin: launch an offer without touching code (Stripe and Whop already support them on their side). *To do.*
+- Bundles of several courses at one price: a bigger basket per customer. *Partly: one product can already open the whole area.*
+- An offer right after a purchase (the next course): more revenue without ads. *To do.*
+- Affiliates: one link per ambassador, commission computed: happy students become sellers. *To do.*
+- Invoices in the trainer's name, with VAT: required by business customers. *Partly: Stripe or Whop receipts are shown.*
+
+**Catalogue and public pages**
+- A public catalogue of every course: visitors see everything on sale without an account. *To do.*
+- One sales page per course (promise, curriculum, price, reviews, FAQ, button): each course sells on its own; today there is one sales page for the whole area. *To do.*
+- Curriculum visible before buying, with one or two free lessons: a taste makes people buy. *Partly: locked lessons are blurred, but only after logging in.*
+- Student reviews and testimonials: proof sells best. *To do.*
+- Edit pages with blocks, no developer: the trainer changes their sales page alone. *To do.*
+
+**Languages and countries**
+- Choice of interface language (French, English, Spanish, German…): opens the product to trainers worldwide; today everything is in French. *To do.*
+- Language chosen by each student: trainers often teach students from several countries. *To do.*
+- Translated courses, one version per language: sell the same course in several countries. *To do.*
+- Currency and time zone settings: amounts and dates are right everywhere. *Done.*
+
+**Being found on Google and by AI assistants**
+- Public pages open to Google (catalogue, sales pages): *Partly: the sales page, if the trainer allows it (admin › Réglages › Google).*
+- A sitemap and robots file for Google: every public page gets found. *Done for the sales page.*
+- Title, description and share image: a link shared on social networks looks right. *Partly: one setting for the whole area and its sales page.*
+- "Course" data Google can read (price, rating, length): stars and price show in search results. *To do.*
+- Free articles (blog): brings visitors without paying for ads. *To do.*
+- Fast pages, measured: Google ranks fast sites higher. *To do.*
+
+**Course content**
+- Upload videos directly, no Vimeo account: most trainers do not have one. *To do.*
+- Downloadable files in each lesson (PDFs, templates): course material is expected. *Partly: a link in the lesson text.*
+- A simple text editor, like a document: today text is written with formatting symbols. *To do.*
+- Quizzes and exercises: check that students understood. *To do.*
+- Completion certificate: much requested, especially in professional training. *To do.*
+- Lessons released over time (one a week, or after the previous one): keeps students active and protects content. *To do.*
+- Live sessions and replays, with a calendar: group calls are at the heart of many offers. *To do.*
+- Import courses from Teachable, Kajabi, Podia or Skool: switching without redoing everything is what wins a customer. *To do.*
+
+**For students**
+- Progress, completed lessons, comments, notifications, "My account" page: *Done.*
+- An app to install on the phone: students come back more often. *To do.*
+- Search across courses: find a lesson with one word. *To do.*
+- E-mail reminder when a student stalls: students who finish buy again. *To do.*
+
+**Community**
+- Feed with categories, polls, GIFs, attachments and approval by the trainer: *Done.*
+- Private messages between members: conversations stay in the area. *To do.*
+- Points and a leaderboard of the most active members: brings members back, as on Skool. *To do.*
+- Events with sign-up: keeps the community alive. *To do.*
+
+**E-mails**
+- Login code, welcome, announcements to all members: *Done.*
+- E-mail texts the trainer can edit: write in their own voice. *To do.*
+- Automatic sequences (multi-day welcome, abandoned-purchase reminder): sell and retain without thinking about it. *To do.*
+- Connection to Brevo, Mailchimp or Kit: trainers keep their e-mail tool. *To do.*
+
+**Admin and figures**
+- Monthly and yearly revenue, subscribers, churn, daily revenue: *Done.*
+- Export subscribers and payments to a spreadsheet: for the accountant, or to move elsewhere. *To do.*
+- Each student's progress and the lessons where they drop off: know what to improve. *To do.*
+- Several administrators with different rights (assistant, moderator): get help without opening everything. *Partly: a list of administrators, all with the same rights.*
+- Connection to Zapier or Make: plug in any other tool. *To do.*
+
+**Law and trust**
+- Legal notice, terms of sale, privacy policy: required to sell in France and Europe. *To do.*
+- Cookie banner as soon as an advertising pixel is set: required in Europe. *To do.*
+- "I accept the terms" box and right of withdrawal at checkout: required for online sales. *To do.*
+- Delete one's account and download one's data: every student's right in Europe. *To do.*
+
+**Installation and updates**
+- Guided deployment on ExtraOrbital, step-by-step first run: *Done.*
+- A "Deploy on ExtraOrbital" button on the product's site: install in one click, no terminal. *To do.*
+- Receive product updates without losing settings: customers get the fixes. *To do.*
+- Automatic backups and restore: nothing gets lost. *To do, depends on the host.*
+- Self-hosting with Docker actually tried: *to do, the files are ready but untested.*
+- An online demo site: customers try before buying. *To do.*
+
+**Security and reliability**
+- Passwordless login, verified payments, encrypted secrets: *Done.*
+- Alert the trainer when a payment or an e-mail fails: they know before their students do. *To do.*
+- Device limit per account: stops one access being shared by several people. *To do.*
+- Videos protected against sharing: *Partly: Vimeo restricted to the domain.*
+
+**Seen in Skool's settings**
+- Name, description, logo, browser-tab icon, share image, address: the area introduces itself at a glance. *Done.*
+- Invitation link: see section 6 for what it grants. *Done.*
+- Public area that anyone can read and only members can post in: makes people want to join, and Google sees it. *To do.*
+- Questions asked on joining (who are you, what is your goal): the trainer knows their members from day one. *To do.*
+- Welcome video shown to new members: they know where to start. *To do.*
+- Automatic private message to new members: a personal welcome with no effort. *To do, after private messages.*
+- Chat and posting unlocked from a given level: fewer unwanted messages. *To do, after points.*
+- Video shown to someone who cancels: one last chance to keep them. *To do.*
+- Useful links in the area's info box: key resources one click away. *Partly: the footer links.*
+- Open a member's access from another tool (Zapier, automatic address): without going through the admin. *To do.*
+- Already there, as on Skool: custom address, support e-mail, dashboard, Meta pixel, Google Ads tracking, access opened on payment with no approval step.
+
+**Selling it as a product**
+- Choose the model: hosted subscription service, or a template to install yourself: everything else depends on it. *To decide.*
+- Several schools on one server: needed for a subscription service. *To do if subscription is chosen.*
+- Licence: says what the customer may do. *To do.*
+- Online help with short videos: customers set up without calling. *Partly: this guide.*
+- Support and a status page: reassures paying customers. *To do.*
+
+---
+
+## Français
+
+### Ce que vous obtenez
+
+| Pour vos membres | Pour vous (admin) |
+| --- | --- |
+| Formations › sections › leçons, vidéo Vimeo ou YouTube | Chiffres : MRR, ARR, revenus par jour, revenu par abonné |
+| Progression, « fait », pouces | Abonnés, départs (qui est parti et quand), offrir un accès |
+| Commentaires sous chaque leçon, notifications | Modérer commentaires et publications |
+| Communauté : catégories, sondages, GIF, pièces jointes (vous validez les publications avec lien ou fichier) | Contenu : formations, sections, leçons, brouillons |
+| « Mon compte » : achats, reçus, gérer son abonnement | Annonces par e-mail, encarts d'appel à l'action, pixels de suivi |
+| Connexion par code ou lien e-mail, sans mot de passe | Identité (nom, logo, icône, description), Google, page de vente, paiements, liens d'invitation |
+
+Technique : Next.js 16, React 19, Postgres. Aucun service extérieur n'est nécessaire pour l'essayer.
+
+### 1. L'essayer sur son ordinateur (5 minutes)
+
+Il faut Node.js 20.9 ou plus récent.
+
+```bash
+npm install
+npm run dev
+```
+
+Ouvrez http://localhost:3210. Une base intégrée (PGlite, rangée dans `.data/`) se crée toute seule.
+Le terminal affiche un **code d'installation** du type `ABCD-EFGH` : il est demandé au premier écran.
+
+En local, les e-mails ne partent pas : ils sont écrits dans le dossier `.outbox/`, et le code de connexion
+est dans l'objet.
+
+Pour un site déjà rempli (24 clients fictifs, revenus, commentaires) : `npm run db:seed` avant
+`npm run dev`, puis connexion avec `admin@example.com`.
+
+### 2. Premier démarrage
+
+La première visite ouvre `/installation`, en quatre étapes :
+
+1. **Compte** : le code d'installation, puis votre nom et votre e-mail. Vous devenez formateur et administrateur.
+2. **Marque** : le nom de votre école, un logo (PNG, JPEG ou WebP, 1 Mo au plus), une couleur, un e-mail
+   de support et les liens du pied de page.
+3. **Contenu** : deux formations de démonstration pour voir le rendu, ou rien.
+4. **Paiement** : brancher Stripe ou Whop tout de suite, ou plus tard dans admin › Intégrations › Paiements.
+
+Tout se modifie ensuite dans l'admin.
+
+Code perdu : en local, relancez `npm run dev` (un nouveau code s'affiche à chaque démarrage). En ligne,
+relisez le journal du serveur, ou posez `SETUP_TOKEN` (8 caractères ou plus, au choix) et redémarrez.
+
+### 3. Mettre en ligne avec ExtraOrbital (recommandé)
+
+[ExtraOrbital](https://extraorbital.dev) héberge le site, sa base Postgres et l'envoi de ses e-mails, et
+remplit seul la plupart des réglages à partir de `.env.example`. Trois commandes :
+
+```bash
+npx extraorbital add neon          # une base Postgres pour le projet
+npx extraorbital deploy            # construit et met en ligne, affiche l'adresse du site
+npx extraorbital logs --prod       # le journal du serveur : le code d'installation s'y trouve
+```
+
+`npm run deploy` fait la même chose que la deuxième ligne. Ouvrez ensuite l'adresse affichée : le premier
+démarrage commence.
+
+Ce qu'ExtraOrbital remplit pour vous, à chaque mise en ligne :
+- `SITE_URL` : l'adresse du site (votre domaine dès qu'il est actif) ;
+- `REGLAGES_CLE` : une clé de chiffrement tirée au hasard une fois, puis gardée ;
+- `ADMIN_EMAILS` : l'e-mail du compte qui déploie ;
+- `POSTGRES_URL` : depuis la base `neon`.
+
+**Votre domaine et vos e-mails.** Les codes de connexion partent par e-mail : le site a besoin d'un
+domaine d'envoi.
+
+```bash
+npx extraorbital domains check monecole          # noms libres et prix
+npx extraorbital domains buy monecole.fr         # ou : domains attach cours.exemple.fr --wait
+npx extraorbital emails                          # état de l'envoi
+npx extraorbital deploy                          # une fois de plus, pour que le site prenne le domaine
+```
+
+Avec un domaine, `SES_API_URL`, `SES_API_KEY` et `SES_FROM_DOMAIN` sont posées pour vous : les e-mails
+partent de `connexion@e.monecole.fr` sous le nom de votre marque, et le courrier écrit à `@monecole.fr`
+vous est renvoyé.
+
+Avant de mettre en ligne, `npx extraorbital deploy --check` liste les variables qui manqueraient.
+`npx extraorbital deployments` liste les versions et `npx extraorbital rollback` revient à la précédente.
+
+### 4. Autres hébergeurs
+
+#### Vercel
+
+1. Créez une base Postgres (Neon, Supabase, Vercel Postgres…).
+2. Importez le projet dans Vercel et posez les variables de `.env.example` dans Project › Settings ›
+   Environment Variables, en remplaçant chaque modèle `{…}` par une vraie valeur :
+   - `SITE_URL=https://votre-domaine` ;
+   - `POSTGRES_URL` ou `DATABASE_URL` ;
+   - `REGLAGES_CLE` : à tirer avec `openssl rand -hex 32` ;
+   - `ADMIN_EMAILS` : votre e-mail, ou vide ;
+   - `MAIL_FROM`, avec `RESEND_API_KEY` ou vos propres clés SES.
+3. Déployez, puis lisez le code d'installation dans les journaux des fonctions (ou posez `SETUP_TOKEN` avant).
+
+#### Docker (votre serveur)
+
+```bash
+cp .env.example .env      # remplir SITE_URL, REGLAGES_CLE, MAIL_FROM et un service d'e-mail
+docker compose up -d      # le site sur le port 3000 + une base Postgres
+docker compose logs app | grep -i installation    # le code d'installation
+```
+
+`docker-compose.yml` relie `DATABASE_URL` à sa propre base ; posez `POSTGRES_PASSWORD` dans votre terminal
+ou dans `.env`. Placez devant le port 3000 un proxy en HTTPS (Caddy, Nginx, Traefik) : les cookies de
+connexion ne passent qu'en HTTPS. L'image seule : `docker build -t members-area .`, avec `DATABASE_URL`
+vers n'importe quel Postgres.
+
+### 5. Réglages
+
+Chaque variable est expliquée dans [`.env.example`](.env.example). L'essentiel se règle dans l'admin :
+
+| Onglet de l'admin (Réglages réunit Identité, Google, Page de vente ; Intégrations réunit Paiements, Giphy, Pixels) | Contenu |
+| --- | --- |
+| Paiements | Clés Stripe et Whop (gardées chiffrées), adresses de webhook à copier, produits qui ouvrent tout l'espace |
+| Identité | Nom, description, logo, icône d'onglet, couleur, e-mail de support, liens du pied de page |
+| Google | L'adresse du site, le titre et la description sur Google, l'image de partage sur les réseaux, et si Google peut trouver la page de vente |
+| Invitations | Des liens qui ouvrent un accès offert, voir plus bas |
+| Activité | Membres actifs par jour, semaine et mois, visites, visiteurs et conversion de la page de vente |
+| Page de vente | L'accueil des visiteurs : titre, promesse, points, prix, bouton, lien de paiement ou caisse Whop |
+| Pixels | Google Analytics, Google Ads, Meta, TikTok |
+| Contenu | Formations, sections, leçons ; chaque formation reçoit la référence du produit chez votre moyen de paiement |
+
+Fuseau horaire et devise : `TIMEZONE` (Europe/Paris par défaut) et `CURRENCY` (EUR par défaut).
+
+### 6. Paiements
+
+Quand quelqu'un paie, le moyen de paiement prévient le site : le site crée le compte du membre, ouvre son
+accès et lui envoie un lien de connexion. Personne n'a besoin de compte avant de payer.
+
+**Stripe**
+1. Développeurs › Clés API : créez une **clé restreinte** (lecture suffit, plus écriture sur le portail
+   client si les membres gèrent eux-mêmes leur abonnement) et collez-la dans admin › Intégrations › Paiements.
+2. Développeurs › Webhooks › Ajouter une destination : l'adresse affichée dans admin › Intégrations › Paiements
+   (`https://votre-site/api/paiements/stripe`), avec les événements `checkout.session.completed`,
+   `checkout.session.async_payment_succeeded`, `customer.subscription.created`,
+   `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`,
+   `invoice.payment_failed`, `charge.refunded`. Collez son secret de signature (`whsec_…`) dans l'admin.
+3. Dans chaque formation (admin › Contenu), notez le produit Stripe (`prod_…`) ou le prix (`price_…`) et le
+   lien de paiement (`https://buy.stripe.com/…`). Un produit noté dans « ouvre tout l'espace » ouvre toutes
+   les formations.
+
+**Whop**
+1. Développeur › Webhooks (API v1) : l'adresse `https://votre-site/api/paiements/whop`, événements
+   `membership.activated`, `membership.updated`, `membership.deactivated`, `payment.succeeded`,
+   `refund.created`, `refund.updated`. Collez son secret dans admin › Intégrations › Paiements.
+2. Dans chaque formation, notez le produit Whop (`prod_…`) ou le plan (`plan_…`). Sur la page de vente, un
+   plan Whop affiche la caisse Whop dans la page.
+
+**Quand un abonné part** (Whop comme Stripe) : celui qui résilie, ou dont le moyen de paiement arrête l'abonnement
+avant terme, garde l'accès jusqu'au dernier jour de la période payée, et reste compté parmi les membres jusque-là
+(carte de la Communauté, Chiffres, Activité, destinataires des annonces). L'accès se ferme ensuite tout seul.
+Seul un remboursement complet le ferme tout de suite.
+
+**Un autre moyen de paiement** (Paddle, Lemon Squeezy, PayPal…) : ajoutez `src/lib/paiements/<id>.ts` avec
+une fonction `recevoir` qui vérifie la signature et traduit l'événement en `CommandeNormalisee`, sur le
+modèle de `whop.ts` et `stripe.ts` ; déclarez ses secrets dans `src/lib/reglages.ts` et ajoutez-le à
+`FOURNISSEURS` dans `src/lib/paiements/index.ts`. L'admin et le premier démarrage l'affichent alors seuls.
+
+**Accès offert** : admin › Abonnés › « Offrir un accès » ouvre une formation ou tout l'espace à n'importe
+quelle adresse.
+
+**Liens d'invitation** (admin › Invitations) : un lien que vous partagez. À sa création, vous choisissez :
+- ce qu'il ouvre : tout l'espace (y compris les formations publiées plus tard) ou une formation ; la Communauté vient avec ;
+- pour combien de temps : sans limite, ou 7, 14, 30, 90 jours ou 1 an, après quoi l'accès se ferme tout seul ;
+- pour combien de personnes : sans limite, ou un nombre de places ;
+- jusqu'à quand le lien marche : sans fin, ou une date.
+
+Ce qu'un lien ne donne jamais : les droits d'administrateur, ni un revenu (l'accès est offert, il ne compte ni dans
+le MRR ni dans le churn). Le lien seul ne connecte personne : la personne donne son e-mail, le confirme avec le code
+habituel, et c'est seulement alors que l'accès s'ouvre. « Arrêter le lien » empêche toute nouvelle entrée ;
+« Arrêter et retirer les accès » ferme aussi les accès qu'il a ouverts.
+
+### 7. Sécurité
+
+- **Pas de mot de passe.** Connexion par code à 6 chiffres ou par lien, à usage unique, valable 15 minutes,
+  gardé par empreinte ; 5 essais par code et 10 codes faux par adresse et par jour ; même réponse que
+  l'adresse soit membre ou non. Sessions en base, révocables, cookie `__Host-` httpOnly.
+- **Le premier démarrage est protégé** par le code d'installation : personne ne peut prendre un site neuf
+  avant vous.
+- **Paiements** : chaque webhook est signé et vérifié en temps constant sur le corps brut ; l'état Stripe
+  est relu chez Stripe. L'accès ne vient que de l'état confirmé par le moyen de paiement.
+- **Les secrets collés dans l'admin** sont chiffrés (AES-256-GCM) avec `REGLAGES_CLE`. Gardez cette clé et
+  ne la changez jamais une fois posée.
+- Une leçon verrouillée n'envoie ni sa vidéo ni son texte au navigateur. Logos en PNG, JPEG ou WebP
+  seulement (pas de SVG, qui peut contenir du code). Une publication de la Communauté avec un lien, une
+  vidéo ou une pièce jointe attend votre validation.
+- Requêtes SQL paramétrées, Markdown sans HTML brut, politique de sécurité du contenu à nonce, page non
+  encadrable, aucune adresse e-mail de membre montrée aux autres.
+- Vimeo : chaque vidéo en « Masquer de Vimeo », intégration limitée à votre domaine.
+
+### 8. Développement
+
+```bash
+npm run typecheck    # TypeScript
+npm test             # tests sur une base en mémoire
+npm run db:seed      # données de démonstration
+npm run installation:code   # un nouveau code d'installation (site pas encore installé)
+```
+
+Le schéma est `db/schema.sql`. Il s'applique à chaque démarrage quand il change et peut être rejoué sans
+risque : pour le faire évoluer, ajoutez `alter table … add column if not exists …` à la fin.
+
+### 9. Feuille de route : ce qu'il faut pour en faire un vrai produit
+
+Chaque ligne dit ce que c'est, pourquoi c'est utile, et où on en est : **fait**, **en partie** ou **à faire**.
+C'est une liste de repères : tout n'est pas à faire, et surtout pas au début.
+
+**Vendre**
+- Stripe en plus de Whop : le formateur garde le moyen de paiement qu'il connaît, et Stripe est le plus répandu. *Fait.*
+- Plusieurs prix par formation (au mois, à l'année, en une fois, en plusieurs fois) : chaque formateur vend à sa façon ; aujourd'hui une formation n'a qu'un lien d'achat. *À faire.*
+- Paiement Stripe dans la page, comme celui de Whop : l'acheteur ne quitte pas le site, donc moins d'abandons. *À faire.*
+- Codes promo et périodes d'essai réglés depuis l'admin : lancer une offre sans toucher au code (Stripe et Whop savent déjà le faire de leur côté). *À faire.*
+- Packs de plusieurs formations à un prix : vendre plus à chaque client. *En partie : un produit peut déjà ouvrir tout l'espace.*
+- Offre proposée juste après un achat (la formation suivante) : rapporte plus sans publicité. *À faire.*
+- Affiliation : un lien par ambassadeur et sa commission calculée : les élèves contents deviennent vendeurs. *À faire.*
+- Factures au nom du formateur, avec la TVA : obligatoires pour les clients professionnels. *En partie : les reçus de Stripe ou Whop sont montrés.*
+
+**Catalogue et pages publiques**
+- Une page catalogue publique de toutes les formations : le visiteur voit tout ce qui est en vente, sans compte. *À faire.*
+- Une page de vente par formation (promesse, programme, prix, avis, questions fréquentes, bouton) : chaque formation se vend seule ; aujourd'hui il n'y a qu'une page de vente pour tout l'espace. *À faire.*
+- Programme visible avant l'achat, avec une ou deux leçons offertes : goûter donne envie d'acheter. *En partie : les leçons verrouillées sont floutées, mais seulement après connexion.*
+- Avis et témoignages d'élèves : la preuve que ça marche est ce qui vend le mieux. *À faire.*
+- Modifier ses pages par blocs, sans développeur : le formateur change sa page de vente seul. *À faire.*
+
+**Langues et pays**
+- Choix de la langue de l'interface (français, anglais, espagnol, allemand…) : ouvre le produit aux formateurs du monde entier ; aujourd'hui tout est en français. *À faire.*
+- Langue choisie par chaque élève : un formateur a souvent des élèves de plusieurs pays. *À faire.*
+- Formations traduites, une version par langue : vendre la même formation dans plusieurs pays. *À faire.*
+- Devise et fuseau horaire réglables : les montants et les dates sont justes partout. *Fait.*
+
+**Être trouvé sur Google et par les IA**
+- Pages publiques visibles par Google (catalogue, pages de vente) : *En partie : la page de vente, si le formateur le permet (admin › Réglages › Google).*
+- Plan du site et fichier pour les robots de Google : toutes les pages publiques sont trouvées. *Fait pour la page de vente.*
+- Titre, description et image de partage : un lien partagé sur les réseaux s'affiche proprement. *En partie : un réglage pour tout l'espace et sa page de vente.*
+- Fiches « cours » lisibles par Google (prix, note, durée) : les étoiles et le prix apparaissent dans les résultats. *À faire.*
+- Articles gratuits (blog) : attire des visiteurs sans payer de publicité. *À faire.*
+- Pages rapides, mesurées : Google classe mieux les sites rapides. *À faire.*
+
+**Contenu des formations**
+- Envoyer ses vidéos directement, sans compte Vimeo : la plupart des formateurs n'en ont pas. *À faire.*
+- Fichiers à télécharger dans chaque leçon (PDF, modèles) : le support de cours est attendu. *En partie : un lien dans le texte de la leçon.*
+- Éditeur de texte simple, comme un document : aujourd'hui le texte s'écrit avec des signes de mise en forme. *À faire.*
+- Quiz et exercices : vérifier que l'élève a compris. *À faire.*
+- Certificat de fin de formation : très demandé, surtout en formation professionnelle. *À faire.*
+- Leçons ouvertes au fil du temps (une par semaine, ou après la précédente) : garde l'élève actif et protège le contenu. *À faire.*
+- Lives et rediffusions, avec un calendrier : les appels de groupe sont au cœur de beaucoup d'offres. *À faire.*
+- Reprendre ses formations depuis Teachable, Kajabi, Podia ou Skool : changer d'outil sans tout refaire, c'est ce qui décide un client. *À faire.*
+
+**Pour l'élève**
+- Progression, leçons cochées, commentaires, notifications, page « Mon compte » : *Fait.*
+- Application à installer sur le téléphone : l'élève revient plus souvent. *À faire.*
+- Recherche dans les formations : retrouver une leçon en un mot. *À faire.*
+- Rappel par e-mail quand un élève décroche : un élève qui finit rachète. *À faire.*
+
+**Communauté**
+- Fil avec catégories, sondages, GIF, pièces jointes et validation par le formateur : *Fait.*
+- Messages privés entre membres : les échanges continuent sans quitter l'espace. *À faire.*
+- Points et classement des membres les plus actifs : fait revenir les membres, comme sur Skool. *À faire.*
+- Événements avec inscription : animer la communauté. *À faire.*
+
+**E-mails**
+- Code de connexion, bienvenue, annonces à tous les membres : *Fait.*
+- Textes des e-mails modifiables par le formateur : écrire avec sa propre voix. *À faire.*
+- Suites d'e-mails automatiques (bienvenue en plusieurs jours, relance d'un achat abandonné) : vendre et fidéliser sans y penser. *À faire.*
+- Liaison avec Brevo, Mailchimp ou Kit : le formateur garde son outil d'e-mailing. *À faire.*
+
+**Admin et chiffres**
+- Revenus mensuels et annuels, abonnés, départs, revenus par jour : *Fait.*
+- Export des abonnés et des paiements en tableur : pour le comptable, ou pour partir ailleurs. *À faire.*
+- Progression de chaque élève et leçons où ils décrochent : savoir quoi améliorer. *À faire.*
+- Plusieurs administrateurs avec des droits différents (assistant, modérateur) : le formateur se fait aider sans tout ouvrir. *En partie : une liste d'administrateurs, tous avec les mêmes droits.*
+- Liaison avec Zapier ou Make : brancher n'importe quel autre outil. *À faire.*
+
+**Lois et confiance**
+- Mentions légales, conditions de vente, politique de confidentialité : obligatoires pour vendre en France et en Europe. *À faire.*
+- Bandeau de cookies dès qu'un pixel publicitaire est posé : obligatoire en Europe. *À faire.*
+- Case « j'accepte les conditions » et droit de rétractation au paiement : obligatoires pour la vente en ligne. *À faire.*
+- Supprimer son compte et télécharger ses données : droits de chaque élève en Europe. *À faire.*
+
+**Installation et mises à jour**
+- Mise en ligne guidée sur ExtraOrbital, premier démarrage pas à pas : *Fait.*
+- Un bouton « Mettre en ligne sur ExtraOrbital » depuis le site du produit : installer en un clic, sans terminal. *À faire.*
+- Recevoir les mises à jour du produit sans perdre ses réglages : le client profite des correctifs. *À faire.*
+- Sauvegardes automatiques et restauration : rien ne se perd. *À faire, selon l'hébergeur.*
+- Installation sur son propre serveur essayée pour de vrai : *à faire, le fichier est prêt mais pas essayé.*
+- Site de démonstration en ligne : le client essaie avant d'acheter. *À faire.*
+
+**Sécurité et fiabilité**
+- Connexion sans mot de passe, paiements vérifiés, secrets chiffrés : *Fait.*
+- Alerte au formateur quand un paiement ou un e-mail échoue : il le sait avant ses élèves. *À faire.*
+- Limite d'appareils par compte : empêche de partager un accès à plusieurs. *À faire.*
+- Vidéos protégées contre le partage : *En partie : Vimeo limité au domaine.*
+
+**Vu dans les réglages de Skool**
+- Nom, description, logo, icône d'onglet, image de partage, adresse : l'espace se présente d'un coup d'œil. *Fait.*
+- Lien d'invitation : ce qu'il donne est décrit à la section 6. *Fait.*
+- Espace public, que tout le monde peut lire et où seuls les membres écrivent : donne envie d'entrer, et Google le voit. *À faire.*
+- Questions posées à l'entrée (qui êtes-vous, quel est votre objectif) : le formateur connaît ses membres dès le premier jour. *À faire.*
+- Vidéo d'accueil montrée au nouveau membre : il sait par où commencer. *À faire.*
+- Message privé automatique au nouveau membre : un accueil personnel sans effort. *À faire, après les messages privés.*
+- Discussion et publication ouvertes à partir d'un certain niveau : moins de messages indésirables. *À faire, après les points.*
+- Vidéo montrée à celui qui résilie : une dernière chance de le garder. *À faire.*
+- Liens utiles dans l'encadré de l'espace : les ressources importantes à un clic. *En partie : les liens du pied de page.*
+- Ouvrir l'accès d'un membre depuis un autre outil (Zapier, adresse automatique) : sans passer par l'admin. *À faire.*
+- Déjà là, comme chez Skool : adresse personnalisée, e-mail du support, tableau de bord, pixel Meta, suivi Google Ads, accès ouvert dès le paiement sans validation.
+
+**Le vendre comme produit**
+- Choisir le modèle : abonnement à un service hébergé, ou modèle à installer soi-même : tout le reste en dépend. *À décider.*
+- Plusieurs écoles sur un même serveur : nécessaire pour un service par abonnement. *À faire si on choisit l'abonnement.*
+- Licence d'utilisation : dit ce que le client a le droit de faire. *À faire.*
+- Aide en ligne avec des vidéos courtes : le client s'installe sans appeler. *En partie : ce guide.*
+- Support et page qui dit si le service marche : rassure le client qui paie. *À faire.*

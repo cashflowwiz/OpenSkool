@@ -1,0 +1,35 @@
+{
+  "name": "espace-membre",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 3210",
+    "build": "next build",
+    "start": "next start",
+    "db:migrate": "tsx --conditions=react-server scripts/migrate.ts",
+    "db:seed": "tsx --conditions=react-server scripts/seed.ts",
+    "test": "PGLITE_DIR=:memory: tsx --conditions=react-server --test tests/*.test.ts",
+    "installation:code": "tsx --conditions=react-server scripts/code-installation.ts",
+    "deploy": "npx extraorbital deploy --no-git",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.3",
+    "@whop/elements": "^1.10.0",
+    "@whop/elements-react": "^1.10.0",
+    "aws4fetch": "1.0.20",
+    "marked": "18.4.1",
+    "next": "16.4.6",
+    "postgres": "3.4.7",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "tsx": "^4.23.15",
+    "typescript": "^5"
+  }
+}
