@@ -37,6 +37,8 @@ a { color: inherit; text-decoration: none; }
 .btn:hover { transform: translateY(-1px); }
 .btn.petit { height: 36px; padding: 0 16px; font-size: 14px; }
 .btn.grand { height: 54px; padding: 0 30px; font-size: 17px; }
+.btn.second { background: var(--fill); color: var(--label); }
+.duo { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 .tete { padding: 88px 0 56px; text-align: center; }
 .tete h1 { max-width: 900px; }
 .tete h1 { font: 700 clamp(40px, 6.4vw, 72px)/1.04 var(--display); letter-spacing: -.035em; max-width: 900px; margin: 0 auto; }
@@ -53,6 +55,8 @@ a { color: inherit; text-decoration: none; }
 .panneau .chapo { margin-top: 14px; max-width: 680px; color: var(--label-2); font-size: 18px; }
 .grille { margin-top: 44px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .fonction { background: var(--surface); border-radius: 16px; padding: 24px; box-shadow: var(--shadow); }
+.fonction .ico { width: 44px; height: 44px; border-radius: 12px; background: var(--fill); color: var(--label); display: grid; place-items: center; margin-bottom: 18px; }
+.fonction .ico svg { width: 22px; height: 22px; }
 .fonction b { display: block; font: 600 17px/1.3 var(--display); letter-spacing: -.015em; }
 .fonction p { margin-top: 8px; color: var(--label-2); font-size: 15px; }
 .galerie { margin-top: 44px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 20px; }
@@ -120,7 +124,7 @@ code { overflow-wrap: anywhere; font: 500 14px/1.5 ui-monospace, SFMono-Regular,
     <h1>Your courses and your community, on your own site.</h1>
     <p>OpenSkool is an open-source members area: courses, a Skool-style community, private messages, leaderboards and an admin with your revenue. No monthly plan, no fee on your sales.</p>
     <div class="actions">
-      <a class="btn grand" data-eo href="https://extraorbital.dev/connect?app_name=openskool&amp;resources=neon">Launch with EO</a>
+      <div class="duo"><a class="btn grand" data-eo href="https://extraorbital.dev/connect?app_name=openskool&amp;resources=neon">Launch with EO</a><a class="btn grand second" href="https://github.com/cashflowwiz/OpenSkool"><svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>View on GitHub</a></div>
       <small>Built to run on ExtraOrbital: site, database and e-mails in one place.</small>
     </div>
 </div>
@@ -129,18 +133,18 @@ code { overflow-wrap: anywhere; font: 500 14px/1.5 ui-monospace, SFMono-Regular,
     <h2 class="apres-ecran">Everything a paid community needs.</h2>
     <p class="chapo">Sell your courses, keep your members talking, and read your numbers, without renting someone else&rsquo;s platform.</p>
     <div class="grille">
-      <div class="fonction"><b>Courses</b><p>Courses split into sections and lessons, Vimeo or YouTube video and text, progress, &ldquo;mark as done&rdquo;, comments under every lesson.</p></div>
-      <div class="fonction"><b>Community</b><p>A feed with categories, polls, GIFs and attachments. Posts with a link or a file wait for your approval.</p></div>
-      <div class="fonction"><b>Private messages</b><p>Members write to each other from a profile. Unread messages show in the top bar.</p></div>
-      <div class="fonction"><b>Points and leaderboards</b><p>Every like received is a point. Nine levels you can name, leaderboards over 7 days, 30 days and all time.</p></div>
-      <div class="fonction"><b>Payments with Stripe or Whop</b><p>Access opens the moment someone pays and closes at the end of the period they paid for. No fee from OpenSkool.</p></div>
-      <div class="fonction"><b>Your numbers</b><p>MRR, ARR, revenue per subscriber, churn, daily active members, sales page visitors and conversion.</p></div>
-      <div class="fonction"><b>Login without a password</b><p>A code or a link by e-mail. Sessions can be revoked from &ldquo;My account&rdquo;.</p></div>
-      <div class="fonction"><b>Your brand</b><p>Name, logo, colour, your own domain, a sales page, how you appear on Google and on social networks.</p></div>
-      <div class="fonction"><b>Invitation links</b><p>Open a course or the whole site for free, for a set time, to a set number of people.</p></div>
-      <div class="fonction"><b>Announcements</b><p>A notification in the site and an e-mail to your members, in one step.</p></div>
-      <div class="fonction"><b>Tracking pixels</b><p>Google Analytics, Google Ads, Meta and TikTok, set from the admin.</p></div>
-      <div class="fonction"><b>Yours</b><p>Open source, on your account, with your data. Nothing to pay per member or per sale.</p></div>
+      <div class="fonction"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></span><b>Courses</b><p>Courses split into sections and lessons, Vimeo or YouTube video and text, progress, &ldquo;mark as done&rdquo;, comments under every lesson.</p></div>
+      <div class="fonction"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><b>Community</b><p>A feed with categories, polls, GIFs and attachments. Posts with a link or a file wait for your approval.</p></div>
+      <div class="fonction"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></span><b>Private messages</b><p>Members write to each other from a profile. Unread messages show in the top bar.</p></div>
+      <div class="fonction"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></span><b>Points and leaderboards</b><p>Every like received is a point. Nine levels you can name, leaderboards over 7 days, 30 days and all time.</p></div>
+      <div class="fonction"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/></svg></span><b>Payments with Stripe or Whop</b><p>Access opens the moment someone pays and closes at the end of the period they paid for. No fee from OpenSkool.</p></div>
+      <div class="fonction"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg></span><b>Your numbers</b><p>MRR, ARR, revenue per subscriber, churn, daily active members, sales page visitors and conversion.</p></div>
+      <div class="fonction"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg></span><b>Login without a password</b><p>A code or a link by e-mail. Sessions can be revoked from &ldquo;My account&rdquo;.</p></div>
+      <div class="fonction"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r="1" fill="currentColor"/><circle cx="17.5" cy="10.5" r="1" fill="currentColor"/><circle cx="8.5" cy="7.5" r="1" fill="currentColor"/><circle cx="6.5" cy="12.5" r="1" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.55-2.5 5.55-5.55C21.97 6.01 17.46 2 12 2z"/></svg></span><b>Your brand</b><p>Name, logo, colour, your own domain, a sales page, how you appear on Google and on social networks.</p></div>
+      <div class="fonction"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span><b>Invitation links</b><p>Open a course or the whole site for free, for a set time, to a set number of people.</p></div>
+      <div class="fonction"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></span><b>Announcements</b><p>A notification in the site and an e-mail to your members, in one step.</p></div>
+      <div class="fonction"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span><b>Tracking pixels</b><p>Google Analytics, Google Ads, Meta and TikTok, set from the admin.</p></div>
+      <div class="fonction"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg></span><b>Yours</b><p>Open source, on your account, with your data. Nothing to pay per member or per sale.</p></div>
     </div>
   </section>
 
@@ -150,7 +154,7 @@ code { overflow-wrap: anywhere; font: 500 14px/1.5 ui-monospace, SFMono-Regular,
     <div class="galerie">
       <figure><div class="ecran"><img src="img/accueil.webp" width="2560" height="1600" alt="" loading="lazy"></div><figcaption>Home<span>The courses a member has, and the ones they can unlock.</span></figcaption></figure>
       <figure><div class="ecran"><img src="img/formation.webp" width="2560" height="1600" alt="" loading="lazy"></div><figcaption>A course<span>Sections, lessons and progress.</span></figcaption></figure>
-      <figure><div class="ecran"><img src="img/communaute.webp" width="2560" height="1600" alt="" loading="lazy"></div><figcaption>Community<span>Posts, likes, comments, categories.</span></figcaption></figure>
+      <figure><div class="ecran"><img src="img/communaute.webp" width="2560" height="1600" alt="" loading="lazy"></div><figcaption>Community<span>Posts with images and polls, likes, comments, categories.</span></figcaption></figure>
       <figure><div class="ecran"><img src="img/messages.webp" width="2560" height="1600" alt="" loading="lazy"></div><figcaption>Private messages<span>One conversation per pair of members.</span></figcaption></figure>
       <figure><div class="ecran"><img src="img/classement.webp" width="2560" height="1600" alt="" loading="lazy"></div><figcaption>Leaderboard<span>Levels and the most helpful members.</span></figcaption></figure>
       <figure><div class="ecran"><img src="img/admin.webp" width="2560" height="1600" alt="" loading="lazy"></div><figcaption>Admin<span>Revenue, subscribers, churn, activity.</span></figcaption></figure>
@@ -195,6 +199,7 @@ code { overflow-wrap: anywhere; font: 500 14px/1.5 ui-monospace, SFMono-Regular,
     </div>
     <div class="fin">
       <a class="btn grand" data-eo href="https://extraorbital.dev/connect?app_name=openskool&amp;resources=neon">Launch with EO</a>
+      <a class="btn grand second" href="https://github.com/cashflowwiz/OpenSkool"><svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>View on GitHub</a>
     </div>
   </section>
 </main>

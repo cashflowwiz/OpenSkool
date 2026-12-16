@@ -19,7 +19,7 @@ export interface Discussion extends Auteur {
   id: string; titre: string; corps: string; epinglee: boolean; created_at: Date; activite_at: Date;
   reponses: number; votes: number; mon_vote: boolean; derniere_reponse: Date | null; participants: Participant[] | null;
   categorie: string | null; video_url: string | null; gif_url: string | null; statut: 'publiee' | 'en_attente' | 'refusee';
-  vignette: string | null; sondage: boolean;
+  vignette: string | null; sondage: boolean; sondage_apercu: { texte: string; voix: number }[] | null;
 }
 export interface Categorie { id: string; nom: string }
 export interface Piece { id: string; nom: string; type: string; taille: number }
@@ -33,7 +33,9 @@ export async function categories(): Promise<Categorie[]> {
 const VISIBLE = `(d.statut = 'publiee' or d.user_id = $1 or $2::boolean)`;
 const EXTRA = `c.nom as categorie, d.video_url, d.gif_url, d.statut,
        (select p.id::text from communaute_pieces p where p.discussion_id = d.id and p.type like 'image/%' order by p.position limit 1) as vignette,
-       exists (select 1 from sondage_options o where o.discussion_id = d.id) as sondage`;
+       exists (select 1 from sondage_options o where o.discussion_id = d.id) as sondage,
+       (select json_agg(json_build_object('texte', o.texte, 'voix', (select count(*)::int from sondage_votes v where v.option_id = o.id)) order by o.position)
+          from sondage_options o where o.discussion_id = d.id) as sondage_apercu`;
 export interface Reponse extends Auteur { id: string; corps: string; created_at: Date; votes: number; mon_vote: boolean }
 
 const AUTEUR = `u.name, u.email, u.photo_maj`;

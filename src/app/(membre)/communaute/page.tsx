@@ -13,12 +13,25 @@ import Composer from '@/components/Composer';
 import { lireReglage } from '@/lib/reglages';
 import { niveauxDe } from '@/lib/points';
 import { lireVideo } from '@/lib/video';
-import { Bulle, Epingle, PouceHaut } from '@/components/icones';
+import { Bulle, Epingle, PouceHaut, Sondage } from '@/components/icones';
 import { moderer, voter } from './actions';
 
 export const metadata = { title: 'Community' };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Le sondage d'une publication, en lecture dans le fil : chaque option, sa part des votes ; on vote en ouvrant la publication.
+function ApercuSondage({ options }: { options: { texte: string; voix: number }[] }) {
+  const total = options.reduce((n, o) => n + o.voix, 0);
+  return (
+    <div className="fil-sondage">
+      {options.map((o, i) => { const part = total ? Math.round((o.voix / total) * 100) : 0; return (
+        <div key={i} className="fil-sondage-option"><i style={{ width: `${part}%` }} /><span>{o.texte}</span><span className="faint">{part}%</span></div>
+      ); })}
+      <span className="small faint"><Sondage size={14} />{total} {total === 1 ? 'vote' : 'votes'}</span>
+    </div>
+  );
+}
 
 // La petite image à droite d'une carte, comme chez Skool : première image jointe, GIF, ou image de la vidéo YouTube.
 function vignette(d: Discussion): string | null {
@@ -79,6 +92,7 @@ export default async function Communaute({ searchParams }: { searchParams: Promi
                     <div>
                       <h2 className="post-titre">{d.titre}</h2>
                       {d.corps ? <p className="post-extrait">{d.corps}</p> : null}
+                      {d.sondage_apercu?.length ? <ApercuSondage options={d.sondage_apercu} /> : null}
                     </div>
                     {img ? <img className="post-vignette" src={img} alt="" loading="lazy" /> : null}
                   </div>

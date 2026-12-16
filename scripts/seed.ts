@@ -1,5 +1,7 @@
 // Remplit la base LOCALE de démonstration : l'installation faite (formateur ADMIN_EMAILS ou admin@example.com),
 // deux formations, des clients fictifs (adresses @example.com) et leurs paiements. Refuse de tourner sur une vraie base.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { q } from '../src/lib/db';
 import { appliquerCommande } from '../src/lib/paiements/commandes';
 import { creerUtilisateur } from '../src/lib/comptes';
@@ -62,11 +64,11 @@ async function main() {
     for (const [j, titre] of sujets.entries()) {
       const auteur = membres[(j * 5) % membres.length];
       const [d] = await q<{ id: string }>(`insert into discussions (user_id, titre, corps, categorie_id, created_at, activite_at) values ($1, $2, $3, $4, now() - make_interval(days => $5), now() - make_interval(days => $5)) returning id`,
-        [auteur.id, titre, 'Sharing where I\u2019m at, feedback welcome.', cat.id, j * 4]);
+        [auteur.id, titre, 'Sharing where I\u2019m at, feedback welcome.', cat.id, j * 4 + 1]);
       for (let r = 0; r < 3; r++) {
         const rep = membres[(j * 3 + r + 1) % membres.length];
         const [x] = await q<{ id: string }>(`insert into discussion_reponses (discussion_id, user_id, corps, created_at) values ($1, $2, $3, now() - make_interval(days => $4)) returning id`,
-          [d.id, rep.id, 'Thanks for sharing, this helps a lot.', j * 4]);
+          [d.id, rep.id, 'Thanks for sharing, this helps a lot.', j * 4 + 1]);
         for (let v = 0; v < (r + j) % 4; v++) {
           const votant = membres[(k++ * 7) % membres.length];
           if (votant.id !== rep.id) await q(`insert into communaute_votes (user_id, cible, created_at) values ($1, $2, now() - make_interval(days => $3)) on conflict do nothing`, [votant.id, x.id, (k * 3) % 60]);
@@ -77,6 +79,26 @@ async function main() {
         if (votant.id !== auteur.id) await q(`insert into communaute_votes (user_id, cible, created_at) values ($1, $2, now() - make_interval(days => $3)) on conflict do nothing`, [votant.id, d.id, (k * 2) % 45]);
       }
     }
+    // Une annonce épinglée du formateur avec une image, et un sondage récent avec ses votes.
+    const [annonces] = await q<{ id: string }>(`select id from communaute_categories where nom = 'Announcements'`);
+    const [questions] = await q<{ id: string }>(`select id from communaute_categories where nom = 'Questions'`);
+    const [live] = await q<{ id: string }>(`insert into discussions (user_id, titre, corps, categorie_id, epinglee, created_at, activite_at) values ($1, $2, $3, $4, true, now() - interval '2 hours', now() - interval '2 hours') returning id`,
+      [u.id, 'Live Q&A this Thursday at 7 pm', 'Bring your questions on pricing and your first sales. The replay goes into the course.', annonces.id]);
+    const image = readFileSync(join(process.cwd(), 'scripts', 'demo', 'live.webp'));
+    await q(`insert into communaute_pieces (discussion_id, nom, type, taille, contenu, position) values ($1, 'live.webp', 'image/webp', $2, $3, 0)`, [live.id, image.length, image]);
+    for (let v = 0; v < 12; v++) await q(`insert into communaute_votes (user_id, cible) values ($1, $2) on conflict do nothing`, [membres[(v * 3) % membres.length].id, live.id]);
+    const sondeur = membres[2];
+    const [sondage] = await q<{ id: string }>(`insert into discussions (user_id, titre, corps, categorie_id, created_at, activite_at) values ($1, $2, $3, $4, now() - interval '25 minutes', now() - interval '10 minutes') returning id`,
+      [sondeur.id, 'What should the next bonus module cover?', 'Vote below, the creator said the winner gets recorded next month.', questions.id]);
+    const choix = [['Facebook ads', 9], ['E-mail sequences', 6], ['Sales calls', 3]] as const;
+    let votant = 0;
+    for (const [i, [texte, voix]] of choix.entries()) {
+      const [o] = await q<{ id: string }>(`insert into sondage_options (discussion_id, texte, position) values ($1, $2, $3) returning id`, [sondage.id, texte, i]);
+      for (let n = 0; n < voix; n++) await q(`insert into sondage_votes (user_id, discussion_id, option_id) values ($1, $2, $3) on conflict do nothing`, [membres[votant++ % membres.length].id, sondage.id, o.id]);
+    }
+    for (let v = 0; v < 5; v++) await q(`insert into communaute_votes (user_id, cible) values ($1, $2) on conflict do nothing`, [membres[(v * 5 + 1) % membres.length].id, sondage.id]);
+    for (const [r, corps] of ['Facebook ads, no hesitation.', 'E-mail sequences please, my list is asleep.'].entries())
+      await q(`insert into discussion_reponses (discussion_id, user_id, corps, created_at) values ($1, $2, $3, now() - make_interval(mins => $4))`, [sondage.id, membres[(r * 4 + 6) % membres.length].id, corps, 20 - r * 10]);
     const [lea] = await q<{ id: string }>(`select id from users where email = 'lea@example.com'`);
     const echanges: [string, string, number][] = [[hugo.id, 'Hi Léa, did you finish module 2?', 50], [lea.id, 'Yes, last night. The part on quotes is great.', 45], [lea.id, 'Want to talk about it at the next live?', 44], [hugo.id, 'Sure, see you Thursday!', 3]];
     const [c] = await q<{ id: string }>(`insert into conversations (a, b) values (least($1::uuid, $2::uuid), greatest($1::uuid, $2::uuid)) returning id`, [hugo.id, lea.id]);
