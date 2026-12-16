@@ -207,6 +207,8 @@ npm run installation:code   # print a new setup code (site not installed yet)
 The schema is `db/schema.sql`. It is applied on every start when it changes, and is idempotent: to evolve
 it, add `alter table … add column if not exists …` at the end. Code and comments are in French.
 
+The design system (colours, type, spacing, icons and the rule of each component) is in `design-system/`.
+
 ### 9. Roadmap: what it takes to make it a real product
 
 Each line says what it is, why it helps, and where it stands: **done**, **partly** or **to do**.
@@ -557,6 +559,8 @@ npm run installation:code   # un nouveau code d'installation (site pas encore in
 
 Le schéma est `db/schema.sql`. Il s'applique à chaque démarrage quand il change et peut être rejoué sans
 risque : pour le faire évoluer, ajoutez `alter table … add column if not exists …` à la fin.
+
+Le design system (couleurs, textes, espacements, icônes et la règle de chaque composant) est dans `design-system/`, en anglais.
 
 ### 9. Feuille de route : ce qu'il faut pour en faire un vrai produit
 

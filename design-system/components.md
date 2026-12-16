@@ -1,0 +1,122 @@
+# Components
+
+The rule of each component, with the CSS classes and React components it uses. Tokens are named as in
+`tokens.json`.
+
+## Button
+
+A pill with 600 text: class `btn` and its variants.
+
+- `btn primaire` (`tint` background, `on-tint` text, `shadow-btn`): the action the page exists for, **one per
+  view** ("Publish", "Unlock the course").
+- `btn` (`fill` background): other actions. `btn discret` (transparent, `label-2`): Cancel, Delete in a row of
+  tools.
+- `btn danger` (`red-soft` background): only the button that really deletes, inside a confirmation.
+- `btn fait` (`green-soft` background): a state reached (lesson done).
+- Sizes: `sm` 30px, normal 36px, `lg` 44px; `plein` takes the full width.
+- A form button goes through `BoutonEnvoi`: it is disabled while sending (opacity .5) and can say "Sending…".
+
+## Confirmer (delete confirmation)
+
+The confirmation of a small deletion: "Delete" is replaced, in place, by the question, "Cancel" and the delete
+button (`src/components/Confirmer.tsx`, class `confirmer`).
+
+- It stays in the flow of the page: never a bubble that floats or spills over what follows.
+- In a row of tools it stays on the line (right of "Pin", next to the arrows of a promo card); under a lesson
+  comment it takes its own line; on phones the question goes above the two buttons.
+- You give it: the server action, its hidden fields, the question ("Delete this comment?") and the look of the
+  closed link (`classe`).
+- Large deletions (a course, a lesson) are not for it: they keep their own zone where you type the word to delete.
+
+## Ajout (add form)
+
+An add form is never open by default: only its "Add …" button shows, the form opens on click in a card, with
+"Cancel" at the top right (`src/components/Ajout.tsx`).
+
+- It closes by itself once the addition succeeds.
+- You give it: the button text (`label`), the title of the open form (`titre`), the form itself; `carte={false}`
+  when it already sits in a card.
+- Examples: "Add a promo card", "Create an invite link", "Give access".
+
+## Field
+
+A form field: the label above (`champ > span`, 13px, 600, `label-2`), the field, and a hint below if needed
+(`small`, `label-3`).
+
+- `input`, `textarea`, `select`: `surface` background, `sep` border, `radius-field` corners, 42px high; on focus,
+  `tint` border and `tint-soft` halo.
+- A checkbox: `case`, the box on the left, the text on the right.
+- Fields stack with 16px between them (`form`); two side by side: `grille-2`, one column on phones.
+
+## Message
+
+The answer of a form, under or above it: `message ok` (`green-soft`), `message erreur` (`red-soft`), `message info`
+(`tint-soft`). One sentence that says what happened and, for an error, what to do.
+
+## Tabs
+
+Every page with several sections puts them in tabs at the top: a click shows that tab, and only it; never sections
+stacked for scrolling (`src/components/Onglets.tsx`, class `onglets`).
+
+- The chosen tab: `label` text in 600 with a 2px `tint` line under it; the others in `label-2`.
+- A quiet counter may follow the name (`compte`, `label-3`).
+- Sub-tabs are allowed inside a tab (Integrations: Payments, Giphy, Pixels); the address keeps the tab open.
+- On phones the row scrolls sideways, with no visible scrollbar.
+
+## Top bar
+
+The bar at the top of every page: logo and school name, Courses, Community (and Admin for the admin), then on the
+right the client view switch, the theme, the bell and the avatar (`src/components/Nav.tsx`, class `nav`).
+
+- Translucent blurred `glass` background, `sep` hairline under it, 52px high; it stays at the top when scrolling.
+- The link of the current page has a `fill` background; `fill-2` on hover.
+- On phones the school name disappears, the logo square stays.
+
+## Card
+
+The basic container: `surface` background, `radius-card` corners, `shadow-card`, no border (`carte`, plus `pad`
+for 20px of padding).
+
+- One card = one object (a course, a promo card, a post, an open form). No card inside a card.
+- No coloured side border, no decorative gradient.
+
+## Course card
+
+A course on the home page: a 16:9 cover with the title written on it, the title, a description of two lines at
+most, then progress (`carte produit`).
+
+- With access: a progress bar (`barre`, `fill` track, `tint` fill) and the caption "3 / 8 lessons · 38 %".
+- Without access: a blurred cover with a padlock, and the link "See the program →" (`verrouille`).
+- Not published yet: a "Coming soon" badge.
+- Cards sit in a grid (`produits`), 280px at least each, 20px apart.
+
+## Promo card
+
+The call to action beside a lesson: a title, a sentence, a small primary button (`carte encart`, top tinted with
+`tint-soft`). Written and ordered by the creator in the admin (Promo cards tab, arrows for the order). One action
+per card.
+
+## Comment
+
+A comment under a lesson: avatar, name (and a "Creator" badge), date, text, then the row of tools (thumb, Reply,
+Delete).
+
+- Tools are quiet links (`label-3`, 12.5px) that take a `fill-2` background on hover; the chosen thumb turns
+  `tint-ink`.
+- "Reply" opens the reply field on its own line; "Delete" opens the confirmation (`Confirmer`).
+- Replies are indented under the comment, with a smaller avatar.
+
+## Avatar
+
+A member's round chip: their photo, else their initials on `tint-soft-2` (32px; `sm` 28px). `admin`: `tint`
+background and `on-tint` text, to spot the creator at a glance (`src/components/Avatar.tsx`).
+
+## Badge
+
+One or two words of state next to a name: `badge` (`fill`), and its tones `violet` (creator, free preview), `vert` (active),
+`orange` (late), `rouge` (gone). A tone means something, never decoration. While the interface is black and white
+the tones differ only by grey strength: the word carries the meaning.
+
+## Empty state
+
+What an empty list shows: one bold line saying what is missing, one sentence saying what to do (`vide`).
