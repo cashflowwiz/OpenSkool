@@ -219,7 +219,7 @@ It is a list of landmarks: not everything has to be built, least of all at the s
 - Discount codes and free trials set from the admin: launch an offer without touching code (Stripe and Whop already support them on their side). *To do.*
 - Bundles of several courses at one price: a bigger basket per customer. *Partly: one product can already open the whole area.*
 - An offer right after a purchase (the next course): more revenue without ads. *To do.*
-- Affiliates: one link per ambassador, commission computed: happy students become sellers. *To do.*
+- Affiliates: one link per member, commission on the sales they bring: happy students become sellers. *To do; the way depends on the payment provider.* With **Whop**, affiliates are built in: the trainer sets the members' rate once (Marketing › Affiliates), Whop tracks the sale, takes the commission from it, claws it back on a refund and pays the affiliate; OpenSkool would create each member's affiliate link through Whop's API, pass it to the checkout on the sales page and show their earnings. The affiliate needs a Whop account to be paid. With **Stripe**, there is nothing built in: OpenSkool would track the referral itself (a link, then the referrer stored on the subscription) and compute commissions on every payment, and the trainer would pay affiliates himself (bank transfer, PayPal), or through Stripe Connect (identity checks for each affiliate, refunds and chargebacks borne by the trainer), or a paid tool such as Rewardful. In France, the tracking cookie needs the visitor's consent.
 - Invoices in the trainer's name, with VAT: required by business customers. *Partly: Stripe or Whop receipts are shown.*
 
 **Catalogue and public pages**
@@ -261,8 +261,8 @@ It is a list of landmarks: not everything has to be built, least of all at the s
 
 **Community**
 - Feed with categories, polls, GIFs, attachments and approval by the trainer: *Done.*
-- Private messages between members: conversations stay in the area. *To do.*
-- Points and a leaderboard of the most active members: brings members back, as on Skool. *To do.*
+- Private messages between members: conversations stay in the area. *Done: Messages, from a member's profile; links refused for members.*
+- Points and a leaderboard of the most active members: brings members back, as on Skool. *Done: one like received from another member = one point, nine levels at Skool's thresholds, level names set by the trainer (admin › Réglages › Niveaux), leaderboards over 7 days, 30 days and all time.*
 - Events with sign-up: keeps the community alive. *To do.*
 
 **E-mails**
@@ -305,33 +305,42 @@ It is a list of landmarks: not everything has to be built, least of all at the s
 - Questions asked on joining (who are you, what is your goal): the trainer knows their members from day one. *To do.*
 - Welcome video shown to new members: they know where to start. *To do.*
 - Automatic private message to new members: a personal welcome with no effort. *To do, after private messages.*
-- Chat and posting unlocked from a given level: fewer unwanted messages. *To do, after points.*
+- Chat and posting unlocked from a given level: fewer unwanted messages. *To do: points and levels are there.*
 - Video shown to someone who cancels: one last chance to keep them. *To do.*
 - Useful links in the area's info box: key resources one click away. *Partly: the footer links.*
 - Open a member's access from another tool (Zapier, automatic address): without going through the admin. *To do.*
 - Already there, as on Skool: custom address, support e-mail, dashboard, Meta pixel, Google Ads tracking, access opened on payment with no approval step.
 
-**Compared with Skool's two plans** (skool.com/pricing and Skool's own interface, 16 December 2026)
+**Compared with Skool's two plans** (Skool's pricing page, help center and interface, read on 16 December 2026)
 
 | | Skool Hobby | Skool Pro | OpenSkool |
 | --- | --- | --- | --- |
 | Price | $9/month | $99/month | Free; you pay your host |
-| Fee on each sale | 10% | 2.9% | None (only Stripe's or Whop's own fee) |
+| Fee on each sale | 10% + 30¢ | 2.9% + 30¢ (3.9% above $899) | None (only Stripe's or Whop's own fee) |
 | Members, courses, videos | Unlimited | Unlimited | Unlimited (videos on Vimeo or YouTube) |
 | Community feed | Yes | Yes | Done |
+| Private messages between members | Yes | Yes | Done |
+| Points, levels, leaderboards | Yes | Yes | Done |
 | Courses unlocked by purchase, by level or after a number of days | Yes | Yes | Partly: by purchase only |
 | Paid tiers, free trial, yearly, lifetime | Yes | Yes | Partly: one purchase link per course |
 | Calendar and events | Yes | Yes | To do |
 | Live video calls | Unlimited | Unlimited | To do |
-| Private messages between members | Yes | Yes | To do |
-| Points, levels, leaderboards | Yes | Yes | To do |
 | Your own address | No | Yes | Done |
-| Affiliates | No | Yes | To do |
-| More than one admin or moderator | No | Yes | Partly: several admins, same rights |
+| Affiliates | No | Yes | To do (see Selling) |
+| Admins and moderators | 1 | Up to 30 | Partly: several admins, same rights |
 | Webinars | No | Yes | To do |
-| Advanced analytics | No | Yes | Partly: MRR, ARR, churn, activity, sales page conversion |
-| All plugins (joining questions, welcome video, automatic welcome message, Zapier, unlock by level) | Some only | Yes | To do (see the list above) |
-| Hide other communities suggested to your members | No | Yes | Nothing to hide: no other community is ever shown |
+| Analytics | Members, revenue, traffic, conversion | Plus revenue per member, lifetime value, retention cohorts | MRR, ARR, revenue per subscriber, churn, activity, sales page conversion |
+| "Powered by Skool" banner, other communities suggested to your members | Shown | Can be hidden | Never shown |
+| **Plugins** | | | |
+| Questions asked on joining | Yes | Yes | To do |
+| Chat unlocked from a level | Yes | Yes | To do |
+| Posting unlocked from level 2 or 3 | Yes | Yes | To do |
+| Automatic message to new members | No | Yes | To do |
+| Welcome video | No | Yes | To do |
+| Video shown to someone who cancels | No | Yes | To do |
+| Zapier, webhook to open an access | No | Yes | To do |
+| Meta pixel, Google Ads tracking | No | Yes | Done (plus Google Analytics and TikTok) |
+| Useful links on the community card | No | Yes | Partly: the footer links |
 
 **Selling it as a product**
 - Choose the model: hosted subscription service, or a template to install yourself: everything else depends on it. *To decide.*
@@ -561,7 +570,7 @@ C'est une liste de repères : tout n'est pas à faire, et surtout pas au début.
 - Codes promo et périodes d'essai réglés depuis l'admin : lancer une offre sans toucher au code (Stripe et Whop savent déjà le faire de leur côté). *À faire.*
 - Packs de plusieurs formations à un prix : vendre plus à chaque client. *En partie : un produit peut déjà ouvrir tout l'espace.*
 - Offre proposée juste après un achat (la formation suivante) : rapporte plus sans publicité. *À faire.*
-- Affiliation : un lien par ambassadeur et sa commission calculée : les élèves contents deviennent vendeurs. *À faire.*
+- Affiliation : un lien par membre et une commission sur les ventes qu'il apporte : les élèves contents deviennent vendeurs. *À faire ; la façon dépend du moyen de paiement.* Avec **Whop**, l'affiliation est intégrée : le formateur règle une fois le taux des membres (Marketing › Affiliés), Whop suit la vente, en prélève la commission, la reprend en cas de remboursement et paie l'affilié ; OpenSkool créerait le lien de chaque membre par l'API de Whop, le passerait au paiement de la page de vente et afficherait ses gains. L'affilié doit avoir un compte Whop pour être payé. Avec **Stripe**, rien n'est intégré : OpenSkool suivrait lui-même le parrainage (un lien, puis le parrain gardé sur l'abonnement) et calculerait la commission à chaque paiement ; le formateur paierait ses affiliés lui-même (virement, PayPal), ou par Stripe Connect (vérification d'identité de chaque affilié, remboursements et contestations à sa charge), ou par un outil payant comme Rewardful. En France, le cookie de suivi demande le consentement du visiteur.
 - Factures au nom du formateur, avec la TVA : obligatoires pour les clients professionnels. *En partie : les reçus de Stripe ou Whop sont montrés.*
 
 **Catalogue et pages publiques**
@@ -603,8 +612,8 @@ C'est une liste de repères : tout n'est pas à faire, et surtout pas au début.
 
 **Communauté**
 - Fil avec catégories, sondages, GIF, pièces jointes et validation par le formateur : *Fait.*
-- Messages privés entre membres : les échanges continuent sans quitter l'espace. *À faire.*
-- Points et classement des membres les plus actifs : fait revenir les membres, comme sur Skool. *À faire.*
+- Messages privés entre membres : les échanges continuent sans quitter l'espace. *Fait : Messages, depuis le profil d'un membre ; liens refusés aux membres.*
+- Points et classement des membres les plus actifs : fait revenir les membres, comme sur Skool. *Fait : un pouce reçu d'un autre membre = un point, neuf niveaux aux seuils de Skool, noms des niveaux réglés par le formateur (admin › Réglages › Niveaux), classements sur 7 jours, 30 jours et depuis le début.*
 - Événements avec inscription : animer la communauté. *À faire.*
 
 **E-mails**
@@ -647,33 +656,42 @@ C'est une liste de repères : tout n'est pas à faire, et surtout pas au début.
 - Questions posées à l'entrée (qui êtes-vous, quel est votre objectif) : le formateur connaît ses membres dès le premier jour. *À faire.*
 - Vidéo d'accueil montrée au nouveau membre : il sait par où commencer. *À faire.*
 - Message privé automatique au nouveau membre : un accueil personnel sans effort. *À faire, après les messages privés.*
-- Discussion et publication ouvertes à partir d'un certain niveau : moins de messages indésirables. *À faire, après les points.*
+- Discussion et publication ouvertes à partir d'un certain niveau : moins de messages indésirables. *À faire : points et niveaux sont là.*
 - Vidéo montrée à celui qui résilie : une dernière chance de le garder. *À faire.*
 - Liens utiles dans l'encadré de l'espace : les ressources importantes à un clic. *En partie : les liens du pied de page.*
 - Ouvrir l'accès d'un membre depuis un autre outil (Zapier, adresse automatique) : sans passer par l'admin. *À faire.*
 - Déjà là, comme chez Skool : adresse personnalisée, e-mail du support, tableau de bord, pixel Meta, suivi Google Ads, accès ouvert dès le paiement sans validation.
 
-**Face aux deux forfaits de Skool** (skool.com/pricing et l'interface de Skool, 16 décembre 2026)
+**Face aux deux forfaits de Skool** (page des prix, aide et interface de Skool, lues le 16 décembre 2026)
 
 | | Skool Hobby | Skool Pro | OpenSkool |
 | --- | --- | --- | --- |
 | Prix | 9 $/mois | 99 $/mois | Gratuit ; vous payez votre hébergeur |
-| Frais sur chaque vente | 10 % | 2,9 % | Aucun (seulement ceux de Stripe ou Whop) |
+| Frais sur chaque vente | 10 % + 0,30 $ | 2,9 % + 0,30 $ (3,9 % au-delà de 899 $) | Aucun (seulement ceux de Stripe ou Whop) |
 | Membres, formations, vidéos | Illimités | Illimités | Illimités (vidéos sur Vimeo ou YouTube) |
 | Fil de la communauté | Oui | Oui | Fait |
+| Messages privés entre membres | Oui | Oui | Fait |
+| Points, niveaux, classements | Oui | Oui | Fait |
 | Formations ouvertes par achat, par niveau ou après un nombre de jours | Oui | Oui | En partie : par achat seulement |
 | Paliers payants, essai gratuit, annuel, à vie | Oui | Oui | En partie : un lien d'achat par formation |
 | Calendrier et événements | Oui | Oui | À faire |
 | Appels vidéo en direct | Illimités | Illimités | À faire |
-| Messages privés entre membres | Oui | Oui | À faire |
-| Points, niveaux, classements | Oui | Oui | À faire |
 | Votre propre adresse | Non | Oui | Fait |
-| Affiliés | Non | Oui | À faire |
-| Plus d'un administrateur ou modérateur | Non | Oui | En partie : plusieurs administrateurs, mêmes droits |
+| Affiliés | Non | Oui | À faire (voir Vendre) |
+| Administrateurs et modérateurs | 1 | Jusqu'à 30 | En partie : plusieurs administrateurs, mêmes droits |
 | Webinaires | Non | Oui | À faire |
-| Statistiques avancées | Non | Oui | En partie : MRR, ARR, départs, activité, conversion de la page de vente |
-| Tous les plugins (questions à l'entrée, vidéo d'accueil, message d'accueil automatique, Zapier, ouverture par niveau) | Une partie seulement | Oui | À faire (voir la liste ci-dessus) |
-| Masquer les autres communautés suggérées à vos membres | Non | Oui | Rien à masquer : aucune autre communauté n'est montrée |
+| Statistiques | Membres, revenus, trafic, conversion | En plus : revenu par membre, valeur sur la durée, cohortes de rétention | MRR, ARR, revenu par abonné, départs, activité, conversion de la page de vente |
+| Bandeau « Powered by Skool », autres communautés suggérées à vos membres | Affichés | Masquables | Jamais affichés |
+| **Plugins** | | | |
+| Questions posées à l'entrée | Oui | Oui | À faire |
+| Messages privés ouverts à partir d'un niveau | Oui | Oui | À faire |
+| Publication ouverte à partir du niveau 2 ou 3 | Oui | Oui | À faire |
+| Message automatique au nouveau membre | Non | Oui | À faire |
+| Vidéo d'accueil | Non | Oui | À faire |
+| Vidéo montrée à celui qui résilie | Non | Oui | À faire |
+| Zapier, webhook qui ouvre un accès | Non | Oui | À faire |
+| Pixel Meta, suivi Google Ads | Non | Oui | Fait (plus Google Analytics et TikTok) |
+| Liens utiles sur la carte de la communauté | Non | Oui | En partie : les liens du pied de page |
 
 **Le vendre comme produit**
 - Choisir le modèle : abonnement à un service hébergé, ou modèle à installer soi-même : tout le reste en dépend. *À décider.*
