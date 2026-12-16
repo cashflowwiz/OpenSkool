@@ -3,7 +3,10 @@
 // d'intégration rebâties ici sont mises dans un cadre de la page : jamais l'adresse saisie telle quelle,
 // sauf un fichier vidéo en https, lu par le lecteur du navigateur.
 export type Fournisseur = 'youtube' | 'vimeo' | 'wistia' | 'loom' | 'bunny' | 'dailymotion' | 'drive' | 'cloudflare' | 'mux' | 'fichier';
-export interface Video { fournisseur: Fournisseur; embed: string }
+export interface Video { fournisseur: Fournisseur; embed: string; id?: string }
+
+// Les lecteurs dont l'espace sait lire la position pendant la lecture (part de la vidéo regardée).
+export const SUIVIS: Fournisseur[] = ['fichier', 'youtube', 'vimeo', 'wistia'];
 
 // Les origines des lecteurs, pour le plein écran (Permissions-Policy de next.config.ts).
 export const ORIGINES_LECTEURS = [
@@ -36,14 +39,14 @@ export function lireVideo(brut: string | null | undefined): Video | null {
   // YouTube : watch?v=, youtu.be/, /embed/, /shorts/, /live/
   if (hote === 'youtu.be' || hote === 'youtube.com' || hote === 'm.youtube.com' || hote === 'youtube-nocookie.com') {
     const id = hote === 'youtu.be' ? parts[0] : u.searchParams.get('v') ?? (u.pathname.match(/^\/(?:embed|shorts|live)\/([^/]+)/)?.[1] ?? null);
-    if (id && /^[A-Za-z0-9_-]{6,20}$/.test(id)) return { fournisseur: 'youtube', embed: `https://www.youtube-nocookie.com/embed/${id}?rel=0` };
+    if (id && /^[A-Za-z0-9_-]{6,20}$/.test(id)) return { fournisseur: 'youtube', embed: `https://www.youtube-nocookie.com/embed/${id}?rel=0&enablejsapi=1` };
     return null;
   }
 
   // Wistia : compte.wistia.com/medias/<id>, fast.wistia.net/embed/iframe/<id>, wi.st/medias/<id>
   if (hote.endsWith('.wistia.com') || hote === 'wistia.com' || hote === 'fast.wistia.net' || hote === 'fast.wistia.com' || hote === 'wi.st') {
     const id = u.searchParams.get('wvideo') ?? parts[parts.findIndex((p) => p === 'medias' || p === 'iframe') + 1];
-    if (id && /^[a-z0-9]{10}$/i.test(id)) return { fournisseur: 'wistia', embed: `https://fast.wistia.net/embed/iframe/${id}?videoFoam=true` };
+    if (id && /^[a-z0-9]{10}$/i.test(id)) return { fournisseur: 'wistia', embed: `https://fast.wistia.net/embed/iframe/${id}?videoFoam=true`, id };
     return null;
   }
 

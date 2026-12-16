@@ -183,6 +183,17 @@ create table if not exists lesson_views (
 );
 create index if not exists lesson_views_recent on lesson_views(user_id, last_viewed_at desc);
 
+-- La part de la vidéo d'une leçon qu'un membre a regardée : la vidéo est coupée en 100 tranches, et chaque tranche
+-- vue en lecture continue (pas en sautant) passe à 1. Rejouer une tranche ne la compte pas deux fois.
+create table if not exists video_vues (
+  user_id uuid not null references users(id) on delete cascade,
+  lesson_id uuid not null references lessons(id) on delete cascade,
+  tranches text not null default repeat('0', 100) check (char_length(tranches) = 100 and tranches ~ '^[01]+$'),
+  duree int,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, lesson_id)
+);
+
 create table if not exists lesson_votes (
   user_id uuid not null references users(id) on delete cascade,
   lesson_id uuid not null references lessons(id) on delete cascade,

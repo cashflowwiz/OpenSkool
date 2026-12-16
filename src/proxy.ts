@@ -15,7 +15,7 @@ export function proxy(request: NextRequest) {
     `style-src 'self' 'unsafe-inline'`,
     `img-src 'self' https: data: blob:`,
     `font-src 'self' https://applepay.cdn-apple.com`,
-    `connect-src 'self' https://whop.com https://*.whop.com https://t.whop.tw https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.google.com https://*.doubleclick.net https://www.googleadservices.com https://*.facebook.com https://connect.facebook.net https://*.tiktok.com https://*.tiktokw.us`,
+    `connect-src 'self' https://*.wistia.com https://*.wistia.net https://whop.com https://*.whop.com https://t.whop.tw https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.google.com https://*.doubleclick.net https://www.googleadservices.com https://*.facebook.com https://connect.facebook.net https://*.tiktok.com https://*.tiktokw.us`,
     `frame-src ${ORIGINES_LECTEURS.join(' ')} https://whop.com https://*.whop.com`,
     `media-src 'self' https: blob:`,
     `object-src 'none'`,

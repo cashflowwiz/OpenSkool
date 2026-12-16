@@ -325,6 +325,13 @@ table.tableau { width: 100%; border-collapse: collapse; font-size: 14px; }
 .tableau .qui { display: flex; align-items: center; gap: 10px; min-width: 200px; }
 .tableau .qui b { display: block; font-weight: 600; font-size: 14px; }
 .tableau .qui small { color: var(--label-3); font-size: 12.5px; }
+.tableau .qui a:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.entete-membre { display: flex; align-items: center; gap: 16px; margin: 14px 0 24px; }
+.entete-membre .titre-page { margin: 0; }
+.titre-membre { font: 600 17px/1.3 var(--font-display); letter-spacing: -.015em; margin-bottom: 12px; }
+.vue-video { display: inline-flex; align-items: center; gap: 10px; }
+.vue-barre { width: 120px; height: 6px; border-radius: 999px; background: var(--fill); overflow: hidden; }
+.vue-barre i { display: block; height: 100%; background: var(--tint); border-radius: 999px; }
 
 /* ---------- Chiffres ---------- */
 .tuiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }

@@ -244,7 +244,7 @@ async function Abonnes({ filtre, recherche }: { filtre: 'actifs' | 'partis'; rec
                 const jours = a.depuis && a.fin ? Math.max(0, Math.round((+new Date(a.fin) - +new Date(a.depuis)) / 86400e3)) : null;
                 return (
                   <tr key={a.id}>
-                    <td><div className="qui"><span className="avatar sm">{initiales(a.name, a.email)}</span><div><b>{a.name ?? '—'}</b><small>{a.email}</small></div></div></td>
+                    <td><Link href={`/admin/membres/${a.id}`} className="qui"><span className="avatar sm">{initiales(a.name, a.email)}</span><div><b>{a.name ?? '—'}</b><small>{a.email}</small></div></Link></td>
                     <td className="small">{a.produits ?? '—'}</td>
                     <td><span className={`badge ${couleur}`}>{label}</span></td>
                     {filtre === 'partis'
