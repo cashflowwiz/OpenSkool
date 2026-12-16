@@ -1,5 +1,5 @@
-# Members area — production image (Next.js standalone server).
-# Build:  docker build -t members-area .
+# OpenSkool — production image (Next.js standalone server).
+# Build:  docker build -t openskool .
 # Run:    docker compose up -d   (see docker-compose.yml, which adds Postgres)
 
 FROM node:22-alpine AS deps

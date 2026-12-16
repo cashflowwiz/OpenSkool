@@ -1,6 +1,6 @@
-# Members area
+# OpenSkool
 
-A members area to sell and teach your own online courses: courses split into sections and lessons
+OpenSkool is a members area to sell and teach your own online courses: courses split into sections and lessons
 (Vimeo or YouTube video + text), progress tracking, comments, notifications, a Skool-style community,
 passwordless login, and an admin panel with revenue (MRR, ARR), subscribers and churn. Payments come
 from **Stripe** or **Whop**. The interface is in French.
@@ -115,7 +115,7 @@ docker compose logs app | grep -i installation    # the setup code
 
 `docker-compose.yml` sets `DATABASE_URL` to its own Postgres; set `POSTGRES_PASSWORD` in your shell or in
 `.env`. Put a reverse proxy with HTTPS (Caddy, Nginx, Traefik) in front of port 3000: login cookies are
-HTTPS-only. The image alone: `docker build -t members-area .`, with `DATABASE_URL` pointing to any Postgres.
+HTTPS-only. The image alone: `docker build -t openskool .`, with `DATABASE_URL` pointing to any Postgres.
 
 ### 5. Settings
 
@@ -429,7 +429,7 @@ docker compose logs app | grep -i installation    # le code d'installation
 
 `docker-compose.yml` relie `DATABASE_URL` à sa propre base ; posez `POSTGRES_PASSWORD` dans votre terminal
 ou dans `.env`. Placez devant le port 3000 un proxy en HTTPS (Caddy, Nginx, Traefik) : les cookies de
-connexion ne passent qu'en HTTPS. L'image seule : `docker build -t members-area .`, avec `DATABASE_URL`
+connexion ne passent qu'en HTTPS. L'image seule : `docker build -t openskool .`, avec `DATABASE_URL`
 vers n'importe quel Postgres.
 
 ### 5. Réglages
