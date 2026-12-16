@@ -153,7 +153,9 @@ export default async function PageLecon({ params, searchParams }: { params: Prom
               </div>
             ) : video ? (
               <div className="video" style={{ marginTop: 12 }}>
-                <iframe src={video.embed} title={l.titre} allow="autoplay; fullscreen; picture-in-picture; clipboard-write" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
+                {video.fournisseur === 'fichier'
+                  ? <video src={video.embed} controls playsInline preload="metadata" controlsList="nodownload" />
+                  : <iframe src={video.embed} title={l.titre} allow="autoplay; fullscreen; picture-in-picture; clipboard-write" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />}
               </div>
             ) : null}
 

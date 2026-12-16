@@ -178,7 +178,7 @@ export async function majLecon(_: EtatAdmin, f: FormData): Promise<EtatAdmin> {
   const slug = slugifier(txt(f, 'slug', 80) || titre);
   if (slug !== await slugLibre('lessons', slug, l.product_id, lid)) return { erreur: 'This URL is already used by another lesson in this course.' };
   const video = txt(f, 'video_url', 500);
-  if (video && !lireVideo(video)) return { erreur: 'Video link not recognized. Paste the URL of a Vimeo (or YouTube) video.' };
+  if (video && !lireVideo(video)) return { erreur: 'Video link not recognized. Paste a YouTube, Vimeo, Wistia, Loom, Bunny Stream, Dailymotion, Google Drive, Cloudflare Stream or Mux link, or the address of an .mp4 file.' };
   const sectionId = id(f, 'section');
   const section = sectionId ? await one(`select 1 from sections where id = $1 and product_id = $2`, [sectionId, l.product_id]) : null;
   const publie = f.get('published') === 'on';

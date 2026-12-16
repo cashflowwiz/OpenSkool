@@ -135,7 +135,7 @@ test('texte des leçons : aucun script ne passe', () => {
   assert.match(markdownVersHtml('## Titre\n\n**gras**'), /<h2>Titre<\/h2>[\s\S]*<strong>gras<\/strong>/);
 });
 
-test('vidéos : seules les adresses Vimeo et YouTube donnent un lecteur', () => {
+test('vidéos : seuls les hébergeurs reconnus donnent un lecteur', () => {
   assert.equal(lireVideo('https://vimeo.com/123456789')?.embed.startsWith('https://player.vimeo.com/video/123456789?'), true);
   assert.match(lireVideo('https://vimeo.com/123456789/abcdef1234')!.embed, /h=abcdef1234/);
   assert.match(lireVideo('https://player.vimeo.com/video/123456789?h=ff00ff')!.embed, /h=ff00ff/);
@@ -143,6 +143,19 @@ test('vidéos : seules les adresses Vimeo et YouTube donnent un lecteur', () => 
   assert.equal(lireVideo('https://evil.example/video/123456789'), null);
   assert.equal(lireVideo('javascript:alert(1)'), null);
   assert.equal(lireVideo('http://vimeo.com/123456789'), null);
+  assert.equal(lireVideo('https://acme.wistia.com/medias/abc123def4')?.embed, 'https://fast.wistia.net/embed/iframe/abc123def4?videoFoam=true');
+  assert.equal(lireVideo('https://fast.wistia.net/embed/iframe/abc123def4')?.fournisseur, 'wistia');
+  assert.match(lireVideo('https://www.loom.com/share/0123456789abcdef0123456789abcdef')!.embed, /^https:\/\/www\.loom\.com\/embed\/0123456789abcdef0123456789abcdef\?/);
+  assert.equal(lireVideo('https://iframe.mediadelivery.net/play/12345/0b1c2d3e-4f50-6172-8394-a5b6c7d8e9f0')?.embed.startsWith('https://iframe.mediadelivery.net/embed/12345/0b1c2d3e-4f50-6172-8394-a5b6c7d8e9f0'), true);
+  assert.equal(lireVideo('https://www.dailymotion.com/video/x8abcde')?.embed, 'https://www.dailymotion.com/embed/video/x8abcde');
+  assert.equal(lireVideo('https://dai.ly/x8abcde')?.fournisseur, 'dailymotion');
+  assert.equal(lireVideo('https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz012345/view?usp=sharing')?.embed, 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz012345/preview');
+  assert.equal(lireVideo('https://customer-abc123xyz.cloudflarestream.com/0123456789abcdef0123456789abcdef/watch')?.embed, 'https://customer-abc123xyz.cloudflarestream.com/0123456789abcdef0123456789abcdef/iframe');
+  assert.equal(lireVideo('https://stream.mux.com/AbCdEf0123456789.m3u8')?.embed, 'https://player.mux.com/AbCdEf0123456789');
+  assert.equal(lireVideo('https://cdn.example.com/cours/lecon-1.mp4')?.fournisseur, 'fichier');
+  assert.equal(lireVideo('https://evil.wistia.com.example/medias/abc123def4'), null);
+  assert.equal(lireVideo('https://www.loom.com/share/pas-un-identifiant'), null);
+  assert.equal(lireVideo('https://evil.example/cloudflarestream.com/0123456789abcdef0123456789abcdef'), null);
 });
 
 test('redirection après connexion : jamais vers un autre site', () => {

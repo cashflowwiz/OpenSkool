@@ -1,8 +1,9 @@
 // Ajoute à chaque page une politique de sécurité du contenu avec un nonce neuf : seuls les scripts
 // de l'application s'exécutent, la page ne se laisse pas encadrer ailleurs, et seuls les lecteurs
-// Vimeo et YouTube, et le paiement Whop de la page de vente, peuvent s'afficher en cadre.
+// vidéo reconnus (lib/video.ts), et le paiement Whop de la page de vente, peuvent s'afficher en cadre.
 // Passe aussi le chemin demandé à la mise en page, qui mène à /installation tant que le site n'est pas installé.
 import { NextResponse, type NextRequest } from 'next/server';
+import { ORIGINES_LECTEURS } from '@/lib/video';
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -15,7 +16,8 @@ export function proxy(request: NextRequest) {
     `img-src 'self' https: data: blob:`,
     `font-src 'self' https://applepay.cdn-apple.com`,
     `connect-src 'self' https://whop.com https://*.whop.com https://t.whop.tw https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.google.com https://*.doubleclick.net https://www.googleadservices.com https://*.facebook.com https://connect.facebook.net https://*.tiktok.com https://*.tiktokw.us`,
-    `frame-src https://player.vimeo.com https://www.youtube-nocookie.com https://whop.com https://*.whop.com`,
+    `frame-src ${ORIGINES_LECTEURS.join(' ')} https://whop.com https://*.whop.com`,
+    `media-src 'self' https: blob:`,
     `object-src 'none'`,
     `base-uri 'self'`,
     `form-action 'self'`,

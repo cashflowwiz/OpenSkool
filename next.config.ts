@@ -1,11 +1,12 @@
 import type { NextConfig } from 'next';
+import { ORIGINES_LECTEURS } from './src/lib/video';
 
 const securite = [
   { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), fullscreen=(self "https://player.vimeo.com" "https://www.youtube-nocookie.com")' },
+  { key: 'Permissions-Policy', value: `camera=(), microphone=(), geolocation=(), payment=(), fullscreen=(self ${ORIGINES_LECTEURS.map((o) => `"${o}"`).join(' ')})` },
   { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
 ];
 

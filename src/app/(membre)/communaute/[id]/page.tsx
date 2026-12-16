@@ -74,7 +74,7 @@ export default async function PageDiscussion({ params }: { params: Promise<{ id:
               ) : null}
               <h1 className="post-titre grand">{d.titre}</h1>
               {d.corps ? <p className="post-texte"><TexteLiens texte={d.corps} /></p> : null}
-              {video ? <div className="post-video"><iframe src={video.embed} title={d.titre} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen loading="lazy" /></div> : null}
+              {video ? <div className="post-video">{video.fournisseur === 'fichier' ? <video src={video.embed} controls playsInline preload="metadata" /> : <iframe src={video.embed} title={d.titre} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen loading="lazy" />}</div> : null}
               {d.gif_url ? <img className="post-gif" src={d.gif_url} alt="" /> : null}
               {images.length ? (
                 <div className={`post-images n${Math.min(images.length, 4)}`}>

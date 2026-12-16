@@ -39,7 +39,7 @@ export async function publierDiscussion(etat: EtatCommunaute, f: FormData): Prom
   if (!categorie || !(await one(`select 1 from communaute_categories where id = $1`, [categorie]))) return { erreur: 'Pick a category.' };
   const videoBrute = String(f.get('video') ?? '').trim();
   const video = videoBrute ? (lireVideo(videoBrute) ? videoBrute.slice(0, 300) : null) : null;
-  if (videoBrute && !video) return { erreur: 'We can\u2019t read this video. Paste a YouTube or Vimeo link.' };
+  if (videoBrute && !video) return { erreur: 'We can\u2019t read this video. Paste a YouTube, Vimeo, Wistia, Loom or Dailymotion link.' };
   const gif = lireGif(f.get('gif'));
   const pieces = await lirePieces(f);
   if (typeof pieces === 'string') return { erreur: pieces };

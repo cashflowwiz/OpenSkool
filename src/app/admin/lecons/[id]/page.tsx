@@ -42,8 +42,8 @@ export default async function AdminLecon({ params }: { params: Promise<{ id: str
             </div>
             <label className="champ">
               <span>Video</span>
-              <input className="input" name="video_url" defaultValue={l.video_url ?? ''} placeholder="https://vimeo.com/123456789/abcdef" />
-              <small>The video&apos;s Vimeo link. In Vimeo, set its privacy to “Hide from Vimeo” and restrict embedding to your space&apos;s domain.</small>
+              <input className="input" name="video_url" defaultValue={l.video_url ?? ''} placeholder="https://vimeo.com/123456789 or https://youtu.be/…" />
+              <small>The video&apos;s link: YouTube, Vimeo, Wistia, Loom, Bunny Stream, Dailymotion, Google Drive, Cloudflare Stream, Mux, or an .mp4 file. To keep it private, restrict embedding to your space&apos;s domain where your host allows it (Vimeo: “Hide from Vimeo”).</small>
             </label>
             <label className="champ">
               <span>Text below the video</span>

@@ -173,7 +173,7 @@ export default function Composer({ avatar, nom, communaute, categories, gifDispo
 
           {outil === 'lien' || outil === 'video' ? (
             <div className="composer-pop" role="dialog" aria-label={outil === 'lien' ? 'Add a link' : 'Add a video'}>
-              <input className="input" inputMode="url" autoFocus placeholder={outil === 'lien' ? 'https://' : 'YouTube or Vimeo link'}
+              <input className="input" inputMode="url" autoFocus placeholder={outil === 'lien' ? 'https://' : 'YouTube, Vimeo, Wistia or Loom link'}
                 value={lien} onChange={(e) => setLien(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (e.currentTarget.nextElementSibling as HTMLButtonElement)?.click(); } }} />
               <button type="button" className="btn primaire sm" onClick={() => {

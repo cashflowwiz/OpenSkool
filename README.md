@@ -1,7 +1,7 @@
 # OpenSkool
 
 OpenSkool is a members area to sell and teach your own online courses: courses split into sections and lessons
-(Vimeo or YouTube video + text), progress tracking, comments, notifications, a Skool-style community,
+(video from YouTube, Vimeo, Wistia, Loom, Bunny Stream and more, plus text), progress tracking, comments, notifications, a Skool-style community,
 passwordless login, and an admin panel with revenue (MRR, ARR), subscribers and churn. Payments come
 from **Stripe** or **Whop**. The interface is in English.
 
@@ -15,7 +15,7 @@ from **Stripe** or **Whop**. The interface is in English.
 
 | For your members | For you (admin) |
 | --- | --- |
-| Courses › sections › lessons, Vimeo or YouTube | Figures: MRR, ARR, revenue per day, revenue per subscriber |
+| Courses › sections › lessons, video from YouTube, Vimeo, Wistia, Loom and more | Figures: MRR, ARR, revenue per day, revenue per subscriber |
 | Progress, "mark as done", thumbs up | Subscribers, churn (who left and when), gift an access |
 | Comments under every lesson, notifications | Moderate comments and community posts |
 | Community: categories, polls, GIFs, attachments (you approve posts with links or files) | Content: courses, sections, lessons, drafts |
@@ -193,7 +193,9 @@ gets access. "Arrêter le lien" stops new entries; "Arrêter et retirer les acc�
   (no SVG, which can carry scripts). A community post with a link, a video or an attachment waits for your approval.
 - Parameterised SQL, Markdown without raw HTML, a nonce-based Content Security Policy, the page cannot be
   framed, and members never see each other's e-mail addresses.
-- Vimeo: set each video to "Hide from Vimeo" and restrict embedding to your domain.
+- Lesson videos: paste a YouTube, Vimeo, Wistia, Loom, Bunny Stream, Dailymotion, Google Drive, Cloudflare Stream or Mux link, or
+  the address of an .mp4 file. Only the player addresses rebuilt by the app are framed. Where your host allows it, restrict
+  embedding to your domain (Vimeo: "Hide from Vimeo").
 
 ### 8. Development
 
@@ -319,7 +321,7 @@ It is a list of landmarks: not everything has to be built, least of all at the s
 | --- | --- | --- | --- |
 | Price | $9/month | $99/month | Free; you pay your host |
 | Fee on each sale | 10% + 30¢ | 2.9% + 30¢ (3.9% above $899) | None (only Stripe's or Whop's own fee) |
-| Members, courses, videos | Unlimited | Unlimited | Unlimited (videos on Vimeo or YouTube) |
+| Members, courses, videos | Unlimited | Unlimited | Unlimited (videos on YouTube, Vimeo, Wistia, Loom…) |
 | Community feed | Yes | Yes | Done |
 | Private messages between members | Yes | Yes | Done |
 | Points, levels, leaderboards | Yes | Yes | Done |
@@ -359,7 +361,7 @@ It is a list of landmarks: not everything has to be built, least of all at the s
 
 | Pour vos membres | Pour vous (admin) |
 | --- | --- |
-| Formations › sections › leçons, vidéo Vimeo ou YouTube | Chiffres : MRR, ARR, revenus par jour, revenu par abonné |
+| Formations › sections › leçons, vidéo YouTube, Vimeo, Wistia, Loom et d'autres | Chiffres : MRR, ARR, revenus par jour, revenu par abonné |
 | Progression, « fait », pouces | Abonnés, départs (qui est parti et quand), offrir un accès |
 | Commentaires sous chaque leçon, notifications | Modérer commentaires et publications |
 | Communauté : catégories, sondages, GIF, pièces jointes (vous validez les publications avec lien ou fichier) | Contenu : formations, sections, leçons, brouillons |
@@ -546,7 +548,9 @@ habituel, et c'est seulement alors que l'accès s'ouvre. « Arrêter le lien » 
   vidéo ou une pièce jointe attend votre validation.
 - Requêtes SQL paramétrées, Markdown sans HTML brut, politique de sécurité du contenu à nonce, page non
   encadrable, aucune adresse e-mail de membre montrée aux autres.
-- Vimeo : chaque vidéo en « Masquer de Vimeo », intégration limitée à votre domaine.
+- Vidéos des leçons : collez un lien YouTube, Vimeo, Wistia, Loom, Bunny Stream, Dailymotion, Google Drive, Cloudflare Stream
+  ou Mux, ou l'adresse d'un fichier .mp4. Seules les adresses de lecteur rebâties par l'application sont affichées en cadre.
+  Quand votre hébergeur le permet, limitez l'intégration à votre domaine (Vimeo : « Masquer de Vimeo »).
 
 ### 8. Développement
 
@@ -672,7 +676,7 @@ C'est une liste de repères : tout n'est pas à faire, et surtout pas au début.
 | --- | --- | --- | --- |
 | Prix | 9 $/mois | 99 $/mois | Gratuit ; vous payez votre hébergeur |
 | Frais sur chaque vente | 10 % + 0,30 $ | 2,9 % + 0,30 $ (3,9 % au-delà de 899 $) | Aucun (seulement ceux de Stripe ou Whop) |
-| Membres, formations, vidéos | Illimités | Illimités | Illimités (vidéos sur Vimeo ou YouTube) |
+| Membres, formations, vidéos | Illimités | Illimités | Illimités (vidéos sur YouTube, Vimeo, Wistia, Loom…) |
 | Fil de la communauté | Oui | Oui | Fait |
 | Messages privés entre membres | Oui | Oui | Fait |
 | Points, niveaux, classements | Oui | Oui | Fait |
