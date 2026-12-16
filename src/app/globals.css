@@ -703,10 +703,13 @@ span.post-action { cursor: inherit; }
 }
 @media (max-width: 520px) { .classement-niveaux { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-/* Dans le pied d'une publication ou d'une réponse, la confirmation ouverte prend toute la ligne, à droite. */
-.post-outils, .com-outils { flex-wrap: wrap; }
-.post-outils:has(> .confirmer) { flex-basis: 100%; justify-content: flex-end; }
+/* Dans le pied d'une publication ou d'une réponse, la confirmation ouverte reste sur la ligne des outils ; elle passe
+   dessous seulement quand la place manque (téléphone). */
+.post-outils { flex-wrap: wrap; justify-content: flex-end; }
+.com-outils { flex-wrap: wrap; }
 /* Confirmer une suppression (composant Confirmer) : la question et ses deux boutons, sur leur propre ligne, dans le flux. */
-.confirmer { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; flex-basis: 100%; margin: 4px 0; }
+.confirmer { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* Sous un commentaire de leçon, elle prend sa propre ligne sous les outils. */
+.commentaire .outils > .confirmer { flex-basis: 100%; margin: 4px 0; }
 .confirmer > span { font-size: 13.5px; color: var(--label-2); }
 @media (max-width: 640px) { .confirmer > span { flex-basis: 100%; } }
