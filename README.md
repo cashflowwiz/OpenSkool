@@ -286,7 +286,7 @@ It is a list of landmarks: not everything has to be built, least of all at the s
 
 **Installation and updates**
 - Guided deployment on ExtraOrbital, step-by-step first run: *Done.*
-- A "Deploy on ExtraOrbital" button on the product's site: install in one click, no terminal. *To do.*
+- A "Launch with EO" button on the product's site: install in one click, no terminal. *Partly: the presentation page (site/index.html) has the button; it opens ExtraOrbital's "Add to ExtraOrbital" screen, which creates the project and its database. ExtraOrbital offers no public button yet that deploys a GitHub repository in one click (checked on 16 December 2026), so the code still goes online with `npx extraorbital deploy`.*
 - Receive product updates without losing settings: customers get the fixes. *To do.*
 - Automatic backups and restore: nothing gets lost. *To do, depends on the host.*
 - Self-hosting with Docker actually tried: *to do, the files are ready but untested.*
