@@ -347,7 +347,7 @@ It is a list of landmarks: not everything has to be built, least of all at the s
 **Selling it as a product**
 - Choose the model: hosted subscription service, or a template to install yourself: everything else depends on it. *To decide.*
 - Several schools on one server: needed for a subscription service. *To do if subscription is chosen.*
-- Licence: says what the customer may do. *To do.*
+- Licence: says what anyone may do with the code. *Done: MIT, in LICENSE.*
 - Online help with short videos: customers set up without calling. *Partly: this guide.*
 - Support and a status page: reassures paying customers. *To do.*
 
@@ -700,6 +700,6 @@ C'est une liste de repères : tout n'est pas à faire, et surtout pas au début.
 **Le vendre comme produit**
 - Choisir le modèle : abonnement à un service hébergé, ou modèle à installer soi-même : tout le reste en dépend. *À décider.*
 - Plusieurs écoles sur un même serveur : nécessaire pour un service par abonnement. *À faire si on choisit l'abonnement.*
-- Licence d'utilisation : dit ce que le client a le droit de faire. *À faire.*
+- Licence : dit ce que chacun a le droit de faire du code. *Fait : MIT, dans LICENSE.*
 - Aide en ligne avec des vidéos courtes : le client s'installe sans appeler. *En partie : ce guide.*
 - Support et page qui dit si le service marche : rassure le client qui paie. *À faire.*
