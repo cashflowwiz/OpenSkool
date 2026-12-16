@@ -41,7 +41,7 @@ export default async function AdminMembre({ params }: { params: Promise<{ id: st
   const ouvertes = lignes.filter((l) => l.ouverte).length;
   const faites = lignes.filter((l) => l.faite).length;
   const secondes = lignes.reduce((n, l) => n + (l.duree ? (part(l.tranches) / 100) * l.duree : 0), 0);
-  const duree = secondes >= 3600 ? `${Math.floor(secondes / 3600)} h ${Math.round((secondes % 3600) / 60)} min` : `${Math.round(secondes / 60)} min`;
+  const duree = secondes >= 3600 ? `${Math.floor(secondes / 3600)} h ${Math.round((secondes % 3600) / 60)} min` : secondes >= 60 ? `${Math.round(secondes / 60)} min` : `${Math.round(secondes)} s`;
   const produits = [...new Map(lignes.map((l) => [l.pid, l.produit])).entries()];
 
   return (

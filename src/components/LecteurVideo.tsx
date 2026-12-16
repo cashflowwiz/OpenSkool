@@ -7,6 +7,9 @@ import type { Video } from '@/lib/video';
 
 declare global { interface Window { _wq?: unknown[] } }
 
+// L'adresse qui reçoit les tranches, sous le préfixe du site s'il en a un (next.config.ts).
+const API = `${process.env.NEXT_PUBLIC_BASE ?? ''}/api/vues`;
+
 export default function LecteurVideo({ video, titre, lecon }: { video: Video; titre: string; lecon: string }) {
   const cadre = useRef<HTMLIFrameElement>(null);
   const fichier = useRef<HTMLVideoElement>(null);
@@ -29,8 +32,8 @@ export default function LecteurVideo({ video, titre, lecon }: { video: Video; ti
       if (!e.change) return;
       e.change = false;
       const corps = JSON.stringify({ lecon, tranches: e.tranches.join(''), duree: e.duree || undefined });
-      if (fin && navigator.sendBeacon) navigator.sendBeacon('/api/vues', new Blob([corps], { type: 'application/json' }));
-      else fetch('/api/vues', { method: 'POST', body: corps, headers: { 'Content-Type': 'application/json' }, keepalive: true }).catch(() => { e.change = true; });
+      if (fin && navigator.sendBeacon) navigator.sendBeacon(API, new Blob([corps], { type: 'application/json' }));
+      else fetch(API, { method: 'POST', body: corps, headers: { 'Content-Type': 'application/json' }, keepalive: true }).catch(() => { e.change = true; });
     };
     const minuteur = setInterval(() => envoyer(), 10000);
     const quitter = () => envoyer(true);
