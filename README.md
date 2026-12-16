@@ -286,7 +286,7 @@ It is a list of landmarks: not everything has to be built, least of all at the s
 
 **Installation and updates**
 - Guided deployment on ExtraOrbital, step-by-step first run: *Done.*
-- A "Launch with EO" button on the product's site: install in one click, no terminal. *Partly: the presentation page (site/index.html) has the button; it opens ExtraOrbital's "Add to ExtraOrbital" screen, which creates the project and its database. ExtraOrbital offers no public button yet that deploys a GitHub repository in one click (checked on 16 December 2026), so the code still goes online with `npx extraorbital deploy`.*
+- A "Launch with EO" button on the product's site: install in one click, no terminal. *Partly: the presentation page (site/index.html, online at https://openskool.eo.live) has the button; it opens ExtraOrbital's "Add to ExtraOrbital" screen, which creates the project and its database. ExtraOrbital offers no public button yet that deploys a GitHub repository in one click (checked on 16 December 2026), so the code still goes online with `npx extraorbital deploy`.*
 - Receive product updates without losing settings: customers get the fixes. *To do.*
 - Automatic backups and restore: nothing gets lost. *To do, depends on the host.*
 - Self-hosting with Docker actually tried: *to do, the files are ready but untested.*
@@ -637,7 +637,7 @@ C'est une liste de repères : tout n'est pas à faire, et surtout pas au début.
 
 **Installation et mises à jour**
 - Mise en ligne guidée sur ExtraOrbital, premier démarrage pas à pas : *Fait.*
-- Un bouton « Mettre en ligne sur ExtraOrbital » depuis le site du produit : installer en un clic, sans terminal. *À faire.*
+- Un bouton « Launch with EO » sur le site du produit : installer en un clic, sans terminal. *En partie : la page de présentation (site/index.html, en ligne sur https://openskool.eo.live) porte le bouton ; il ouvre l'écran « Add to ExtraOrbital », qui crée le projet et sa base. ExtraOrbital n'offre pas encore de bouton public qui met en ligne un dépôt GitHub en un clic (vérifié le 16 décembre 2026) : le code part donc encore en ligne par `npx extraorbital deploy`.*
 - Recevoir les mises à jour du produit sans perdre ses réglages : le client profite des correctifs. *À faire.*
 - Sauvegardes automatiques et restauration : rien ne se perd. *À faire, selon l'hébergeur.*
 - Installation sur son propre serveur essayée pour de vrai : *à faire, le fichier est prêt mais pas essayé.*
