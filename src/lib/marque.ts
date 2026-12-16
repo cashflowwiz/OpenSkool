@@ -38,9 +38,16 @@ export interface Vente {
   bouton: string;
   /** Lien de paiement (Whop, Stripe Payment Link…). */
   lien: string;
-  /** Plan Whop (plan_…) : le paiement Whop s'affiche dans la page au lieu du bouton. */
+  /** Plan Whop (plan_…) : le paiement Whop s'affiche dans la page et le bouton y mène. */
   planWhop: string;
+  /** La vidéo en haut de la page (mêmes hébergeurs que les leçons) et les images, six au plus. */
+  video: string;
+  images: string[];
+  /** Montrer aux visiteurs le nombre de membres, et le nom et la photo du créateur. */
+  montrerMembres: boolean;
+  montrerCreateur: boolean;
 }
+export const IMAGES_VENTE_MAX = 6;
 export interface Merci { titre: string; texte: string }
 
 export const COULEURS: { nom: string; valeur: string }[] = [
@@ -54,7 +61,7 @@ const DEFAUTS = {
     nom: process.env.SITE_NAME?.trim() || 'Members area', couleur: COULEUR_DEFAUT, emailSupport: null, liens: [],
     description: '', seoTitre: '', seoDescription: '', indexer: false, logo: null, icone: null, partage: null,
   }),
-  vente: (): Vente => ({ active: false, titre: '', accroche: '', points: [], prix: '', mention: '', bouton: 'Join', lien: '', planWhop: '' }),
+  vente: (): Vente => ({ active: false, titre: '', accroche: '', points: [], prix: '', mention: '', bouton: 'Join', lien: '', planWhop: '', video: '', images: [], montrerMembres: true, montrerCreateur: true }),
   merci: (): Merci => ({ titre: 'Thanks for your purchase', texte: 'Your receipt is on its way by email, with a link to get into your members area.' }),
 };
 

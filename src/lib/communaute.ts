@@ -90,19 +90,25 @@ export async function pieceVisible(u: Utilisateur, id: string): Promise<{ nom: s
      where p.id = $3 and d.deleted_at is null and d.hidden_at is null and ${VISIBLE}`, [u.id, u.admin, id]);
 }
 
-// La carte de la communauté, à droite du fil comme chez Skool : couverture, nom, membres, en ligne, formateurs.
-export async function carteCommunaute(): Promise<{ titre: string; couverture: string | null; membres: number; enLigne: number; admins: number; visages: Participant[] }> {
-  const p = await one<{ title: string; cover_url: string | null }>(`select title, cover_url from products where published order by created_at limit 1`);
+// Les membres qui ont un accès ouvert, et ceux vus dans les cinq dernières minutes.
+export async function chiffresCommunaute(): Promise<{ membres: number; enLigne: number }> {
   const [m] = await q<{ membres: number; en_ligne: number }>(
     `with membres as (
        select distinct o.user_id from orders o join order_items i on i.order_uuid = o.uuid and i.is_fulfillable
        where exists (select 1 from products p where ${ligneOuvre('i', 'p')}))
      select (select count(*)::int from membres) as membres,
             (select count(distinct user_id)::int from visites where fin > now() - interval '5 minutes') as en_ligne`);
+  return { membres: Number(m?.membres ?? 0), enLigne: Number(m?.en_ligne ?? 0) };
+}
+
+// La carte de la communauté, à droite du fil comme chez Skool : couverture, nom, membres, en ligne, formateurs.
+export async function carteCommunaute(): Promise<{ titre: string; couverture: string | null; membres: number; enLigne: number; admins: number; visages: Participant[] }> {
+  const p = await one<{ title: string; cover_url: string | null }>(`select title, cover_url from products where published order by created_at limit 1`);
+  const m = await chiffresCommunaute();
   const visages = await q<Participant>(
     `select u.id, u.name, u.email, u.photo_maj from users u
      where exists (select 1 from visites v where v.user_id = u.id)
      order by (select max(fin) from visites v where v.user_id = u.id) desc nulls last limit 8`);
-  return { titre: p?.title ?? 'Community', couverture: p?.cover_url ?? null, membres: Number(m?.membres ?? 0),
-    enLigne: Math.max(1, Number(m?.en_ligne ?? 0)), admins: adminEmails().size, visages };
+  return { titre: p?.title ?? 'Community', couverture: p?.cover_url ?? null, membres: m.membres,
+    enLigne: Math.max(1, m.enLigne), admins: adminEmails().size, visages };
 }

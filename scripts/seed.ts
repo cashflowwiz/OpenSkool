@@ -17,10 +17,25 @@ async function main() {
   await q(`update products set payment_ref = 'prod_demo_2' where slug = 'pricing-masterclass'`);
 
   const admin = (process.env.ADMIN_EMAILS ?? 'admin@example.com').split(',')[0].trim().toLowerCase();
-  const u = await creerUtilisateur(admin, 'Creator');
-  await q(`update users set is_admin = true, prenom = coalesce(prenom, 'Creator') where id = $1`, [u.id]);
+  const u = await creerUtilisateur(admin, 'Alex Morgan');
+  await q(`update users set is_admin = true, prenom = coalesce(prenom, 'Alex') where id = $1`, [u.id]);
   await q(`insert into meta (cle, valeur) values ('installation_faite', now()::text) on conflict (cle) do nothing`);
-  await q(`insert into meta (cle, valeur) values ('reglage_marque', $1) on conflict (cle) do nothing`, [JSON.stringify({ nom: 'Demo', couleur: '#111111', emailSupport: 'hello@example.com', liens: [{ nom: 'Website', url: 'https://example.com' }] })]);
+  await q(`insert into meta (cle, valeur) values ('reglage_marque', $1) on conflict (cle) do nothing`, [JSON.stringify({ nom: 'Demo', description: 'Courses and a community to launch your offer and get your first customers.', couleur: '#111111', emailSupport: 'hello@example.com', liens: [{ nom: 'Website', url: 'https://example.com' }] })]);
+
+  // La page de vente de démonstration, en ligne à la racine : une vidéo, deux images, les chiffres et le créateur.
+  if (!(await q(`select 1 from meta where cle = 'reglage_vente'`)).length) {
+    const images: string[] = [];
+    for (const nom of ['formation', 'classement']) {
+      const [x] = await q<{ id: string }>(`insert into images (contenu, type) values ($1, 'image/webp') returning id`, [readFileSync(join(process.cwd(), 'site', 'img', `${nom}.webp`))]);
+      images.push(`/api/image/${x.id}`);
+    }
+    await q(`insert into meta (cle, valeur) values ('reglage_vente', $1)`, [JSON.stringify({
+      active: true, titre: 'Launch your offer in 30 days', bouton: 'Join', prix: '$47 per month', mention: 'Cancel anytime.', lien: 'https://example.com/checkout',
+      accroche: 'A step-by-step program for coaches and freelancers, and a community of people doing the same work at the same time.',
+      points: ['Eight lessons, from the idea to the first customer', 'The pricing masterclass', 'A live Q&A every Thursday', 'The community, private messages and leaderboards'],
+      video: 'https://vimeo.com/76979871', images,
+    })]);
+  }
 
   const prenoms = ['Camille', 'Hugo', 'Léa', 'Nathan', 'Chloé', 'Lucas', 'Manon', 'Théo', 'Inès', 'Louis', 'Jade', 'Arthur', 'Zoé', 'Jules', 'Alice', 'Gabriel', 'Lina', 'Raphaël', 'Emma', 'Adam', 'Sarah', 'Noah', 'Rose', 'Paul'];
   const jour = 86400e3;

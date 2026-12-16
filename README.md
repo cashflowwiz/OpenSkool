@@ -128,7 +128,7 @@ Every variable is explained in [`.env.example`](.env.example). Most settings liv
 | Google | The site's address, title and description on Google, share image for social networks, whether Google may list the sales page |
 | Invites | Links that open free access, see below |
 | Activity | Members active per day, week and month, visits, visitors and conversion of the sales page |
-| Sales page | The home page for visitors: title, promise, bullet points, price, button, payment link or Whop checkout |
+| Sales page | The home page for visitors, like a Skool About page: title, video, up to six images, your name and photo, the number of members, promise, bullet points, price, button, payment link or Whop checkout |
 | Pixels | Google Analytics, Google Ads, Meta, TikTok |
 | Content | Courses, sections, lessons; each course gets the product reference of your payment provider |
 
@@ -478,7 +478,7 @@ Chaque variable est expliquée dans [`.env.example`](.env.example). L'essentiel 
 | Google | L'adresse du site, le titre et la description sur Google, l'image de partage sur les réseaux, et si Google peut trouver la page de vente |
 | Invites | Des liens qui ouvrent un accès offert, voir plus bas |
 | Activity | Membres actifs par jour, semaine et mois, visites, visiteurs et conversion de la page de vente |
-| Sales page | L'accueil des visiteurs : titre, promesse, points, prix, bouton, lien de paiement ou caisse Whop |
+| Sales page | L'accueil des visiteurs, comme la page About d'un Skool : titre, vidéo, six images au plus, votre nom et votre photo, le nombre de membres, promesse, points, prix, bouton, lien de paiement ou caisse Whop |
 | Pixels | Google Analytics, Google Ads, Meta, TikTok |
 | Content | Formations, sections, leçons ; chaque formation reçoit la référence du produit chez votre moyen de paiement |
 

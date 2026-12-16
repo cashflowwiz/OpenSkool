@@ -47,7 +47,7 @@ export default function ChampsMarque({ m, partie }: { m: Marque; partie: 'instal
       <label className="champ">
         <span>Description</span>
         <textarea className="textarea" name="description" maxLength={150} rows={2} defaultValue={m.description} placeholder="What your students will learn, in one sentence." />
-        <small>150 characters max. Shown on the login page and on invites.</small>
+        <small>150 characters max. Shown on the sales page, the login page and invites.</small>
       </label>
       <ChampFichier nom="logo" label="Logo" m={m} version={m.logo} aide="PNG, JPEG or WebP, ideally square, 1 MB max." />
       {partie === 'identite' ? (

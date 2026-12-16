@@ -15,9 +15,10 @@ import { PIXELS, lirePixels } from '@/lib/pixels';
 import { lireReglage } from '@/lib/reglages';
 import ReglagesPaiements from '@/components/ReglagesPaiements';
 import ChampsMarque from '@/components/ChampsMarque';
-import { marque, vente, merci } from '@/lib/marque';
+import { marque, vente, merci, IMAGES_VENTE_MAX } from '@/lib/marque';
 import Pied from '@/components/Pied';
 import ChampImage from '@/components/ChampImage';
+import ChampImages from '@/components/ChampImages';
 import Copier from '@/components/Copier';
 import Ajout from '@/components/Ajout';
 import { listeInvitations, etat as etatInvitation, type EtatInvitation } from '@/lib/invitations';
@@ -546,6 +547,10 @@ async function VenteReglages() {
         <FormAdmin action={enregistrerVente}>
           <label className="case"><input type="checkbox" name="active" defaultChecked={v.active} /><span>Sales page live, at the root of the site</span></label>
           <label className="champ"><span>Title</span><input className="input" name="titre" maxLength={160} defaultValue={v.titre} /></label>
+          <label className="champ"><span>Video</span><input className="input" name="video" maxLength={500} defaultValue={v.video} placeholder="https://youtu.be/…" /><small>YouTube, Vimeo, Wistia, Loom, or an .mp4 file. Shown first, at the top of the page.</small></label>
+          <ChampImages nom="images" label="Images" valeurs={v.images} max={IMAGES_VENTE_MAX} />
+          <label className="case"><input type="checkbox" name="montrer_membres" defaultChecked={v.montrerMembres} /><span>Show the number of members</span></label>
+          <label className="case"><input type="checkbox" name="montrer_createur" defaultChecked={v.montrerCreateur} /><span>Show your name and photo</span></label>
           <label className="champ"><span>Pitch</span><textarea className="textarea" name="accroche" rows={4} maxLength={2000} defaultValue={v.accroche} /></label>
           <label className="champ"><span>What&apos;s included</span><textarea className="textarea" name="points" rows={6} defaultValue={v.points.join('\n')} /><small>One item per line.</small></label>
           <div className="grille-2">
@@ -556,7 +561,7 @@ async function VenteReglages() {
             <label className="champ"><span>Payment link</span><input className="input" name="lien" defaultValue={v.lien} placeholder="https://buy.stripe.com/… or https://whop.com/checkout/…" /></label>
             <label className="champ"><span>Button text</span><input className="input" name="bouton" maxLength={40} defaultValue={v.bouton} /></label>
           </div>
-          <label className="champ"><span>Whop plan (embedded checkout)</span><input className="input" name="plan_whop" defaultValue={v.planWhop} placeholder="plan_…" /><small>When set, the Whop checkout shows on the page instead of the button.</small></label>
+          <label className="champ"><span>Whop plan (embedded checkout)</span><input className="input" name="plan_whop" defaultValue={v.planWhop} placeholder="plan_…" /><small>When set, the Whop checkout shows on the page and the button leads to it.</small></label>
           <label className="champ"><span>Thank-you page title</span><input className="input" name="merci_titre" maxLength={160} defaultValue={t.titre} /></label>
           <label className="champ"><span>Thank-you page text</span><textarea className="textarea" name="merci_texte" rows={3} maxLength={1000} defaultValue={t.texte} /><small>Payment providers send buyers back to /merci.</small></label>
         </FormAdmin>

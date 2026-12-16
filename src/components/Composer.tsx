@@ -3,6 +3,7 @@
 // avec pièce jointe, lien, vidéo, sondage, emoji, GIF et catégorie. Les images sont réduites ici avant l'envoi.
 import { useActionState, useEffect, useRef, useState } from 'react';
 import BoutonEnvoi from './BoutonEnvoi';
+import { garderSaisie } from '@/components/garderSaisie';
 import { Croix, Fichier, Maillon, Sondage, Sourire, Trombone, VideoIcone } from './icones';
 import { publierDiscussion, type EtatCommunaute } from '@/app/(membre)/communaute/actions';
 
@@ -102,7 +103,7 @@ export default function Composer({ avatar, nom, communaute, categories, gifDispo
   const basculer = (o: Exclude<Outil, null>) => setOutil(outil === o ? null : o);
 
   return (
-    <form ref={formulaire} action={agir} className={`carte composer ouvert${survol ? ' survol' : ''}`}
+    <form ref={formulaire} action={agir} onSubmit={garderSaisie(agir)} className={`carte composer ouvert${survol ? ' survol' : ''}`}
       onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setSurvol(true); } }}
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setSurvol(false); }}
       onDrop={(e) => { if (e.dataTransfer.files.length) { e.preventDefault(); setSurvol(false); void ajouterPieces(e.dataTransfer.files); } }}>

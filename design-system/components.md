@@ -47,6 +47,7 @@ A form field: the label above (`champ > span`, 13px, 600, `label-2`), the field,
   `tint` border and `tint-soft` halo.
 - A checkbox: `case`, the box on the left, the text on the right.
 - Fields stack with 16px between them (`form`); two side by side: `grille-2`, one column on phones.
+- A form that comes back with an error keeps everything typed (`garderSaisie`); it only clears once saved.
 
 ## Message
 
@@ -95,6 +96,22 @@ most, then progress (`carte produit`).
 The call to action beside a lesson: a title, a sentence, a small primary button (`carte encart`, top tinted with
 `tint-soft`). Written and ordered by the creator in the admin (Promo cards tab, arrows for the order). One action
 per card.
+
+## Sales page
+
+The public home page (`vente presentation`): title, gallery, creator and text on the left, a sticky card on the
+right (`vente-carte`, 320px) with the name, the figures, the price and the button. Under 900px wide, one column:
+title and gallery, then the card, then the text.
+
+- The gallery (`galerie-vente`) shows one view at 16:9, the video first. Thumbnails appear from two items; the one
+  shown is ringed. An image is never cropped in the large view: the sides are filled with `fill`.
+- Nothing empty: no video, no image, no creator or no price, and the block is gone.
+- One primary action: the button of the card. With a Whop checkout in the page, it leads to it.
+
+## Image list
+
+Several images in an admin form (`champ-images`): 16:9 tiles, three per row, a cross to remove, an arrow to move
+one earlier, and a dashed "Add images" tile until the maximum is reached.
 
 ## Comment
 

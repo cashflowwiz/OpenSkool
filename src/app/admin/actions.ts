@@ -15,9 +15,9 @@ import { ecrireReglage } from '@/lib/reglages';
 import { fournisseur } from '@/lib/paiements';
 import { offrirAcces, accueillir } from '@/lib/paiements/commandes';
 import { REF_TOUT } from '@/lib/paiements/acces';
-import { ecrire, COULEURS, estCouleur, FICHIERS_MARQUE, type FichierMarque, type Lien } from '@/lib/marque';
+import { ecrire, COULEURS, estCouleur, FICHIERS_MARQUE, IMAGES_VENTE_MAX, type FichierMarque, type Lien } from '@/lib/marque';
 import { normaliserEmail } from '@/lib/securite';
-import { lireChampImage } from '@/lib/images';
+import { lireChampImage, lireChampImages } from '@/lib/images';
 import { creerInvitation, arreterInvitation, reprendreInvitation } from '@/lib/invitations';
 import { PIXELS, ecrirePixel } from '@/lib/pixels';
 import { lireVideo } from '@/lib/video';
@@ -42,6 +42,8 @@ async function slugLibre(table: 'products' | 'lessons', base: string, productId?
   }
   return `${base.slice(0, 50)}-${Date.now().toString(36)}`;
 }
+
+const VIDEO_INCONNUE = 'Video link not recognized. Paste a YouTube, Vimeo, Wistia, Loom, Bunny Stream, Dailymotion, Google Drive, Cloudflare Stream or Mux link, or the address of an .mp4 file.';
 
 export interface EtatAdmin { ok?: string; erreur?: string }
 
@@ -178,7 +180,7 @@ export async function majLecon(_: EtatAdmin, f: FormData): Promise<EtatAdmin> {
   const slug = slugifier(txt(f, 'slug', 80) || titre);
   if (slug !== await slugLibre('lessons', slug, l.product_id, lid)) return { erreur: 'This URL is already used by another lesson in this course.' };
   const video = txt(f, 'video_url', 500);
-  if (video && !lireVideo(video)) return { erreur: 'Video link not recognized. Paste a YouTube, Vimeo, Wistia, Loom, Bunny Stream, Dailymotion, Google Drive, Cloudflare Stream or Mux link, or the address of an .mp4 file.' };
+  if (video && !lireVideo(video)) return { erreur: VIDEO_INCONNUE };
   const sectionId = id(f, 'section');
   const section = sectionId ? await one(`select 1 from sections where id = $1 and product_id = $2`, [sectionId, l.product_id]) : null;
   const publie = f.get('published') === 'on';
@@ -450,11 +452,16 @@ export async function enregistrerVente(_: EtatAdmin, f: FormData): Promise<EtatA
   const titre = txt(f, 'titre', 160);
   if (active && !titre) return { erreur: 'Give the page a title before publishing it.' };
   if (active && !lien && !plan) return { erreur: 'Add a payment link or a Whop plan before publishing the page.' };
+  const video = txt(f, 'video', 500);
+  if (video && !lireVideo(video)) return { erreur: VIDEO_INCONNUE };
+  const images = await lireChampImages(f, 'images', IMAGES_VENTE_MAX);
+  if ('erreur' in images) return images;
   await ecrire('vente', {
     active, titre, accroche: txt(f, 'accroche', 2000),
     points: String(f.get('points') ?? '').split('\n').map((l) => l.trim().slice(0, 200)).filter(Boolean).slice(0, 30),
     prix: txt(f, 'prix', 80), mention: txt(f, 'mention', 200), bouton: txt(f, 'bouton', 40) || 'Join',
-    lien: lien ? urlSure(lien) : '', planWhop: plan,
+    lien: lien ? urlSure(lien) : '', planWhop: plan, video, images: images.urls,
+    montrerMembres: f.get('montrer_membres') === 'on', montrerCreateur: f.get('montrer_createur') === 'on',
   });
   await ecrire('merci', { titre: txt(f, 'merci_titre', 160) || 'Thanks for your purchase', texte: txt(f, 'merci_texte', 1000) });
   await journal(a.id, 'vente', active ? 'en ligne' : 'hors ligne');

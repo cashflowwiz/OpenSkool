@@ -2,12 +2,13 @@
 // Poser une question dans la Communauté, ou y répondre.
 import { useActionState } from 'react';
 import BoutonEnvoi from './BoutonEnvoi';
+import { garderSaisie } from '@/components/garderSaisie';
 import { repondre, type EtatCommunaute } from '@/app/(membre)/communaute/actions';
 
 export function FormReponse({ discussionId }: { discussionId: string }) {
   const [etat, agir] = useActionState(repondre, {} as EtatCommunaute);
   return (
-    <form action={agir} className="form-commentaire" key={etat.n ?? 0}>
+    <form action={agir} onSubmit={garderSaisie(agir)} className="form-commentaire" key={etat.n ?? 0}>
       <input type="hidden" name="discussion" value={discussionId} />
       <label className="sr" htmlFor="r-corps">Your comment</label>
       <textarea id="r-corps" name="corps" className="textarea" placeholder="Your comment" maxLength={3000} required rows={2} />

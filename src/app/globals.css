@@ -397,6 +397,50 @@ table.tableau { width: 100%; border-collapse: collapse; font-size: 14px; }
 .caisse-attente { padding: 24px 0; color: var(--label-3); font-size: 14px; }
 @media (max-width: 600px) { .vente { padding-top: 24px; } .vente .billet-tete, .vente .billet-corps { padding-left: 22px; padding-right: 22px; } .vente .billet-tete h1 { font-size: 27px; } }
 
+/* La page de vente : titre, vidéo et images à gauche, la carte de l'espace (chiffres, prix, bouton) à droite. */
+.nav-connexion { margin-left: auto; }
+.nav.nav-publique .nav-in { padding: 0 20px; gap: 12px; }
+.nav.nav-publique .logo { display: inline-flex; min-width: 0; }
+.nav.nav-publique .logo span { display: block; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
+.vente.presentation { min-height: 0; width: 100%; max-width: 1200px; margin: 0 auto; padding: 36px 20px 72px; place-items: initial; grid-template-columns: minmax(0, 1fr) 320px; grid-template-areas: 'haut carte' 'texte carte'; grid-template-rows: auto 1fr; gap: 28px 32px; }
+.vente-haut { grid-area: haut; display: grid; gap: 20px; min-width: 0; }
+.vente-haut h1 { font: 700 36px/1.12 var(--font-display); letter-spacing: -.03em; text-wrap: balance; overflow-wrap: anywhere; }
+.vente-texte { grid-area: texte; min-width: 0; }
+.presentation .accroche { max-width: 68ch; color: var(--label); }
+.vente-createur { display: flex; align-items: center; gap: 10px; font-size: 14.5px; color: var(--label-2); }
+.vente-createur b { color: var(--label); font-weight: 600; }
+.vente-carte { grid-area: carte; align-self: start; position: sticky; top: 76px; overflow: hidden; }
+.vente-couverture { display: block; width: 100%; aspect-ratio: 1200 / 630; object-fit: cover; }
+.vente-resume { font-size: 14.5px; line-height: 1.5; color: var(--label-2); }
+.vente-chiffres { display: flex; gap: 28px; }
+.vente-chiffres div { display: grid; gap: 2px; }
+.vente-chiffres b { font: 650 17px/1.2 var(--font-display); }
+.vente-chiffres span { font-size: 12.5px; color: var(--label-3); }
+.vente-carte .question { margin-top: 0; font-size: 13.5px; overflow-wrap: anywhere; }
+.galerie-vente { display: grid; gap: 10px; }
+.galerie-vue { aspect-ratio: 16 / 9; border-radius: var(--r); overflow: hidden; background: #000; }
+.galerie-vue:has(> img) { background: var(--fill); }
+.galerie-vue > * { display: block; width: 100%; height: 100%; border: 0; object-fit: contain; }
+.galerie-vignettes { display: flex; gap: 10px; overflow-x: auto; padding: 3px; margin: -3px; }
+.galerie-vignettes button { position: relative; flex: 0 0 104px; aspect-ratio: 16 / 9; padding: 0; border: 0; border-radius: 8px; overflow: hidden; background: #1c1c1e; cursor: pointer; }
+.galerie-vignettes button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--label); }
+.galerie-vignettes button::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--sep); pointer-events: none; }
+.galerie-vignettes img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.galerie-vignettes span { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; background: rgba(0,0,0,.3); }
+.champ-images { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; border-radius: 12px; }
+.champ-images.survol { outline: 2px solid var(--label); outline-offset: 4px; }
+.champ-images-une, .champ-images-plus { position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: var(--fill); }
+.champ-images-une img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.champ-images-une button { position: absolute; top: 6px; width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 999px; background: rgba(0,0,0,.6); color: #fff; cursor: pointer; }
+.champ-images-une .avancer { left: 6px; }
+.champ-images-une .retirer { right: 6px; }
+.champ-images-plus { border: 1px dashed var(--label-4); background: none; color: var(--label-2); font: 500 13.5px/1.3 var(--font); cursor: pointer; }
+@media (max-width: 900px) {
+  .vente.presentation { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'haut' 'carte' 'texte'; grid-template-rows: none; padding-top: 24px; gap: 24px; }
+  .vente-carte { position: static; }
+  .vente-haut h1 { font-size: 28px; }
+}
+
 .installation { min-height: 100vh; display: grid; place-items: start center; padding: 56px 16px 80px; }
 .installation .boite { width: 100%; max-width: 560px; padding: 30px 28px; }
 .installation h1 { font: 700 24px/1.2 var(--font-display); letter-spacing: -.025em; margin: 20px 0 6px; }

@@ -4,9 +4,9 @@
 // le navigateur, puis envoyée avec le formulaire dans le champ caché <nom>_fichier (lu par src/lib/images.ts).
 import { useEffect, useRef, useState } from 'react';
 
-async function versWebp(f: File): Promise<string> {
+export async function versWebp(f: File, cote = 1920): Promise<string> {
   const img = await createImageBitmap(f);
-  const k = Math.min(1, 1920 / Math.max(img.width, img.height));
+  const k = Math.min(1, cote / Math.max(img.width, img.height));
   const c = document.createElement('canvas');
   c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
   c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);

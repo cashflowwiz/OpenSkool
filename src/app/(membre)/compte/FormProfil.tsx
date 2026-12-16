@@ -1,8 +1,9 @@
 'use client';
 // Le profil : prénom (obligatoire), nom, photo, liens (réseaux et business), villes et pays, e-mails.
 // La photo est recadrée en carré et réduite à 256 px en WebP dans le navigateur avant l'envoi.
-import { useActionState, useEffect, useState } from 'react';
+import { useActionState, useEffect, useRef, useState } from 'react';
 import BoutonEnvoi from '@/components/BoutonEnvoi';
+import { garderSaisie } from '@/components/garderSaisie';
 import { majProfil, type EtatProfil } from '@/app/actions';
 
 interface Lieu { ville: string; pays: string }
@@ -26,14 +27,16 @@ export default function FormProfil({ id, email, prenom, nom, photo, liens, lieux
   const [donnee, setDonnee] = useState('');
   const [retirer, setRetirer] = useState(false);
   const [erreurPhoto, setErreurPhoto] = useState('');
-  // Après l'enregistrement, React remet les champs à leurs valeurs par défaut : on les recale sur ce qui est enregistré.
+  // Enregistré : les champs reprennent les valeurs gardées, listes et photo comprises.
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => { if (etat.ok) form.current?.reset(); }, [etat]);
   const cleLiens = JSON.stringify(liens), cleLieux = JSON.stringify(lieux);
   useEffect(() => { setLiens(liens.length ? liens : ['']); }, [cleLiens]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setLieux(lieux.length ? lieux : [{ ville: '', pays: '' }]); }, [cleLieux]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setApercu(photo); setDonnee(''); }, [photo]);
 
   return (
-    <form action={agir} className="form">
+    <form ref={form} action={agir} onSubmit={garderSaisie(agir)} className="form">
       <div className="profil-photo">
         {apercu ? <img className="avatar lg photo" src={apercu} alt="" /> : <span className="avatar lg">{(prenom?.[0] ?? email[0]).toUpperCase()}</span>}
         <div className="ligne">
