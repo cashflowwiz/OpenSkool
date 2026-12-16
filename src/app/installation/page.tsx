@@ -17,7 +17,7 @@ import ReglagesPaiements from '@/components/ReglagesPaiements';
 import { enregistrerMarque } from '@/app/admin/actions';
 import { creerFormateur, poserContenu, finirInstallation } from './actions';
 
-export const metadata: Metadata = { title: 'Installation', robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: 'Setup', robots: { index: false, follow: false } };
 
 const ETAPES = ['compte', 'marque', 'contenu', 'paiement'] as const;
 
@@ -35,9 +35,9 @@ export default async function Installation({ searchParams }: { searchParams: Pro
       <main className="installation">
         <div className="carte boite">
           <Logo />
-          <h1>Installation en cours</h1>
-          <p className="muted">Le compte du formateur existe. Connectez-vous avec son adresse pour finir l&apos;installation.</p>
-          <div style={{ marginTop: 20 }}><Link className="btn primaire" href="/connexion?suite=/installation">Me connecter</Link></div>
+          <h1>Setup in progress</h1>
+          <p className="muted">The creator account exists. Log in with its email address to finish setup.</p>
+          <div style={{ marginTop: 20 }}><Link className="btn primaire" href="/connexion?suite=/installation">Log in</Link></div>
         </div>
       </main>
     );
@@ -49,22 +49,22 @@ export default async function Installation({ searchParams }: { searchParams: Pro
     <main className="installation">
       <div className="carte boite">
         <Logo />
-        <div className="etapes" aria-label={`Étape ${n + 1} sur ${ETAPES.length}`}>{ETAPES.map((e, i) => <span key={e} className={i <= n ? 'faite' : ''} />)}</div>
+        <div className="etapes" aria-label={`Step ${n + 1} of ${ETAPES.length}`}>{ETAPES.map((e, i) => <span key={e} className={i <= n ? 'faite' : ''} />)}</div>
 
         {etape === 'compte' ? (
           <>
-            <h1>Votre compte</h1>
-            <p className="muted" style={{ marginBottom: 18 }}>Le compte du formateur, qui administre l&apos;espace.</p>
-            <FormAdmin action={creerFormateur} bouton="Créer mon compte" enCours="Création…">
+            <h1>Your account</h1>
+            <p className="muted" style={{ marginBottom: 18 }}>The creator account, which runs the members area.</p>
+            <FormAdmin action={creerFormateur} bouton="Create my account" enCours="Creating…">
               <label className="champ">
-                <span>Code d&apos;installation</span>
+                <span>Setup code</span>
                 <input className="input" name="code" required autoComplete="off" spellCheck={false} placeholder="XXXX-XXXX" style={{ textTransform: 'uppercase', letterSpacing: '.1em' }} />
-                <small>Écrit dans le journal du serveur au premier démarrage, ou la valeur de SETUP_TOKEN.</small>
+                <small>Printed in the server log on first start, or the value of SETUP_TOKEN.</small>
               </label>
-              <label className="champ"><span>Adresse e-mail</span><input className="input" name="email" type="email" required autoComplete="email" /></label>
+              <label className="champ"><span>Email address</span><input className="input" name="email" type="email" required autoComplete="email" /></label>
               <div className="grille-2">
-                <label className="champ"><span>Prénom</span><input className="input" name="prenom" required maxLength={60} autoComplete="given-name" /></label>
-                <label className="champ"><span>Nom</span><input className="input" name="nom" maxLength={60} autoComplete="family-name" /></label>
+                <label className="champ"><span>First name</span><input className="input" name="prenom" required maxLength={60} autoComplete="given-name" /></label>
+                <label className="champ"><span>Last name</span><input className="input" name="nom" maxLength={60} autoComplete="family-name" /></label>
               </div>
             </FormAdmin>
           </>
@@ -72,9 +72,9 @@ export default async function Installation({ searchParams }: { searchParams: Pro
 
         {etape === 'marque' ? (
           <>
-            <h1>Votre marque</h1>
-            <p className="muted" style={{ marginBottom: 18 }}>Le nom, le logo et la couleur que verront vos membres.</p>
-            <FormAdmin action={enregistrerMarque} bouton="Continuer">
+            <h1>Your brand</h1>
+            <p className="muted" style={{ marginBottom: 18 }}>The name, logo and color your members will see.</p>
+            <FormAdmin action={enregistrerMarque} bouton="Continue">
               <input type="hidden" name="suite" value="/installation?etape=contenu" />
               <ChampsMarque m={m} partie="installation" />
             </FormAdmin>
@@ -83,22 +83,22 @@ export default async function Installation({ searchParams }: { searchParams: Pro
 
         {etape === 'contenu' ? (
           <>
-            <h1>Vos formations</h1>
-            <p className="muted" style={{ marginBottom: 18 }}>Deux formations d&apos;exemple montrent la forme d&apos;un cours. Vous les modifierez ou les supprimerez dans l&apos;admin.</p>
-            <FormAdmin action={poserContenu} bouton="Continuer">
-              <label className="case"><input type="checkbox" name="demo" defaultChecked /><span>Ajouter deux formations de démonstration</span></label>
+            <h1>Your courses</h1>
+            <p className="muted" style={{ marginBottom: 18 }}>Two sample courses show what a course looks like. You can edit or delete them in the admin.</p>
+            <FormAdmin action={poserContenu} bouton="Continue">
+              <label className="case"><input type="checkbox" name="demo" defaultChecked /><span>Add two demo courses</span></label>
             </FormAdmin>
           </>
         ) : null}
 
         {etape === 'paiement' ? (
           <>
-            <h1>Votre moyen de paiement</h1>
-            <p className="muted" style={{ marginBottom: 18 }}>Chaque paiement crée le compte de l&apos;acheteur et lui envoie son accès. Vous pourrez aussi le faire plus tard, dans l&apos;admin.</p>
+            <h1>Your payment provider</h1>
+            <p className="muted" style={{ marginBottom: 18 }}>Each payment creates the buyer's account and sends them their access. You can also set this up later, in the admin.</p>
             <Onglets base="/installation" actif={four.id} onglets={FOURNISSEURS.map((f) => ({ id: f.id, label: f.nom }))} param="fournisseur" extra="etape=paiement" />
             <div className="admin-liste"><ReglagesPaiements seul={four.id} /></div>
             <form action={finirInstallation} style={{ marginTop: 22 }}>
-              <BoutonEnvoi className="btn primaire">Terminer l&apos;installation</BoutonEnvoi>
+              <BoutonEnvoi className="btn primaire">Finish setup</BoutonEnvoi>
             </form>
           </>
         ) : null}

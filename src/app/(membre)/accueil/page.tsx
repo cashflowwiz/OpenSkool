@@ -6,7 +6,7 @@ import Nav from '@/components/Nav';
 import { Cadenas, Lecture, Fleche, Sablier } from '@/components/icones';
 import Pied from '@/components/Pied';
 
-export const metadata = { title: 'Formations' };
+export const metadata = { title: 'Courses' };
 
 export default async function Accueil() {
   const u = await exigerUtilisateur('/accueil');
@@ -21,7 +21,7 @@ export default async function Accueil() {
       <main className="page">
         <div className="entete-page">
           <div>
-            <h1 className="titre-page">{prenom ? `Bonjour ${prenom}` : 'Vos formations'}</h1>
+            <h1 className="titre-page">{prenom ? `Welcome back, ${prenom}` : 'Your courses'}</h1>
           </div>
         </div>
 
@@ -29,15 +29,15 @@ export default async function Accueil() {
           <Link href={`/p/${suite.slugProduit}/${suite.slugLecon}`} className="carte reprendre">
             <span className="icone"><Lecture size={20} /></span>
             <span className="txt">
-              <span className="small faint">Reprendre · {suite.produit}</span>
+              <span className="small faint">Resume · {suite.produit}</span>
               <b>{suite.lecon}</b>
             </span>
-            <span className="btn primaire">Continuer <Fleche size={16} /></span>
+            <span className="btn primaire">Continue <Fleche size={16} /></span>
           </Link>
         ) : null}
 
         {produits.length === 0 && ctas.length === 0 ? (
-          <div className="carte vide"><b>Aucune formation pour l&apos;instant</b>Elles apparaîtront ici dès leur mise en ligne.</div>
+          <div className="carte vide"><b>No courses yet</b>They will show up here as soon as they go live.</div>
         ) : (
           <div className="produits">
             {[...miens, ...autres].map((p) => {
@@ -51,17 +51,17 @@ export default async function Accueil() {
                   <div className="corps">
                     <div className="ligne" style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
                       <h3>{p.title}</h3>
-                      {!p.published ? <span className="badge"><Sablier size={12} />À venir</span> : null}
+                      {!p.published ? <span className="badge"><Sablier size={12} />Coming soon</span> : null}
                     </div>
                     {p.description ? <p>{p.description}</p> : null}
                     <div className="pied">
                       {p.acces ? (
                         <>
                           <div className={`barre${pct === 100 ? ' vert' : ''}`}><i style={{ width: `${pct}%` }} /></div>
-                          <div className="barre-legende"><span>{p.faites} / {p.total} leçons</span><span>{pct} %</span></div>
+                          <div className="barre-legende"><span>{p.faites} / {p.total} lessons</span><span>{pct} %</span></div>
                         </>
                       ) : (
-                        <span className="lien small">Découvrir le programme →</span>
+                        <span className="lien small">See the program →</span>
                       )}
                     </div>
                   </div>

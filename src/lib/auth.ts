@@ -67,7 +67,7 @@ export async function demanderConnexion(emailBrut: unknown, suite: string): Prom
   if (user) {
     const { lien, code } = await creerJetonConnexion(user.id);
     // Envoyé après la réponse : le temps de réponse ne trahit pas qu'une adresse est cliente.
-    after(() => envoyerConnexion(email, lien, code, suite).catch((e) => console.error('[connexion] e-mail non parti :', (e as Error).message)));
+    after(() => envoyerConnexion(email, lien, code, suite).catch((e) => console.error('[connexion] email not sent:', (e as Error).message)));
   }
   return { resultat: 'envoye', email };
 }

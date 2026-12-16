@@ -19,10 +19,10 @@ const propre = (v: FormDataEntryValue | null) => String(v ?? '').replace(/\r\n/g
 
 // liensPermis : une publication peut porter des liens (elle passe alors en validation) ; un commentaire, non.
 async function verifier(u: Utilisateur, texte: string, liensPermis = false): Promise<string | null> {
-  if (!(await accesCommunaute(u))) return 'La Communauté est réservée aux membres.';
-  if (!u.prenom) return 'Ajoutez votre prénom dans Mon compte, onglet Profil, pour écrire dans la Communauté.';
-  if (!liensPermis && !u.vraiAdmin && contientLien(texte)) return 'Les liens ne sont pas autorisés dans les commentaires.';
-  if (!u.vraiAdmin && !(await limiter(`communaute:${u.id}`, 10, 600))) return 'Vous écrivez beaucoup en peu de temps. Réessayez dans quelques minutes.';
+  if (!(await accesCommunaute(u))) return 'The Community is for members only.';
+  if (!u.prenom) return 'Add your first name in My account > Profile to post in the Community.';
+  if (!liensPermis && !u.vraiAdmin && contientLien(texte)) return 'Links are not allowed in comments.';
+  if (!u.vraiAdmin && !(await limiter(`communaute:${u.id}`, 10, 600))) return 'You’re posting a lot in a short time. Try again in a few minutes.';
   return null;
 }
 
@@ -30,16 +30,16 @@ export async function publierDiscussion(etat: EtatCommunaute, f: FormData): Prom
   const u = await exigerUtilisateur();
   const titre = propre(f.get('titre')).replace(/\s+/g, ' ');
   const corps = propre(f.get('corps'));
-  if (!titre) return { erreur: 'Donnez un titre à votre publication.' };
-  if (titre.length > 160) return { erreur: 'Le titre dépasse 160 caractères.' };
-  if (corps.length > 5000) return { erreur: 'Le texte dépasse 5 000 caractères.' };
+  if (!titre) return { erreur: 'Give your post a title.' };
+  if (titre.length > 160) return { erreur: 'The title is over 160 characters.' };
+  if (corps.length > 5000) return { erreur: 'The text is over 5,000 characters.' };
   const refus = await verifier(u, `${titre}\n${corps}`, true);
   if (refus) return { erreur: refus };
   const categorie = id(f.get('categorie'));
-  if (!categorie || !(await one(`select 1 from communaute_categories where id = $1`, [categorie]))) return { erreur: 'Choisissez une catégorie.' };
+  if (!categorie || !(await one(`select 1 from communaute_categories where id = $1`, [categorie]))) return { erreur: 'Pick a category.' };
   const videoBrute = String(f.get('video') ?? '').trim();
   const video = videoBrute ? (lireVideo(videoBrute) ? videoBrute.slice(0, 300) : null) : null;
-  if (videoBrute && !video) return { erreur: 'Cette vidéo n\u2019est pas reconnue : collez un lien YouTube ou Vimeo.' };
+  if (videoBrute && !video) return { erreur: 'We can\u2019t read this video. Paste a YouTube or Vimeo link.' };
   const gif = lireGif(f.get('gif'));
   const pieces = await lirePieces(f);
   if (typeof pieces === 'string') return { erreur: pieces };
@@ -62,8 +62,8 @@ export async function publierDiscussion(etat: EtatCommunaute, f: FormData): Prom
     const admins = await q<{ id: string }>(`select id from users where email = any($1::text[])`, [[...adminEmails()]]);
     if (admins.length) {
       await notifier(admins.map((a) => a.id), aValider
-        ? { title: 'Publication à valider dans la Communauté', body: titre, url: `/communaute/${d.id}` }
-        : { title: 'Nouvelle publication dans la Communauté', body: titre, url: `/communaute/${d.id}` });
+        ? { title: 'New post to approve in the Community', body: titre, url: `/communaute/${d.id}` }
+        : { title: 'New post in the Community', body: titre, url: `/communaute/${d.id}` });
     }
   }
   revalidatePath('/communaute');
@@ -81,8 +81,8 @@ export async function moderer(f: FormData): Promise<void> {
      where id = $1 and statut = 'en_attente' returning user_id, titre`, [cible, valider ? 'publiee' : 'refusee']);
   if (d) {
     await notifier([d.user_id], valider
-      ? { title: 'Votre publication est en ligne dans la Communauté', body: d.titre, url: `/communaute/${cible}` }
-      : { title: 'Votre publication n\u2019a pas été validée', body: d.titre, url: '/communaute' });
+      ? { title: 'Your post is live in the Community', body: d.titre, url: `/communaute/${cible}` }
+      : { title: 'Your post was not approved', body: d.titre, url: '/communaute' });
   }
   revalidatePath('/communaute');
   revalidatePath(`/communaute/${cible}`);
@@ -110,13 +110,13 @@ export async function repondre(etat: EtatCommunaute, f: FormData): Promise<EtatC
   const u = await exigerUtilisateur();
   const did = id(f.get('discussion'));
   const corps = propre(f.get('corps'));
-  if (!did) return { erreur: 'Cette discussion n\'existe plus.' };
-  if (!corps) return { erreur: 'La réponse est vide.' };
-  if (corps.length > 3000) return { erreur: 'La réponse dépasse 3 000 caractères.' };
+  if (!did) return { erreur: 'This post no longer exists.' };
+  if (!corps) return { erreur: 'Your comment is empty.' };
+  if (corps.length > 3000) return { erreur: 'Your comment is over 3,000 characters.' };
   const refus = await verifier(u, corps);
   if (refus) return { erreur: refus };
   const d = await one<{ user_id: string; titre: string }>(`select user_id, titre from discussions where id = $1 and deleted_at is null and hidden_at is null and (statut = 'publiee' or user_id = $2 or $3::boolean)`, [did, u.id, u.admin]);
-  if (!d) return { erreur: 'Cette discussion n\'existe plus.' };
+  if (!d) return { erreur: 'This post no longer exists.' };
   await q(`insert into discussion_reponses (discussion_id, user_id, corps) values ($1, $2, $3)`, [did, u.id, corps]);
   await q(`update discussions set activite_at = now() where id = $1`, [did]);
   // Préviennent : l'auteur de la question et ceux qui y ont déjà répondu, sauf celui qui écrit.
@@ -124,8 +124,8 @@ export async function repondre(etat: EtatCommunaute, f: FormData): Promise<EtatC
     `select $2::uuid as user_id union select distinct user_id from discussion_reponses where discussion_id = $1 and deleted_at is null`, [did, d.user_id]);
   const ids = cibles.map((c) => c.user_id).filter((x) => x !== u.id);
   if (ids.length) {
-    await notifier(ids, { title: u.vraiAdmin ? 'Le formateur a répondu dans la Communauté' : 'Nouvelle réponse dans la Communauté',
-      body: `${d.titre} : « ${corps.slice(0, 120)}${corps.length > 120 ? '…' : ''} »`, url: `/communaute/${did}` });
+    await notifier(ids, { title: u.vraiAdmin ? 'The creator replied in the Community' : 'New comment in the Community',
+      body: `${d.titre}: “${corps.slice(0, 120)}${corps.length > 120 ? '…' : ''}”`, url: `/communaute/${did}` });
   }
   revalidatePath(`/communaute/${did}`);
   revalidatePath('/communaute');

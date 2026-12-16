@@ -30,14 +30,14 @@ export interface PieceLue { nom: string; type: string; contenu: Buffer }
 
 export async function lirePieces(f: FormData): Promise<PieceLue[] | string> {
   const fichiers = f.getAll('piece').filter((x): x is File => typeof x === 'object' && x !== null && 'arrayBuffer' in x && (x as File).size > 0);
-  if (fichiers.length > PIECES_MAX) return `${PIECES_MAX} pièces jointes au plus.`;
+  if (fichiers.length > PIECES_MAX) return `${PIECES_MAX} attachments at most.`;
   const total = fichiers.reduce((n, x) => n + x.size, 0);
-  if (total > PIECES_OCTETS_MAX) return 'Les pièces jointes dépassent 4 Mo au total.';
+  if (total > PIECES_OCTETS_MAX) return 'Attachments exceed 4 MB in total.';
   const lues: PieceLue[] = [];
   for (const x of fichiers) {
     const contenu = Buffer.from(await x.arrayBuffer());
     const type = typeReel(contenu);
-    if (!type) return 'Pièces jointes acceptées : images (JPEG, PNG, WebP, GIF) et PDF.';
+    if (!type) return 'Accepted attachments: images (JPEG, PNG, WebP, GIF) and PDF.';
     const nom = (x.name || 'piece').replace(/[^\p{L}\p{N} ._()-]/gu, '').slice(0, 120) || 'piece';
     lues.push({ nom, type, contenu });
   }
@@ -47,7 +47,7 @@ export async function lirePieces(f: FormData): Promise<PieceLue[] | string> {
 export function lireSondage(f: FormData): string[] | string {
   if (f.get('sondage') !== '1') return [];
   const options = f.getAll('option').map((v) => String(v).replace(/\s+/g, ' ').trim().slice(0, 120)).filter(Boolean);
-  if (options.length < 2) return 'Un sondage a au moins deux options.';
-  if (options.length > SONDAGE_MAX) return `${SONDAGE_MAX} options au plus.`;
+  if (options.length < 2) return 'A poll needs at least two options.';
+  if (options.length > SONDAGE_MAX) return `${SONDAGE_MAX} options at most.`;
   return options;
 }

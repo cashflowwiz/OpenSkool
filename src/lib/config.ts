@@ -22,13 +22,13 @@ export function estAdmin(email: string): boolean {
   return adminEmails().has(email.toLowerCase());
 }
 
-// Le fuseau horaire des dates affichées et des revenus par jour (TIMEZONE, par défaut Europe/Paris), et la devise
-// affichée quand aucun paiement n'en donne (CURRENCY, par défaut EUR).
+// Le fuseau horaire des dates affichées et des revenus par jour (TIMEZONE, par défaut UTC), et la devise
+// affichée quand aucun paiement n'en donne (CURRENCY, par défaut USD).
 export function fuseau(): string {
   const t = process.env.TIMEZONE?.trim();
-  return t && /^[A-Za-z_]+(\/[A-Za-z_+-]+){0,2}$/.test(t) ? t : 'Europe/Paris';
+  return t && /^[A-Za-z_]+(\/[A-Za-z_+-]+){0,2}$/.test(t) ? t : 'UTC';
 }
 export function deviseParDefaut(): string {
   const d = process.env.CURRENCY?.trim().toUpperCase();
-  return d && /^[A-Z]{3}$/.test(d) ? d : 'EUR';
+  return d && /^[A-Z]{3}$/.test(d) ? d : 'USD';
 }

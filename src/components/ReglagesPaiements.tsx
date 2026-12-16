@@ -24,21 +24,21 @@ export default async function ReglagesPaiements({ seul }: { seul?: string }) {
             <div className="ligne" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
               <b style={{ fontSize: 16 }}>{f.nom}</b>
               <div className="ligne" style={{ gap: 6 }}>
-                <span className={`badge ${pret ? 'vert' : 'orange'}`}>{pret ? 'Branché' : 'À brancher'}</span>
-                {dernier ? <span className="badge">Dernier événement {ilYa(dernier.quand)}</span> : null}
-                {dernier && !dernier.relie && dernier.produit ? <span className="badge orange">Produit inconnu : {dernier.produit}</span> : null}
+                <span className={`badge ${pret ? 'vert' : 'orange'}`}>{pret ? 'Connected' : 'Not connected'}</span>
+                {dernier ? <span className="badge">Last event {ilYa(dernier.quand)}</span> : null}
+                {dernier && !dernier.relie && dernier.produit ? <span className="badge orange">Unknown product: {dernier.produit}</span> : null}
               </div>
             </div>
-            <p className="muted small" style={{ marginBottom: 8 }}>Adresse des événements ({f.ou}) :</p>
+            <p className="muted small" style={{ marginBottom: 8 }}>Webhook URL ({f.ou}):</p>
             <Copier valeur={adresseWebhook(f.id)} />
-            <p className="faint small" style={{ margin: '8px 0 16px' }}>Événements : {f.evenements.join(', ')}</p>
-            <FormAdmin action={enregistrerFournisseur} bouton="Enregistrer">
+            <p className="faint small" style={{ margin: '8px 0 16px' }}>Events: {f.evenements.join(', ')}</p>
+            <FormAdmin action={enregistrerFournisseur} bouton="Save">
               <input type="hidden" name="fournisseur" value={f.id} />
               {f.reglages.map((r, i) => (
                 <label key={r.nom} className="champ">
                   <span>{r.label}</span>
                   <input className="input" name={r.nom} type="password" autoComplete="off" spellCheck={false}
-                    placeholder={poses[i] ? 'Déjà enregistré : collez-en un autre pour le remplacer' : r.exemple} />
+                    placeholder={poses[i] ? 'Already saved. Paste a new one to replace it' : r.exemple} />
                 </label>
               ))}
             </FormAdmin>

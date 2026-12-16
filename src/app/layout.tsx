@@ -19,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
     robots: { index: false, follow: false },
     icons: { icon: icone, apple: icone },
     openGraph: {
-      siteName: m.nom, type: 'website', locale: 'fr_FR', description,
+      siteName: m.nom, type: 'website', locale: 'en_US', description,
       images: m.partage ? [{ url: `/api/marque/partage?v=${m.partage}`, width: 1200, height: 630 }] : undefined,
     },
     twitter: { card: m.partage ? 'summary_large_image' : 'summary' },
@@ -46,7 +46,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // La couleur d'accent de la marque, en mode clair ; le mode sombre garde ses boutons clairs, lisibles sur le noir.
   const accent = estCouleur(m.couleur) && m.couleur.toLowerCase() !== COULEUR_DEFAUT ? m.couleur : null;
   return (
-    <html lang="fr" data-theme={theme}>
+    <html lang="en" data-theme={theme}>
       <body>
         {accent ? (
           <style>{`:root:not([data-theme="dark"]){--tint:${accent};--tint-hover:${accent};--tint-ink:${accent};--on-tint:#fff}@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--tint:#f5f5f7;--tint-hover:#d1d1d6;--tint-ink:#f5f5f7;--on-tint:#000}}`}</style>

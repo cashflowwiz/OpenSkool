@@ -73,7 +73,7 @@ function moteur(): Promise<Moteur> {
   if (!g.__db) {
     const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
     if (!url && process.env.NODE_ENV === 'production' && !process.env.ALLOW_LOCAL_DB) {
-      throw new Error('DATABASE_URL ou POSTGRES_URL manque : la base locale de test ne sert pas en production.');
+      throw new Error('DATABASE_URL or POSTGRES_URL is missing: the local test database is not used in production.');
     }
     g.__db = url ? moteurPostgres(url) : moteurLocal();
     g.__db.catch(() => { g.__db = undefined; });

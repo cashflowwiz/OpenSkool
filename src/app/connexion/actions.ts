@@ -15,8 +15,8 @@ export async function connexion(etat: EtatConnexion, f: FormData): Promise<EtatC
   if (f.get('intent') === 'code') {
     const r = await verifierCode(etat.email, String(f.get('code') ?? ''));
     if (!r.ok) {
-      const erreur = r.raison === 'trop' ? 'Trop d\'essais. Demandez un nouveau code.'
-        : 'Code incorrect ou expiré. Vérifiez le dernier e-mail reçu, ou demandez-en un nouveau.';
+      const erreur = r.raison === 'trop' ? 'Too many attempts. Request a new code.'
+        : 'Wrong or expired code. Check the latest email you received, or request a new one.';
       return { ...etat, erreur, info: undefined };
     }
     await ouvrirSession(r.userId);
@@ -37,9 +37,9 @@ export async function connexion(etat: EtatConnexion, f: FormData): Promise<EtatC
     await creerUtilisateur(adresse, null);
   }
   const r = await demanderConnexion(email, suite);
-  if (r.resultat === 'trop') return { etape: etat.etape, email, erreur: 'Trop de demandes. Attendez quelques minutes avant de réessayer.' };
-  if (!r.email) return { etape: 'email', email, erreur: 'Cette adresse e-mail ne semble pas valide.' };
-  return { etape: 'code', email: r.email, info: f.get('intent') === 'renvoi' ? 'Un nouvel e-mail vient de partir.' : undefined };
+  if (r.resultat === 'trop') return { etape: etat.etape, email, erreur: 'Too many requests. Wait a few minutes before trying again.' };
+  if (!r.email) return { etape: 'email', email, erreur: 'This email address doesn\'t look valid.' };
+  return { etape: 'code', email: r.email, info: f.get('intent') === 'renvoi' ? 'A new email is on its way.' : undefined };
 }
 
 export async function connecterParLien(f: FormData): Promise<void> {

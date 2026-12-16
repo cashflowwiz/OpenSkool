@@ -14,6 +14,7 @@ import 'server-only';
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { q, one } from '../db';
 import { lireReglage } from '../reglages';
+import { deviseParDefaut } from '../config';
 import { appliquerCommande, accueillir, reserverEvenement, libererEvenement, noterEvenement, noterDernier, type CommandeNormalisee, type PaiementNormalise, type StatutAbonnement, type Intervalle } from './commandes';
 
 type Obj = Record<string, unknown>;
@@ -40,15 +41,15 @@ export function verifierWhop(corps: string, h: Headers, secret: string, maintena
   const id = h.get('webhook-id');
   const ts = h.get('webhook-timestamp');
   const sig = h.get('webhook-signature');
-  if (!id || !ts || !sig) return 'en-têtes de signature absents';
+  if (!id || !ts || !sig) return 'missing signature headers';
   const n = Number(ts);
-  if (!Number.isFinite(n) || Math.abs(maintenant / 1000 - n) > TOLERANCE_S) return 'horodatage hors des cinq minutes';
+  if (!Number.isFinite(n) || Math.abs(maintenant / 1000 - n) > TOLERANCE_S) return 'timestamp outside the five-minute window';
   const recues = sig.split(' ').map((s) => s.trim()).filter((s) => s.startsWith('v1,')).map((s) => Buffer.from(s.slice(3), 'base64'));
   for (const cle of cles(secret)) {
     const attendue = Buffer.from(signerWhop(secret, id, ts, corps, cle), 'base64');
     if (recues.some((r) => r.length === attendue.length && timingSafeEqual(r, attendue))) return null;
   }
-  return 'signature invalide';
+  return 'invalid signature';
 }
 
 // Un montant Whop : nombre, nombre écrit en texte, ou objet { amount, currency }.
@@ -68,19 +69,19 @@ function dateIso(v: unknown): string | null {
 
 export async function recevoirWhop(req: Request): Promise<{ statut: number; corps: Obj }> {
   const secret = await lireReglage('WHOP_WEBHOOK_SECRET');
-  if (!secret) return { statut: 503, corps: { erreur: 'secret Whop absent : rien n\'est accepté' } };
+  if (!secret) return { statut: 503, corps: { erreur: 'Whop secret missing: nothing is accepted' } };
   const brut = await req.text();
-  if (brut.length > 300_000) return { statut: 413, corps: { erreur: 'trop gros' } };
+  if (brut.length > 300_000) return { statut: 413, corps: { erreur: 'payload too large' } };
   const refus = verifierWhop(brut, req.headers, secret);
   if (refus) return { statut: 401, corps: { erreur: refus } };
 
   let j: unknown;
-  try { j = JSON.parse(brut); } catch { return { statut: 400, corps: { erreur: 'corps illisible' } }; }
-  if (!estObj(j)) return { statut: 400, corps: { erreur: 'corps illisible' } };
+  try { j = JSON.parse(brut); } catch { return { statut: 400, corps: { erreur: 'unreadable body' } }; }
+  if (!estObj(j)) return { statut: 400, corps: { erreur: 'unreadable body' } };
   const type = txt(j.type) ?? txt(j.action);
   const idEv = req.headers.get('webhook-id') ?? txt(j.id);
   const d = estObj(j.data) ? j.data : {};
-  if (!type || !idEv) return { statut: 400, corps: { erreur: 'type ou identifiant absent' } };
+  if (!type || !idEv) return { statut: 400, corps: { erreur: 'missing type or ID' } };
   const quand = dateIso(j.timestamp) ?? new Date().toISOString();
 
   const estPaiement = type === 'payment.succeeded';
@@ -105,7 +106,7 @@ export async function recevoirWhop(req: Request): Promise<{ statut: number; corp
 
   // La commande de l'espace : une par adhésion (à défaut, par paiement), reprise de la base pour garder ce qui est su.
   const cle = adhesion ?? paiementId;
-  if (!cle || !/^[A-Za-z0-9_-]{3,70}$/.test(cle)) return { statut: 200, corps: { recu: true, ignore: 'ni adhésion ni paiement' } };
+  if (!cle || !/^[A-Za-z0-9_-]{3,70}$/.test(cle)) return { statut: 200, corps: { recu: true, ignore: 'neither a membership nor a payment' } };
   const uuid = `wh_${cle}`;
   const avant = await one<{ email: string; recu: string | null; remote_updated_at: Date | null; first_paid_at: Date | null; amount_excl_tax: string | null; currency: string | null; produit: string | null; titre: string | null; acces: boolean | null; mode: string | null; interval: string | null; abo: string | null; fin: Date | null }>(
     `select o.email, o.customer_order_url as recu, o.remote_updated_at, o.first_paid_at, o.amount_excl_tax, o.currency,
@@ -145,7 +146,7 @@ export async function recevoirWhop(req: Request): Promise<{ statut: number; corp
   const ouvert = acces ?? avant?.acces ?? false;
 
   // Les montants : le total payé, et le hors taxes (total moins la taxe quand Whop la donne).
-  const devise = (txt(p.currency) ?? (estObj(p.total) ? txt(p.total.currency) : null) ?? avant?.currency ?? 'eur').toUpperCase();
+  const devise = (txt(p.currency) ?? (estObj(p.total) ? txt(p.total.currency) : null) ?? avant?.currency ?? deviseParDefaut()).toUpperCase();
   const ttc = estPaiement ? argent(d.total) ?? argent(d.subtotal) : null;
   // API v1 : la taxe est dans tax.amount (TVA comprise dans le prix, collectée par Whop).
   const taxe = estPaiement ? argent(d.tax_amount) ?? (estObj(d.tax) ? argent(d.tax.amount) : null) : null;

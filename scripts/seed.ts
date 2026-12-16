@@ -6,19 +6,19 @@ import { creerUtilisateur } from '../src/lib/comptes';
 import { commande } from '../tests/fabrique';
 import { contenuDemo } from '../src/lib/demo';
 
-if (process.env.DATABASE_URL || process.env.POSTGRES_URL) { console.error('Refus : DATABASE_URL est posée. La démonstration ne remplit que la base locale.'); process.exit(1); }
+if (process.env.DATABASE_URL || process.env.POSTGRES_URL) { console.error('Refused: DATABASE_URL is set. The demo only fills the local database.'); process.exit(1); }
 
 async function main() {
   await contenuDemo(q);
   // Les formations de démonstration reliées à des produits de paiement fictifs.
-  await q(`update products set payment_ref = 'prod_demo_1' where slug = 'premiere-formation'`);
-  await q(`update products set payment_ref = 'prod_demo_2' where slug = 'masterclass-prix'`);
+  await q(`update products set payment_ref = 'prod_demo_1' where slug = 'launch-your-offer'`);
+  await q(`update products set payment_ref = 'prod_demo_2' where slug = 'pricing-masterclass'`);
 
   const admin = (process.env.ADMIN_EMAILS ?? 'admin@example.com').split(',')[0].trim().toLowerCase();
-  const u = await creerUtilisateur(admin, 'Formateur');
-  await q(`update users set is_admin = true, prenom = coalesce(prenom, 'Formateur') where id = $1`, [u.id]);
+  const u = await creerUtilisateur(admin, 'Creator');
+  await q(`update users set is_admin = true, prenom = coalesce(prenom, 'Creator') where id = $1`, [u.id]);
   await q(`insert into meta (cle, valeur) values ('installation_faite', now()::text) on conflict (cle) do nothing`);
-  await q(`insert into meta (cle, valeur) values ('reglage_marque', $1) on conflict (cle) do nothing`, [JSON.stringify({ nom: 'Démo', couleur: '#111111', emailSupport: 'bonjour@example.com', liens: [{ nom: 'Site', url: 'https://example.com' }] })]);
+  await q(`insert into meta (cle, valeur) values ('reglage_marque', $1) on conflict (cle) do nothing`, [JSON.stringify({ nom: 'Demo', couleur: '#111111', emailSupport: 'hello@example.com', liens: [{ nom: 'Website', url: 'https://example.com' }] })]);
 
   const prenoms = ['Camille', 'Hugo', 'Léa', 'Nathan', 'Chloé', 'Lucas', 'Manon', 'Théo', 'Inès', 'Louis', 'Jade', 'Arthur', 'Zoé', 'Jules', 'Alice', 'Gabriel', 'Lina', 'Raphaël', 'Emma', 'Adam', 'Sarah', 'Noah', 'Rose', 'Paul'];
   const jour = 86400e3;
@@ -44,12 +44,12 @@ async function main() {
   }
   // Un membre de démonstration avec de la progression et des commentaires.
   const [camille] = await q<{ id: string }>(`select id from users where email = 'camille@example.com'`);
-  const lecons = await q<{ id: string }>(`select l.id from lessons l join products p on p.id = l.product_id where p.slug = 'premiere-formation' order by (select position from sections s where s.id = l.section_id), l.position limit 3`);
+  const lecons = await q<{ id: string }>(`select l.id from lessons l join products p on p.id = l.product_id where p.slug = 'launch-your-offer' order by (select position from sections s where s.id = l.section_id), l.position limit 3`);
   for (const l of lecons.slice(0, 2)) await q(`insert into progress (user_id, lesson_id) values ($1,$2) on conflict do nothing`, [camille.id, l.id]);
   const [hugo] = await q<{ id: string }>(`select id from users where email = 'hugo@example.com'`);
   if (!(await q(`select 1 from comments`)).length) {
-    await q(`insert into comments (lesson_id, user_id, body) values ($1,$2,$3)`, [lecons[1].id, hugo.id, 'Très clair. Est-ce que la méthode marche aussi pour un service local ?']);
-    await q(`insert into comments (lesson_id, user_id, body) values ($1,$2,$3)`, [lecons[1].id, camille.id, 'Le passage sur les 48 heures m\'a débloquée, merci !']);
+    await q(`insert into comments (lesson_id, user_id, body) values ($1,$2,$3)`, [lecons[1].id, hugo.id, 'Very clear. Does the method also work for a local service business?']);
+    await q(`insert into comments (lesson_id, user_id, body) values ($1,$2,$3)`, [lecons[1].id, camille.id, 'The part about the 48 hours got me unstuck, thanks!']);
   }
   // La Communauté de démonstration : des publications, des réponses et des pouces étalés dans le temps (points et
   // classement), puis une conversation privée.
@@ -57,16 +57,16 @@ async function main() {
     const membres = await q<{ id: string; prenom: string }>(`select id, prenom from users where email like '%@example.com' and not is_admin order by email`);
     await q(`update users set prenom = split_part(name, ' ', 1) where email like '%@example.com' and prenom is null and name is not null`);
     const [cat] = await q<{ id: string }>(`select id from communaute_categories where nom = 'Discussions'`);
-    const sujets = ['Mon premier client signé grâce au module 2', 'Quel outil pour les factures ?', 'Je me présente : coach sportif à Lyon', 'Retour sur la masterclass prix', 'Combien de temps pour la première vente ?', 'Mes chiffres après 3 mois'];
+    const sujets = ['Signed my first client thanks to module 2', 'Which tool do you use for invoices?', 'Hi everyone, fitness coach from Lyon here', 'My take on the pricing masterclass', 'How long until your first sale?', 'My numbers after 3 months'];
     let k = 0;
     for (const [j, titre] of sujets.entries()) {
       const auteur = membres[(j * 5) % membres.length];
       const [d] = await q<{ id: string }>(`insert into discussions (user_id, titre, corps, categorie_id, created_at, activite_at) values ($1, $2, $3, $4, now() - make_interval(days => $5), now() - make_interval(days => $5)) returning id`,
-        [auteur.id, titre, 'Je partage où j\u2019en suis, vos retours sont les bienvenus.', cat.id, j * 4]);
+        [auteur.id, titre, 'Sharing where I\u2019m at, feedback welcome.', cat.id, j * 4]);
       for (let r = 0; r < 3; r++) {
         const rep = membres[(j * 3 + r + 1) % membres.length];
         const [x] = await q<{ id: string }>(`insert into discussion_reponses (discussion_id, user_id, corps, created_at) values ($1, $2, $3, now() - make_interval(days => $4)) returning id`,
-          [d.id, rep.id, 'Merci pour le partage, ça m\u2019aide beaucoup.', j * 4]);
+          [d.id, rep.id, 'Thanks for sharing, this helps a lot.', j * 4]);
         for (let v = 0; v < (r + j) % 4; v++) {
           const votant = membres[(k++ * 7) % membres.length];
           if (votant.id !== rep.id) await q(`insert into communaute_votes (user_id, cible, created_at) values ($1, $2, now() - make_interval(days => $3)) on conflict do nothing`, [votant.id, x.id, (k * 3) % 60]);
@@ -78,7 +78,7 @@ async function main() {
       }
     }
     const [lea] = await q<{ id: string }>(`select id from users where email = 'lea@example.com'`);
-    const echanges: [string, string, number][] = [[hugo.id, 'Salut Léa, tu as fini le module 2 ?', 50], [lea.id, 'Oui hier soir, la partie sur les devis est top.', 45], [lea.id, 'Tu veux qu\u2019on en parle au prochain live ?', 44], [hugo.id, 'Avec plaisir, à jeudi !', 3]];
+    const echanges: [string, string, number][] = [[hugo.id, 'Hi Léa, did you finish module 2?', 50], [lea.id, 'Yes, last night. The part on quotes is great.', 45], [lea.id, 'Want to talk about it at the next live?', 44], [hugo.id, 'Sure, see you Thursday!', 3]];
     const [c] = await q<{ id: string }>(`insert into conversations (a, b) values (least($1::uuid, $2::uuid), greatest($1::uuid, $2::uuid)) returning id`, [hugo.id, lea.id]);
     for (const [de, corps, min] of echanges) await q(`insert into messages_prives (conversation_id, user_id, corps, created_at) values ($1, $2, $3, now() - make_interval(mins => $4))`, [c.id, de, corps, min]);
     // Hugo a écrit en dernier : il a tout lu ; Léa a un message non lu.
@@ -86,7 +86,7 @@ async function main() {
                a_lu_at = case when a = $2 then now() else now() - interval '10 minutes' end,
                b_lu_at = case when b = $2 then now() else now() - interval '10 minutes' end where id = $1`, [c.id, hugo.id]);
   }
-  console.log(`Démonstration prête : ${prenoms.length} clients fictifs, formateur ${admin}.`);
+  console.log(`Demo ready: ${prenoms.length} fake customers, creator ${admin}.`);
   process.exit(0);
 }
 main().catch((e) => { console.error(e); process.exit(1); });

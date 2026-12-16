@@ -36,19 +36,19 @@ export interface Fournisseur {
 
 export const FOURNISSEURS: Fournisseur[] = [
   {
-    id: 'stripe', nom: 'Stripe', ou: 'Stripe : Développeurs, Webhooks, Ajouter une destination', evenements: EVENEMENTS_STRIPE,
-    refs: 'prod_… (produit) ou price_… (prix)', lienAchat: 'https://buy.stripe.com/…',
+    id: 'stripe', nom: 'Stripe', ou: 'Stripe: Developers, Webhooks, Add destination', evenements: EVENEMENTS_STRIPE,
+    refs: 'prod_… (product) or price_… (price)', lienAchat: 'https://buy.stripe.com/…',
     reglages: [
-      { nom: 'STRIPE_SECRET_KEY', label: 'Clé d\'API (restreinte de préférence)', motif: /^(sk|rk)_(live|test)_[A-Za-z0-9]{10,250}$/, exemple: 'rk_live_…',
-        verifier: async (v) => ((await compteDeLaCle(v)) ? null : 'Stripe refuse cette clé.') },
-      { nom: 'STRIPE_WEBHOOK_SECRET', label: 'Secret de signature du webhook', motif: /^whsec_[A-Za-z0-9]{10,250}$/, exemple: 'whsec_…' },
+      { nom: 'STRIPE_SECRET_KEY', label: 'API key (restricted, preferably)', motif: /^(sk|rk)_(live|test)_[A-Za-z0-9]{10,250}$/, exemple: 'rk_live_…',
+        verifier: async (v) => ((await compteDeLaCle(v)) ? null : 'Stripe rejected this key.') },
+      { nom: 'STRIPE_WEBHOOK_SECRET', label: 'Webhook signing secret', motif: /^whsec_[A-Za-z0-9]{10,250}$/, exemple: 'whsec_…' },
     ],
     recevoir: recevoirStripe,
   },
   {
-    id: 'whop', nom: 'Whop', ou: 'Whop : Développeur, Webhooks', evenements: EVENEMENTS_WHOP,
-    refs: 'prod_… (produit) ou plan_… (prix)', lienAchat: 'https://whop.com/checkout/plan_…',
-    reglages: [{ nom: 'WHOP_WEBHOOK_SECRET', label: 'Secret du webhook', motif: /^(ws_|whsec_)[\x21-\x7e]{10,300}$/, exemple: 'ws_…' }],
+    id: 'whop', nom: 'Whop', ou: 'Whop: Developer, Webhooks', evenements: EVENEMENTS_WHOP,
+    refs: 'prod_… (product) or plan_… (price)', lienAchat: 'https://whop.com/checkout/plan_…',
+    reglages: [{ nom: 'WHOP_WEBHOOK_SECRET', label: 'Webhook secret', motif: /^(ws_|whsec_)[\x21-\x7e]{10,300}$/, exemple: 'ws_…' }],
     recevoir: recevoirWhop,
   },
 ];

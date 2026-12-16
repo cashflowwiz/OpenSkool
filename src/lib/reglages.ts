@@ -13,7 +13,7 @@ const CLE_LOCALE = 'cle-de-developpement-locale-a-ne-jamais-utiliser-en-ligne';
 function cleDeChiffrement(): Buffer {
   let brute = process.env.REGLAGES_CLE?.trim();
   if ((!brute || brute.includes('{')) && process.env.NODE_ENV !== 'production') brute = CLE_LOCALE;
-  if (!brute || brute.length < 32 || brute.includes('{')) throw new Error('REGLAGES_CLE manque : les réglages ne peuvent pas être chiffrés.');
+  if (!brute || brute.length < 32 || brute.includes('{')) throw new Error('REGLAGES_CLE is missing: settings cannot be encrypted.');
   return createHash('sha256').update(brute, 'utf8').digest();
 }
 

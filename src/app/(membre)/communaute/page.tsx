@@ -16,7 +16,7 @@ import { lireVideo } from '@/lib/video';
 import { Bulle, Epingle, PouceHaut } from '@/components/icones';
 import { moderer, voter } from './actions';
 
-export const metadata = { title: 'Communauté' };
+export const metadata = { title: 'Community' };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -42,23 +42,23 @@ export default async function Communaute({ searchParams }: { searchParams: Promi
       <Nav u={u} actif="communaute" />
       <main className="page">
         {!acces ? (
-          <div className="carte vide"><b>Réservée aux membres</b>La Communauté s&apos;ouvre avec votre accès à une formation.</div>
+          <div className="carte vide"><b>Members only</b>The Community unlocks with access to a course.</div>
         ) : (
           <div className="skool">
             <div className="fil">
               {u.prenom ? (
                 <Composer avatar={<Avatar id={u.id} name={u.name} email={u.email} photo_maj={u.photo_maj} admin={u.admin} />}
-                  nom={u.name || u.prenom || ''} communaute={carte?.titre ?? 'la Communauté'} categories={cats} gifDispo={Boolean(await lireReglage('GIPHY_API_KEY'))} />
+                  nom={u.name || u.prenom || ''} communaute={carte?.titre ?? 'the Community'} categories={cats} gifDispo={Boolean(await lireReglage('GIPHY_API_KEY'))} />
               ) : (
                 <Link href="/compte" className="carte composer">
                   <Avatar id={u.id} name={u.name} email={u.email} photo_maj={u.photo_maj} />
-                  <span>Ajoutez votre prénom dans votre profil pour écrire</span>
+                  <span>Add your first name to your profile to post</span>
                 </Link>
               )}
 
               {cats.length ? (
-                <nav className="pastilles" aria-label="Catégories">
-                  <Link href="/communaute" aria-current={!categorie ? 'page' : undefined}>Tout</Link>
+                <nav className="pastilles" aria-label="Categories">
+                  <Link href="/communaute" aria-current={!categorie ? 'page' : undefined}>All</Link>
                   {cats.map((c) => <Link key={c.id} href={`/communaute?categorie=${c.id}`} aria-current={categorie === c.id ? 'page' : undefined}>{c.nom}</Link>)}
                 </nav>
               ) : null}
@@ -69,11 +69,11 @@ export default async function Communaute({ searchParams }: { searchParams: Promi
                   <header className="post-tete">
                     <Avatar id={d.user_id} name={d.name} email={d.email} photo_maj={d.photo_maj} admin={estAdmin(d.email)} niveau={niveaux.get(d.user_id)} />
                     <div>
-                      <b>{d.name || 'Membre'}</b>
-                      <span className="small faint">{ilYa(d.created_at)}{estAdmin(d.email) ? ' · Formateur' : ''}{d.categorie ? ` · ${d.categorie}` : ''}</span>
+                      <b>{d.name || 'Member'}</b>
+                      <span className="small faint">{ilYa(d.created_at)}{estAdmin(d.email) ? ' · Creator' : ''}{d.categorie ? ` · ${d.categorie}` : ''}</span>
                     </div>
-                    {d.statut === 'en_attente' ? <span className="post-epingle">En attente de validation</span>
-                      : d.epinglee ? <span className="post-epingle"><Epingle size={15} />Épinglé</span> : null}
+                    {d.statut === 'en_attente' ? <span className="post-epingle">Pending approval</span>
+                      : d.epinglee ? <span className="post-epingle"><Epingle size={15} />Pinned</span> : null}
                   </header>
                   <div className={img ? 'post-milieu avec-image' : 'post-milieu'}>
                     <div>
@@ -86,7 +86,7 @@ export default async function Communaute({ searchParams }: { searchParams: Promi
                     <form action={voter}>
                       <input type="hidden" name="cible" value={d.id} />
                       <input type="hidden" name="retour" value="/communaute" />
-                      <button type="submit" className="post-action" aria-pressed={d.mon_vote} aria-label="J'aime"><PouceHaut size={17} />{d.votes}</button>
+                      <button type="submit" className="post-action" aria-pressed={d.mon_vote} aria-label="Like"><PouceHaut size={17} />{d.votes}</button>
                     </form>
                     <span className="post-action"><Bulle size={17} />{d.reponses}</span>
                     {d.participants?.length ? (
@@ -94,17 +94,17 @@ export default async function Communaute({ searchParams }: { searchParams: Promi
                         {d.participants.map((p) => <Avatar key={p.id} id={p.id} name={p.name} email={p.email} photo_maj={p.photo_maj} petit />)}
                       </span>
                     ) : null}
-                    {d.derniere_reponse ? <span className="small faint">Dernier commentaire {ilYa(d.derniere_reponse)}</span> : null}
+                    {d.derniere_reponse ? <span className="small faint">Last comment {ilYa(d.derniere_reponse)}</span> : null}
                     {d.statut === 'en_attente' && u.admin ? (
                       <span className="post-outils">
-                        <form action={moderer}><input type="hidden" name="cible" value={d.id} /><input type="hidden" name="decision" value="refuser" /><button type="submit" className="btn discret sm">Refuser</button></form>
-                        <form action={moderer}><input type="hidden" name="cible" value={d.id} /><input type="hidden" name="decision" value="valider" /><button type="submit" className="btn primaire sm">Valider</button></form>
+                        <form action={moderer}><input type="hidden" name="cible" value={d.id} /><input type="hidden" name="decision" value="refuser" /><button type="submit" className="btn discret sm">Decline</button></form>
+                        <form action={moderer}><input type="hidden" name="cible" value={d.id} /><input type="hidden" name="decision" value="valider" /><button type="submit" className="btn primaire sm">Approve</button></form>
                       </span>
                     ) : null}
                   </footer>
                 </article>
               ); })}
-              {liste.length === 0 ? <div className="carte vide"><b>Aucune publication pour l&apos;instant</b>Écrivez la première.</div> : null}
+              {liste.length === 0 ? <div className="carte vide"><b>No posts yet</b>Be the first to write one.</div> : null}
             </div>
 
             {carte ? (
@@ -113,9 +113,9 @@ export default async function Communaute({ searchParams }: { searchParams: Promi
                 <div className="communaute-corps">
                   <b>{carte.titre}</b>
                   <div className="communaute-chiffres">
-                    <div><b>{carte.membres}</b><span>Membres</span></div>
-                    <div><b>{carte.enLigne}</b><span>En ligne</span></div>
-                    <div><b>{carte.admins}</b><span>{carte.admins > 1 ? 'Formateurs' : 'Formateur'}</span></div>
+                    <div><b>{carte.membres}</b><span>Members</span></div>
+                    <div><b>{carte.enLigne}</b><span>Online</span></div>
+                    <div><b>{carte.admins}</b><span>{carte.admins > 1 ? 'Creators' : 'Creator'}</span></div>
                   </div>
                   {carte.visages.length ? (
                     <div className="visages larges">

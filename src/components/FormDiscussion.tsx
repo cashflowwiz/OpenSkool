@@ -9,11 +9,11 @@ export function FormReponse({ discussionId }: { discussionId: string }) {
   return (
     <form action={agir} className="form-commentaire" key={etat.n ?? 0}>
       <input type="hidden" name="discussion" value={discussionId} />
-      <label className="sr" htmlFor="r-corps">Votre commentaire</label>
-      <textarea id="r-corps" name="corps" className="textarea" placeholder="Votre commentaire" maxLength={3000} required rows={2} />
+      <label className="sr" htmlFor="r-corps">Your comment</label>
+      <textarea id="r-corps" name="corps" className="textarea" placeholder="Your comment" maxLength={3000} required rows={2} />
       <div className="ligne">
         {etat.erreur ? <span className="small" style={{ color: 'var(--red)' }} role="alert">{etat.erreur}</span> : <span />}
-        <BoutonEnvoi className="btn primaire sm" enCours="Envoi…">Commenter</BoutonEnvoi>
+        <BoutonEnvoi className="btn primaire sm" enCours="Sending…">Comment</BoutonEnvoi>
       </div>
     </form>
   );

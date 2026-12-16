@@ -10,7 +10,7 @@ export async function GET(req: Request) {
   if (!u || !cle || !(await accesCommunaute(u))) return Response.json({ gifs: [] }, { status: u ? 200 : 401 });
   if (!(await limiter(`gif:${u.id}`, 60, 60))) return Response.json({ gifs: [] }, { status: 429 });
   const q = (new URL(req.url).searchParams.get('q') ?? '').trim().slice(0, 50);
-  const p = new URLSearchParams({ api_key: cle, limit: '24', rating: 'pg-13', lang: 'fr', bundle: 'messaging_non_clips' });
+  const p = new URLSearchParams({ api_key: cle, limit: '24', rating: 'pg-13', lang: 'en', bundle: 'messaging_non_clips' });
   if (q) p.set('q', q);
   const r = await fetch(`https://api.giphy.com/v1/gifs/${q ? 'search' : 'trending'}?${p}`, { cache: 'no-store' }).catch(() => null);
   if (!r?.ok) return Response.json({ gifs: [] });

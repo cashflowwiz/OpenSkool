@@ -25,10 +25,10 @@ async function expediteur(): Promise<string> {
   if (f && !f.includes('{')) return f;
   const domaine = process.env.SES_FROM_DOMAIN?.trim();
   if (domaine) {
-    const nom = (await marque()).nom.replace(/["<>\r\n]/g, '').trim() || 'Espace membre';
+    const nom = (await marque()).nom.replace(/["<>\r\n]/g, '').trim() || 'Members area';
     return `"${nom}" <connexion@${domaine}>`;
   }
-  throw new Error('MAIL_FROM manque.');
+  throw new Error('MAIL_FROM is missing.');
 }
 
 async function viaResend(m: Mail): Promise<void> {
@@ -38,7 +38,7 @@ async function viaResend(m: Mail): Promise<void> {
     body: JSON.stringify({ from: await expediteur(), to: [m.to], subject: m.subject, html: m.html, text: m.text, headers: m.headers }),
     signal: AbortSignal.timeout(10000),
   });
-  if (!r.ok) throw new Error(`Resend ${r.status} : ${(await r.text()).slice(0, 200)}`);
+  if (!r.ok) throw new Error(`Resend ${r.status}: ${(await r.text()).slice(0, 200)}`);
 }
 
 async function viaSes(m: Mail): Promise<void> {
@@ -65,7 +65,7 @@ async function viaSes(m: Mail): Promise<void> {
     }),
     signal: AbortSignal.timeout(10000),
   });
-  if (!r.ok) throw new Error(`SES ${r.status} : ${(await r.text()).slice(0, 200)}`);
+  if (!r.ok) throw new Error(`SES ${r.status}: ${(await r.text()).slice(0, 200)}`);
 }
 
 async function viaExtraOrbital(m: Mail): Promise<void> {
@@ -75,7 +75,7 @@ async function viaExtraOrbital(m: Mail): Promise<void> {
     body: JSON.stringify({ from: await expediteur(), to: m.to, subject: m.subject, html: m.html, text: m.text, headers: m.headers }),
     signal: AbortSignal.timeout(10000),
   });
-  if (!r.ok) throw new Error(`Envoi ExtraOrbital ${r.status} : ${(await r.text()).slice(0, 200)}`);
+  if (!r.ok) throw new Error(`ExtraOrbital send ${r.status}: ${(await r.text()).slice(0, 200)}`);
 }
 
 function versBoite(m: Mail): void {
@@ -83,7 +83,7 @@ function versBoite(m: Mail): void {
   mkdirSync(dossier, { recursive: true });
   const nom = `${Date.now()}-${m.to.replace(/[^a-z0-9@.]/gi, '_')}.json`;
   writeFileSync(join(dossier, nom), JSON.stringify(m, null, 2));
-  console.log(`[e-mail local] ${m.to} : ${m.subject} (.outbox/${nom})`);
+  console.log(`[local email] ${m.to}: ${m.subject} (.outbox/${nom})`);
 }
 
 export async function envoyer(m: Mail): Promise<void> {
@@ -98,6 +98,6 @@ export async function envoyer(m: Mail): Promise<void> {
     if (resend) return viaResend(m);
   }
   // MAIL_OUTBOX : essais de la version de production en local seulement.
-  if (EN_PROD && !process.env.MAIL_OUTBOX) throw new Error('Aucun envoi d\'e-mail branché : RESEND_API_KEY ou les clés SES manquent.');
+  if (EN_PROD && !process.env.MAIL_OUTBOX) throw new Error('No email sending configured: RESEND_API_KEY or the SES keys are missing.');
   versBoite(m);
 }

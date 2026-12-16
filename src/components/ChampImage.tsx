@@ -26,8 +26,8 @@ export default function ChampImage({ nom, label, valeur }: { nom: string; label:
   async function prendre(f: File | undefined | null) {
     setErreur('');
     if (!f) return;
-    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { setErreur('Une image JPEG, PNG ou WebP.'); return; }
-    try { setDonnee(await versWebp(f)); } catch { setErreur('Cette image est illisible.'); }
+    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { setErreur('Use a JPEG, PNG or WebP image.'); return; }
+    try { setDonnee(await versWebp(f)); } catch { setErreur('This image can\'t be read.'); }
   }
 
   return (
@@ -39,11 +39,11 @@ export default function ChampImage({ nom, label, valeur }: { nom: string; label:
         onDragLeave={() => setSurvol(false)}
         onDrop={(e) => { e.preventDefault(); setSurvol(false); prendre(e.dataTransfer.files?.[0]); }}
       >
-        {apercu ? <img src={apercu} alt="" /> : <button type="button" className="champ-image-vide" onClick={() => entree.current?.click()}>Glisser une image ici</button>}
+        {apercu ? <img src={apercu} alt="" /> : <button type="button" className="champ-image-vide" onClick={() => entree.current?.click()}>Drop an image here</button>}
       </div>
       <div className="ligne" style={{ gap: 8, marginTop: 8 }}>
-        <button type="button" className="btn sm" onClick={() => entree.current?.click()}>{apercu ? 'Changer l’image' : 'Ajouter une image'}</button>
-        {apercu ? <button type="button" className="btn discret sm" onClick={() => { setUrl(''); setDonnee(''); }}>Retirer</button> : null}
+        <button type="button" className="btn sm" onClick={() => entree.current?.click()}>{apercu ? 'Change image' : 'Add an image'}</button>
+        {apercu ? <button type="button" className="btn discret sm" onClick={() => { setUrl(''); setDonnee(''); }}>Remove</button> : null}
       </div>
       {erreur ? <small>{erreur}</small> : null}
       <input ref={entree} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => { prendre(e.target.files?.[0]); e.target.value = ''; }} />

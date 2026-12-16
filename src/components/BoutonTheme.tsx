@@ -12,7 +12,7 @@ export default function BoutonTheme() {
     document.cookie = `theme=${suivant}; path=/; max-age=31536000; samesite=lax${location.protocol === 'https:' ? '; secure' : ''}`;
   }
   return (
-    <button type="button" className="theme" onClick={basculer} aria-label="Passer en mode clair ou sombre" title="Mode clair / sombre">
+    <button type="button" className="theme" onClick={basculer} aria-label="Switch between light and dark mode" title="Light / dark mode">
       <span className="soleil"><Soleil size={19} /></span>
       <span className="lune"><Lune size={19} /></span>
     </button>

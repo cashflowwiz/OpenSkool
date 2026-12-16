@@ -10,9 +10,9 @@ import { deconnexionPartout } from '@/app/actions';
 import FormProfil from './FormProfil';
 import Pied from '@/components/Pied';
 
-export const metadata = { title: 'Mon compte' };
+export const metadata = { title: 'My account' };
 
-const RYTHME: Record<string, string> = { month: 'par mois', biweekly: 'toutes les 2 semaines', trimester: 'par trimestre', semester: 'par semestre', year: 'par an' };
+const RYTHME: Record<string, string> = { month: 'per month', biweekly: 'every 2 weeks', trimester: 'per quarter', semester: 'every 6 months', year: 'per year' };
 
 interface Commande {
   uuid: string; provider: string; produits: string | null; mode: string | null; interval: string | null; subscription_status: string | null;
@@ -23,14 +23,14 @@ interface Commande {
 
 function etat(c: Commande): { label: string; couleur: string; detail?: string } {
   const fin = c.current_period_ends_at ? dateCourte(c.current_period_ends_at) : null;
-  if (c.access_granted_at) return c.acces ? { label: 'Offert', couleur: 'violet' } : { label: 'Terminé', couleur: '' };
+  if (c.access_granted_at) return c.acces ? { label: 'Complimentary', couleur: 'violet' } : { label: 'Ended', couleur: '' };
   if (c.mode === 'subscription') {
-    if (c.subscription_status === 'active') return { label: 'Actif', couleur: 'vert', detail: fin ? `Prochain paiement le ${fin}` : undefined };
-    if (c.subscription_status === 'canceling') return { label: 'Résilié', couleur: 'orange', detail: fin ? `Accès jusqu'au ${fin}` : undefined };
-    if (c.subscription_status === 'past_due') return { label: 'Paiement en échec', couleur: 'rouge', detail: 'Mettez à jour votre carte pour retrouver l\'accès.' };
-    return { label: 'Terminé', couleur: '', detail: fin ? `Fin le ${fin}` : undefined };
+    if (c.subscription_status === 'active') return { label: 'Active', couleur: 'vert', detail: fin ? `Next payment on ${fin}` : undefined };
+    if (c.subscription_status === 'canceling') return { label: 'Canceled', couleur: 'orange', detail: fin ? `Access until ${fin}` : undefined };
+    if (c.subscription_status === 'past_due') return { label: 'Payment failed', couleur: 'rouge', detail: 'Update your card to get your access back.' };
+    return { label: 'Ended', couleur: '', detail: fin ? `Ended on ${fin}` : undefined };
   }
-  return c.acces ? { label: 'Acheté', couleur: 'vert' } : { label: 'Remboursé ou annulé', couleur: '' };
+  return c.acces ? { label: 'Purchased', couleur: 'vert' } : { label: 'Refunded or canceled', couleur: '' };
 }
 
 // La page où le client gère son abonnement : chez Whop, la page manage_url de l'adhésion (à défaut, la liste de ses
@@ -43,8 +43,8 @@ function gestion(c: Commande): string | null {
 }
 
 const STATUT_PAIEMENT: Record<string, [string, string]> = {
-  succeeded: ['Payé', 'vert'], refunded: ['Remboursé', 'orange'], chargeback: ['Contesté', 'rouge'], failed: ['Échoué', 'rouge'],
-  processing: ['En cours', ''], started: ['En cours', ''], canceled: ['Annulé', ''],
+  succeeded: ['Paid', 'vert'], refunded: ['Refunded', 'orange'], chargeback: ['Disputed', 'rouge'], failed: ['Failed', 'rouge'],
+  processing: ['Processing', ''], started: ['Processing', ''], canceled: ['Canceled', ''],
 };
 
 export default async function Compte({ searchParams }: { searchParams: Promise<{ onglet?: string }> }) {
@@ -75,15 +75,15 @@ export default async function Compte({ searchParams }: { searchParams: Promise<{
       <main className="page etroite">
         <div className="entete-page">
           <div>
-            <h1 className="titre-page">Mon compte</h1>
+            <h1 className="titre-page">My account</h1>
             <p className="sous-titre">{u.email}</p>
           </div>
         </div>
-        <Onglets base="/compte" actif={onglet} onglets={[{ id: 'profil', label: 'Profil' }, { id: 'achats', label: 'Mes achats' }, { id: 'paiements', label: 'Paiements et factures' }]} />
+        <Onglets base="/compte" actif={onglet} onglets={[{ id: 'profil', label: 'Profile' }, { id: 'achats', label: 'Purchases' }, { id: 'paiements', label: 'Payments & invoices' }]} />
 
         {onglet === 'achats' ? (
           commandes.length === 0 ? (
-            <div className="carte vide"><b>Aucun achat sur cette adresse</b>Si vous avez payé avec une autre adresse e-mail, connectez-vous avec celle-ci.</div>
+            <div className="carte vide"><b>No purchases on this email</b>If you paid with a different email address, log in with that one.</div>
           ) : (
             <div className="admin-liste">
               {commandes.map((c) => {
@@ -92,11 +92,11 @@ export default async function Compte({ searchParams }: { searchParams: Promise<{
                 return (
                   <div key={c.uuid} className="carte admin-item">
                     <div className="t">
-                      <b>{c.produits ?? 'Commande'}</b>
+                      <b>{c.produits ?? 'Order'}</b>
                       <small>
                         {[
-                          c.access_granted_at ? 'Accès offert' : `${montant ? euros(num(montant), c.currency ?? undefined, 2) : ''}${c.mode === 'subscription' && c.interval ? ` ${RYTHME[c.interval] ?? ''}` : ''}`.trim(),
-                          c.first_paid_at ? `depuis le ${dateCourte(c.first_paid_at)}` : '',
+                          c.access_granted_at ? 'Complimentary access' : `${montant ? euros(num(montant), c.currency ?? undefined, 2) : ''}${c.mode === 'subscription' && c.interval ? ` ${RYTHME[c.interval] ?? ''}` : ''}`.trim(),
+                          c.first_paid_at ? `since ${dateCourte(c.first_paid_at)}` : '',
                         ].filter(Boolean).join(' · ')}
                       </small>
                       {e.detail ? <small style={{ display: 'block', marginTop: 2 }}>{e.detail}</small> : null}
@@ -104,10 +104,10 @@ export default async function Compte({ searchParams }: { searchParams: Promise<{
                     <span className={`badge ${e.couleur}`}>{e.label}</span>
                     {c.access_granted_at ? null : c.mode === 'subscription' && gestion(c) ? (
                       <a className="btn sm" href={gestion(c)!} target={c.provider === 'stripe' ? undefined : '_blank'} rel="noopener noreferrer">
-                        Gérer l&apos;abonnement <Externe size={14} />
+                        Manage subscription <Externe size={14} />
                       </a>
                     ) : c.customer_order_url ? (
-                      <a className="btn sm" href={c.customer_order_url} target="_blank" rel="noopener noreferrer">Voir le reçu <Externe size={14} /></a>
+                      <a className="btn sm" href={c.customer_order_url} target="_blank" rel="noopener noreferrer">View receipt <Externe size={14} /></a>
                     ) : null}
                   </div>
                 );
@@ -118,11 +118,11 @@ export default async function Compte({ searchParams }: { searchParams: Promise<{
 
         {onglet === 'paiements' ? (
           paiements.length === 0 ? (
-            <div className="carte vide"><b>Aucun paiement</b>Vos paiements et vos factures apparaîtront ici.</div>
+            <div className="carte vide"><b>No payments yet</b>Your payments and invoices will show up here.</div>
           ) : (
             <div className="carte tableau-boite">
               <table className="tableau">
-                <thead><tr><th>Date</th><th>Achat</th><th className="nombre">Montant</th><th>Statut</th><th /></tr></thead>
+                <thead><tr><th>Date</th><th>Purchase</th><th className="nombre">Amount</th><th>Status</th><th /></tr></thead>
                 <tbody>
                   {paiements.map((p) => {
                     const [label, couleur] = STATUT_PAIEMENT[p.status] ?? [p.status, ''];
@@ -133,7 +133,7 @@ export default async function Compte({ searchParams }: { searchParams: Promise<{
                         <td>{p.produits ?? '—'}</td>
                         <td className="nombre">{p.amount_incl_tax ? euros(num(p.amount_incl_tax), p.currency ?? undefined, 2) : '—'}</td>
                         <td><span className={`badge ${couleur}`}>{label}</span></td>
-                        <td className="nombre">{facture ? <a className="lien small" href={facture} target="_blank" rel="noopener noreferrer">Facture</a> : null}</td>
+                        <td className="nombre">{facture ? <a className="lien small" href={facture} target="_blank" rel="noopener noreferrer">Invoice</a> : null}</td>
                       </tr>
                     );
                   })}
@@ -147,8 +147,8 @@ export default async function Compte({ searchParams }: { searchParams: Promise<{
           <div className="carte pad" style={{ display: 'grid', gap: 28 }}>
             <FormProfil id={u.id} email={u.email} prenom={profil.prenom} nom={profil.nom} photo={u.photo_maj ? `/api/photo/${u.id}?v=${new Date(u.photo_maj).getTime()}` : null} liens={Array.isArray(profil.liens) ? profil.liens : []} lieux={Array.isArray(profil.lieux) ? profil.lieux : []} emails={u.email_notifications} />
             <div className="ligne">
-              <form action={deconnexion}><BoutonEnvoi className="btn">Se déconnecter</BoutonEnvoi></form>
-              <form action={deconnexionPartout}><BoutonEnvoi className="btn discret">Déconnecter tous mes appareils</BoutonEnvoi></form>
+              <form action={deconnexion}><BoutonEnvoi className="btn">Log out</BoutonEnvoi></form>
+              <form action={deconnexionPartout}><BoutonEnvoi className="btn discret">Log out of all devices</BoutonEnvoi></form>
             </div>
           </div>
         ) : null}

@@ -38,15 +38,15 @@ export default function FormProfil({ id, email, prenom, nom, photo, liens, lieux
         {apercu ? <img className="avatar lg photo" src={apercu} alt="" /> : <span className="avatar lg">{(prenom?.[0] ?? email[0]).toUpperCase()}</span>}
         <div className="ligne">
           <label className="btn sm">
-            {apercu ? 'Changer la photo' : 'Ajouter une photo'}
+            {apercu ? 'Change photo' : 'Add a photo'}
             <input type="file" accept="image/*" className="sr" onChange={async (e) => {
               const f = e.target.files?.[0];
               if (!f) return;
               try { const d = await reduire(f); setApercu(d); setDonnee(d); setRetirer(false); setErreurPhoto(''); }
-              catch { setErreurPhoto('Cette image ne se lit pas. Essayez un JPEG ou un PNG.'); }
+              catch { setErreurPhoto('We can’t read this image. Try a JPEG or a PNG.'); }
             }} />
           </label>
-          {apercu ? <button type="button" className="btn discret sm" onClick={() => { setApercu(null); setDonnee(''); setRetirer(true); }}>Retirer</button> : null}
+          {apercu ? <button type="button" className="btn discret sm" onClick={() => { setApercu(null); setDonnee(''); setRetirer(true); }}>Remove</button> : null}
         </div>
         <input type="hidden" name="photo" value={donnee} />
         <input type="hidden" name="retirer_photo" value={retirer ? '1' : ''} />
@@ -55,52 +55,52 @@ export default function FormProfil({ id, email, prenom, nom, photo, liens, lieux
 
       <div className="deux-champs">
         <label className="champ">
-          <span>Prénom</span>
+          <span>First name</span>
           <input className="input" name="prenom" defaultValue={prenom ?? ''} maxLength={40} required autoComplete="given-name" />
         </label>
         <label className="champ">
-          <span>Nom <em className="faint">facultatif</em></span>
+          <span>Last name <em className="faint">optional</em></span>
           <input className="input" name="nom" defaultValue={nom ?? ''} maxLength={60} autoComplete="family-name" />
         </label>
       </div>
 
       <div className="champ">
-        <span>Liens : réseaux, business <em className="faint">facultatif</em></span>
+        <span>Links: socials, business <em className="faint">optional</em></span>
         {mesLiens.map((l, i) => (
           <div key={`${i}-${l}`} className="ligne serre">
             <input className="input" name="lien" defaultValue={l} inputMode="url" placeholder="https://" maxLength={300} />
-            {mesLiens.length > 1 ? <button type="button" className="btn discret sm" aria-label="Retirer ce lien" onClick={() => setLiens(mesLiens.filter((_, k) => k !== i))}>Retirer</button> : null}
+            {mesLiens.length > 1 ? <button type="button" className="btn discret sm" aria-label="Remove this link" onClick={() => setLiens(mesLiens.filter((_, k) => k !== i))}>Remove</button> : null}
           </div>
         ))}
-        {mesLiens.length < 8 ? <button type="button" className="btn discret sm ajout" onClick={() => setLiens([...mesLiens, ''])}>+ Ajouter un lien</button> : null}
+        {mesLiens.length < 8 ? <button type="button" className="btn discret sm ajout" onClick={() => setLiens([...mesLiens, ''])}>+ Add a link</button> : null}
       </div>
 
       <div className="champ">
-        <span>Ville et pays <em className="faint">facultatif</em></span>
+        <span>City and country <em className="faint">optional</em></span>
         {mesLieux.map((l, i) => (
           <div key={`${i}-${l.ville}-${l.pays}`} className="ligne serre">
-            <input className="input" name="ville" defaultValue={l.ville} placeholder="Ville" maxLength={80} autoComplete="address-level2" />
-            <input className="input" name="pays" defaultValue={l.pays} placeholder="Pays" maxLength={80} autoComplete="country-name" />
-            {mesLieux.length > 1 ? <button type="button" className="btn discret sm" aria-label="Retirer ce lieu" onClick={() => setLieux(mesLieux.filter((_, k) => k !== i))}>Retirer</button> : null}
+            <input className="input" name="ville" defaultValue={l.ville} placeholder="City" maxLength={80} autoComplete="address-level2" />
+            <input className="input" name="pays" defaultValue={l.pays} placeholder="Country" maxLength={80} autoComplete="country-name" />
+            {mesLieux.length > 1 ? <button type="button" className="btn discret sm" aria-label="Remove this location" onClick={() => setLieux(mesLieux.filter((_, k) => k !== i))}>Remove</button> : null}
           </div>
         ))}
-        {mesLieux.length < 5 ? <button type="button" className="btn discret sm ajout" onClick={() => setLieux([...mesLieux, { ville: '', pays: '' }])}>+ Ajouter un lieu</button> : null}
+        {mesLieux.length < 5 ? <button type="button" className="btn discret sm ajout" onClick={() => setLieux([...mesLieux, { ville: '', pays: '' }])}>+ Add a location</button> : null}
       </div>
 
       <label className="champ">
-        <span>Adresse e-mail</span>
+        <span>Email address</span>
         <input className="input" value={email} readOnly disabled />
-        <small>C&apos;est l&apos;adresse de vos achats. Elle n&apos;est jamais montrée aux autres membres. Pour la changer, écrivez-nous.</small>
+        <small>This is the email you purchased with. It is never shown to other members. To change it, contact us.</small>
       </label>
       <label className="case">
         <input type="checkbox" name="emails" defaultChecked={emails} />
-        <span>Me prévenir par e-mail des nouvelles leçons et annonces</span>
+        <span>Email me about new lessons and announcements</span>
       </label>
       <div className="ligne">
-        <BoutonEnvoi enCours="Enregistrement…">Enregistrer</BoutonEnvoi>
-        {etat.ok ? <span className="small" style={{ color: 'var(--green)' }}>Enregistré.</span> : null}
+        <BoutonEnvoi enCours="Saving…">Save</BoutonEnvoi>
+        {etat.ok ? <span className="small" style={{ color: 'var(--green)' }}>Saved.</span> : null}
         {etat.erreur ? <span className="small" style={{ color: 'var(--red)' }} role="alert">{etat.erreur}</span> : null}
-        <a className="lien small" href={`/membres/${id}`}>Voir mon profil</a>
+        <a className="lien small" href={`/membres/${id}`}>View my profile</a>
       </div>
     </form>
   );

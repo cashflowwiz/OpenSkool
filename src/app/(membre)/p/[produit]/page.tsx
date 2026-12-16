@@ -25,23 +25,23 @@ export default async function PageProduit({ params }: { params: Promise<{ produi
       <main className="page">
         <div className="produit-tete">
           <div>
-            <Link href="/accueil" className="small muted">← Formations</Link>
+            <Link href="/accueil" className="small muted">← Courses</Link>
             <h1 className="titre-page" style={{ marginTop: 10 }}>{p.title}</h1>
             {p.description ? <p className="sous-titre" style={{ maxWidth: 620 }}>{p.description}</p> : null}
             {p.acces ? (
               <div style={{ marginTop: 22, maxWidth: 420 }}>
                 <div className={`barre${pct === 100 ? ' vert' : ''}`}><i style={{ width: `${pct}%` }} /></div>
-                <div className="barre-legende"><span>{faites} / {lecons.length} leçons terminées</span><span>{pct} %</span></div>
+                <div className="barre-legende"><span>{faites} / {lecons.length} lessons completed</span><span>{pct} %</span></div>
                 {prochaine ? (
                   <Link href={`/p/${p.slug}/${prochaine.slug}`} className="btn primaire lg" style={{ marginTop: 18 }}>
-                    {faites === 0 ? 'Commencer' : pct === 100 ? 'Revoir depuis le début' : 'Continuer'} <Fleche size={16} />
+                    {faites === 0 ? 'Start' : pct === 100 ? 'Start over' : 'Continue'} <Fleche size={16} />
                   </Link>
                 ) : null}
               </div>
             ) : (
               <div className="ligne" style={{ marginTop: 22 }}>
-                {p.buy_url ? <a href={p.buy_url} className="btn primaire lg" target="_blank" rel="noopener noreferrer"><Cadenas size={16} /> Débloquer la formation</a> : null}
-                {apercu ? <Link href={`/p/${p.slug}/${apercu.slug}`} className="btn lg">Voir une leçon offerte</Link> : null}
+                {p.buy_url ? <a href={p.buy_url} className="btn primaire lg" target="_blank" rel="noopener noreferrer"><Cadenas size={16} /> Unlock the course</a> : null}
+                {apercu ? <Link href={`/p/${p.slug}/${apercu.slug}`} className="btn lg">Watch a free lesson</Link> : null}
               </div>
             )}
           </div>
@@ -51,7 +51,7 @@ export default async function PageProduit({ params }: { params: Promise<{ produi
         </div>
 
         {sections.length === 0 ? (
-          <div className="carte vide"><b>Le programme arrive bientôt</b>Les premières leçons sont en préparation.</div>
+          <div className="carte vide"><b>The program is coming soon</b>The first lessons are in the works.</div>
         ) : (
           <div className="programme-liste">
             {sections.map((s) => (
@@ -59,7 +59,7 @@ export default async function PageProduit({ params }: { params: Promise<{ produi
                 <h3>{s.title}</h3>
                 <div className="carte lecons">
                   {s.lecons.length === 0 ? (
-                    <div className="lecon-ligne a-venir"><span className="num"><Sablier size={13} /></span><span className="t">À venir</span></div>
+                    <div className="lecon-ligne a-venir"><span className="num"><Sablier size={13} /></span><span className="t">Coming soon</span></div>
                   ) : null}
                   {s.lecons.map((l) => {
                     if (!ouvrable(l, u)) {
@@ -67,7 +67,7 @@ export default async function PageProduit({ params }: { params: Promise<{ produi
                         <div key={l.id} className="lecon-ligne a-venir">
                           <span className="num"><Sablier size={13} /></span>
                           <span className="t">{l.title}</span>
-                          <span className="badge">À venir</span>
+                          <span className="badge">Coming soon</span>
                         </div>
                       );
                     }
@@ -77,8 +77,8 @@ export default async function PageProduit({ params }: { params: Promise<{ produi
                       <Link key={l.id} href={`/p/${p.slug}/${l.slug}`} className={`lecon-ligne${ouverte ? '' : ' verrouillee'}`}>
                         <span className={`num${l.faite ? ' fait' : ouverte ? '' : ' ferme'}`}>{l.faite ? <Coche size={13} /> : !l.published ? <Sablier size={13} /> : ouverte ? s.lecons.filter((x) => x.published).indexOf(l) + 1 : <Cadenas size={12} />}</span>
                         <span className="t">{l.title}</span>
-                        {!l.published ? <span className="badge">À venir</span> : null}
-                        {!p.acces && l.is_free_preview ? <span className="badge violet">Offerte</span> : null}
+                        {!l.published ? <span className="badge">Coming soon</span> : null}
+                        {!p.acces && l.is_free_preview ? <span className="badge violet">Free</span> : null}
                       </Link>
                     );
                   })}

@@ -9,14 +9,14 @@ import Nav from '@/components/Nav';
 import Pied from '@/components/Pied';
 import Avatar from '@/components/Avatar';
 
-export const metadata = { title: 'Classement' };
-const nomDe = (c: { name: string | null; prenom: string | null }) => c.name || c.prenom || 'Membre';
+export const metadata = { title: 'Leaderboard' };
+const nomDe = (c: { name: string | null; prenom: string | null }) => c.name || c.prenom || 'Member';
 
 function Tableau({ titre, liste, total }: { titre: string; liste: Classe[]; total?: boolean }) {
   return (
     <section className="carte pad classement-col">
       <h2 className="classement-titre">{titre}</h2>
-      {liste.length === 0 ? <p className="small muted">Personne n&apos;a encore reçu de pouce sur cette période.</p> : (
+      {liste.length === 0 ? <p className="small muted">No one has received a like in this period yet.</p> : (
         <ol className="classement-liste">
           {liste.map((c, i) => (
             <li key={c.id}>
@@ -37,7 +37,7 @@ function Tableau({ titre, liste, total }: { titre: string; liste: Classe[]; tota
 export default async function Classement() {
   const u = await exigerUtilisateur('/classement');
   if (!(await accesCommunaute(u))) {
-    return (<><Nav u={u} actif="classement" /><main className="page"><div className="carte vide"><b>Réservé aux membres</b>Le classement s&apos;ouvre avec votre accès à une formation.</div></main><Pied /></>);
+    return (<><Nav u={u} actif="classement" /><main className="page"><div className="carte vide"><b>Members only</b>The leaderboard unlocks with access to a course.</div></main><Pied /></>);
   }
   const [sept, trente, tout, parts, mesPoints, noms] = await Promise.all([
     classement(7), classement(30), classement(null), repartition(), pointsDe([u.id]), nomsNiveaux(),
@@ -54,23 +54,23 @@ export default async function Classement() {
           <section className="carte pad classement-moi">
             <div className="classement-profil">
               <Avatar id={u.id} name={u.name} email={u.email} photo_maj={u.photo_maj} admin={u.admin} grand niveau={niveau} />
-              <b className="classement-moi-nom">{u.name || u.prenom || 'Vous'}</b>
+              <b className="classement-moi-nom">{u.name || u.prenom || 'You'}</b>
               <span className="classement-moi-niveau">{libelleNiveau(niveau, noms)}</span>
-              <span className="small muted">{manque === null ? `${points} points, le plus haut niveau` : `${manque} point${manque > 1 ? 's' : ''} pour passer au niveau ${niveau + 1}`}</span>
+              <span className="small muted">{manque === null ? `${points} points, top level` : `${manque} point${manque === 1 ? '' : 's'} to level ${niveau + 1}`}</span>
             </div>
             <ul className="classement-niveaux">
               {Array.from({ length: NIVEAU_MAX }, (_, i) => i + 1).map((n) => (
                 <li key={n} className={n <= niveau ? 'atteint' : undefined}>
                   <span className="classement-pastille">{n}</span>
-                  <span><b>{libelleNiveau(n, noms)}</b><span className="small faint">{pourcent(parts[n - 1] ?? 0)} des membres</span></span>
+                  <span><b>{libelleNiveau(n, noms)}</b><span className="small faint">{pourcent(parts[n - 1] ?? 0)} of members</span></span>
                 </li>
               ))}
             </ul>
           </section>
           <div className="classement-cols">
-            <Tableau titre="7 derniers jours" liste={sept} />
-            <Tableau titre="30 derniers jours" liste={trente} />
-            <Tableau titre="Depuis le début" liste={tout} total />
+            <Tableau titre="Last 7 days" liste={sept} />
+            <Tableau titre="Last 30 days" liste={trente} />
+            <Tableau titre="All time" liste={tout} total />
           </div>
         </div>
       </main>

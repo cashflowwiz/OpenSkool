@@ -96,5 +96,5 @@ export async function enregistrerNomsNiveaux(noms: string[]): Promise<void> {
 }
 
 export function libelleNiveau(n: number, noms: string[]): string {
-  return noms[n - 1] ? `Niveau ${n} · ${noms[n - 1]}` : `Niveau ${n}`;
+  return noms[n - 1] ? `Level ${n} · ${noms[n - 1]}` : `Level ${n}`;
 }

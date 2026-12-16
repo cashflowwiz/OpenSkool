@@ -44,7 +44,7 @@ export async function nouveauCode(requete: Requete = q): Promise<string> {
 }
 
 export function annoncerCode(code: string): void {
-  console.log(`\n[installation] Code d'installation : ${code}\n[installation] Ouvrez /installation sur le site et tapez ce code pour créer le compte du formateur.\n`);
+  console.log(`\n[installation] Setup code: ${code}\n[installation] Open /installation on the site and enter this code to create the creator account.\n`);
 }
 
 // Appelé à l'ouverture de la base : un site pas encore installé reçoit un code s'il n'en a pas (en local : à chaque
@@ -55,7 +55,7 @@ export async function preparerInstallation(requete: Requete, local: boolean): Pr
   if ((await requete(`select 1 from users where is_admin limit 1`)).length) return;
   const deja = (await requete(`select 1 from meta where cle = 'installation_code'`)).length > 0;
   if (deja && !local) {
-    console.log('[installation] Site pas encore installé : le code a été écrit dans ce journal au premier démarrage (npm run installation:code en tire un nouveau).');
+    console.log('[installation] Site not set up yet: the setup code was printed in this log on first start (npm run installation:code generates a new one).');
     return;
   }
   annoncerCode(await nouveauCode(requete));

@@ -9,13 +9,13 @@ export const maxDuration = 60;
 
 export async function POST(req: Request, { params }: { params: Promise<{ fournisseur: string }> }) {
   const f = fournisseur((await params).fournisseur);
-  if (!f) return Response.json({ erreur: 'inconnu' }, { status: 404 });
-  if (!(await limiter(`paiement:${f.id}:${ipDe(req.headers)}`, 300, 60))) return Response.json({ erreur: 'trop de requêtes' }, { status: 429 });
+  if (!f) return Response.json({ erreur: 'unknown' }, { status: 404 });
+  if (!(await limiter(`paiement:${f.id}:${ipDe(req.headers)}`, 300, 60))) return Response.json({ erreur: 'too many requests' }, { status: 429 });
   try {
     const r = await f.recevoir(req);
     return Response.json(r.corps, { status: r.statut });
   } catch (e) {
     console.error(`[paiement ${f.id}]`, (e as Error).message);
-    return Response.json({ erreur: 'erreur interne' }, { status: 500 });
+    return Response.json({ erreur: 'internal error' }, { status: 500 });
   }
 }

@@ -61,15 +61,15 @@ export async function creerProduit(f: FormData): Promise<void> {
 export async function majProduit(_: EtatAdmin, f: FormData): Promise<EtatAdmin> {
   const a = await exigerAdmin();
   const pid = id(f, 'id');
-  if (!pid) return { erreur: 'Produit introuvable.' };
+  if (!pid) return { erreur: 'Course not found.' };
   const titre = txt(f, 'title', 120);
-  if (!titre) return { erreur: 'Le titre est obligatoire.' };
+  if (!titre) return { erreur: 'Title is required.' };
   const slug = slugifier(txt(f, 'slug', 60) || titre);
-  if (slug !== await slugLibre('products', slug, undefined, pid)) return { erreur: 'Cette adresse est déjà prise par un autre produit.' };
+  if (slug !== await slugLibre('products', slug, undefined, pid)) return { erreur: 'This URL is already used by another course.' };
   const ref = txt(f, 'payment_ref', 80) || null;
-  if (ref && !/^[A-Za-z0-9_-]{3,80}$/.test(ref)) return { erreur: 'L\'identifiant de paiement s\'écrit en lettres, chiffres et _ (prod_…, plan_…, price_…), sans espace.' };
+  if (ref && !/^[A-Za-z0-9_-]{3,80}$/.test(ref)) return { erreur: 'The payment ID can only contain letters, numbers and _ (prod_…, plan_…, price_…), with no spaces.' };
   const achat = txt(f, 'buy_url', 500);
-  if (achat && !urlSure(achat)) return { erreur: 'Le lien d\'achat doit commencer par https://.' };
+  if (achat && !urlSure(achat)) return { erreur: 'The checkout link must start with https://.' };
   const image = await lireChampImage(f, 'cover_url');
   if ('erreur' in image) return { erreur: image.erreur };
   const avant = await one<{ published: boolean }>(`select published from products where id = $1`, [pid]);
@@ -78,20 +78,20 @@ export async function majProduit(_: EtatAdmin, f: FormData): Promise<EtatAdmin> 
     await q(`update products set title=$2, slug=$3, description=$4, cover_url=$5, payment_ref=$6, buy_url=$7, published=$8 where id=$1`,
       [pid, titre, slug, txt(f, 'description', 600), image.url, ref, achat ? urlSure(achat) : null, publie]);
   } catch {
-    return { erreur: 'Cet identifiant de paiement est déjà relié à une autre formation.' };
+    return { erreur: 'This payment ID is already linked to another course.' };
   }
   await journal(a.id, 'produit.modifier', pid);
   if (publie && !avant?.published && f.get('prevenir') === 'on') {
-    after(() => annoncer(null, { title: `Nouveau : ${titre}`, body: txt(f, 'description', 200), url: `/p/${slug}` }, f.get('email') === 'on'));
+    after(() => annoncer(null, { title: `New: ${titre}`, body: txt(f, 'description', 200), url: `/p/${slug}` }, f.get('email') === 'on'));
   }
   revalidatePath('/', 'layout');
-  return { ok: 'Enregistré.' };
+  return { ok: 'Saved.' };
 }
 
 export async function supprimerProduit(f: FormData): Promise<void> {
   const a = await exigerAdmin();
   const pid = id(f, 'id');
-  if (!pid || txt(f, 'confirmation') !== 'SUPPRIMER') return;
+  if (!pid || txt(f, 'confirmation') !== 'DELETE') return;
   await q(`delete from products where id = $1`, [pid]);
   await journal(a.id, 'produit.supprimer', pid);
   redirect('/admin?onglet=contenu');
@@ -172,13 +172,13 @@ export async function majLecon(_: EtatAdmin, f: FormData): Promise<EtatAdmin> {
   const lid = id(f, 'id');
   const l = lid ? await one<{ product_id: string; published: boolean; pslug: string; ptitle: string }>(
     `select l.product_id, l.published, p.slug as pslug, p.title as ptitle from lessons l join products p on p.id = l.product_id where l.id = $1`, [lid]) : null;
-  if (!lid || !l) return { erreur: 'Leçon introuvable.' };
+  if (!lid || !l) return { erreur: 'Lesson not found.' };
   const titre = txt(f, 'title', 160);
-  if (!titre) return { erreur: 'Le titre est obligatoire.' };
+  if (!titre) return { erreur: 'Title is required.' };
   const slug = slugifier(txt(f, 'slug', 80) || titre);
-  if (slug !== await slugLibre('lessons', slug, l.product_id, lid)) return { erreur: 'Cette adresse est déjà prise par une autre leçon de la formation.' };
+  if (slug !== await slugLibre('lessons', slug, l.product_id, lid)) return { erreur: 'This URL is already used by another lesson in this course.' };
   const video = txt(f, 'video_url', 500);
-  if (video && !lireVideo(video)) return { erreur: 'Lien vidéo non reconnu : collez l\'adresse d\'une vidéo Vimeo (ou YouTube).' };
+  if (video && !lireVideo(video)) return { erreur: 'Video link not recognized. Paste the URL of a Vimeo (or YouTube) video.' };
   const sectionId = id(f, 'section');
   const section = sectionId ? await one(`select 1 from sections where id = $1 and product_id = $2`, [sectionId, l.product_id]) : null;
   const publie = f.get('published') === 'on';
@@ -189,11 +189,11 @@ export async function majLecon(_: EtatAdmin, f: FormData): Promise<EtatAdmin> {
        section_id = coalesce($8::uuid, section_id), updated_at = now() where id = $1`,
     [lid, titre, slug, video || null, corps, f.get('is_free_preview') === 'on', publie, section ? sectionId : null]);
   await journal(a.id, 'lecon.modifier', lid);
-  let ok = 'Enregistré.';
+  let ok = 'Saved.';
   if (publie && !l.published && f.get('prevenir') === 'on') {
     const parEmail = f.get('email') === 'on';
-    after(() => annoncer(l.product_id, { title: `Nouvelle leçon : ${titre}`, body: l.ptitle, url: `/p/${l.pslug}/${slug}` }, parEmail));
-    ok = parEmail ? 'Publiée. Les membres sont prévenus dans l\'espace et par e-mail.' : 'Publiée. Les membres sont prévenus dans l\'espace.';
+    after(() => annoncer(l.product_id, { title: `New lesson: ${titre}`, body: l.ptitle, url: `/p/${l.pslug}/${slug}` }, parEmail));
+    ok = parEmail ? 'Published. Members have been notified in the app and by email.' : 'Published. Members have been notified in the app.';
   }
   revalidatePath('/', 'layout');
   return { ok };
@@ -211,7 +211,7 @@ export async function deplacerLecon(f: FormData): Promise<void> {
 export async function supprimerLecon(f: FormData): Promise<void> {
   const a = await exigerAdmin();
   const lid = id(f, 'id');
-  if (!lid || txt(f, 'confirmation') !== 'SUPPRIMER') return;
+  if (!lid || txt(f, 'confirmation') !== 'DELETE') return;
   const l = await one<{ product_id: string }>(`delete from lessons where id = $1 returning product_id`, [lid]);
   await journal(a.id, 'lecon.supprimer', lid);
   redirect(l ? `/admin/produits/${l.product_id}` : '/admin?onglet=contenu');
@@ -233,15 +233,15 @@ export async function masquerCommentaire(f: FormData): Promise<void> {
 export async function envoyerAnnonce(_: EtatAdmin, f: FormData): Promise<EtatAdmin> {
   const a = await exigerAdmin();
   const titre = txt(f, 'title', 160);
-  if (!titre) return { erreur: 'Le titre est obligatoire.' };
+  if (!titre) return { erreur: 'Title is required.' };
   const cible = id(f, 'product');
   const lien = cheminSur(txt(f, 'url', 300) || '/accueil', '');
-  if (!lien) return { erreur: 'Le lien doit être une page de l\'espace, qui commence par / (par exemple /p/ma-formation).' };
+  if (!lien) return { erreur: 'The link must be a page in your space, starting with / (for example /p/my-course).' };
   const parEmail = f.get('email') === 'on';
   await journal(a.id, 'annonce', cible ?? 'tous');
   const r = await annoncer(cible, { title: titre, body: txt(f, 'body', 1000), url: lien }, false);
   if (parEmail) after(() => emailsAnnonce(cible, titre, txt(f, 'body', 1000), lien));
-  return { ok: `Annonce envoyée à ${r.notifies} membre${r.notifies > 1 ? 's' : ''}${parEmail ? ', e-mails en cours d\'envoi' : ''}.` };
+  return { ok: `Announcement sent to ${r.notifies} member${r.notifies === 1 ? '' : 's'}${parEmail ? ', emails on their way' : ''}.` };
 }
 
 async function emailsAnnonce(cible: string | null, titre: string, corps: string, lien: string) {
@@ -258,8 +258,8 @@ export async function enregistrerEncart(_: EtatAdmin, f: FormData): Promise<Etat
   const titre = txt(f, 'title', 120);
   const bouton = txt(f, 'button_label', 40);
   const url = urlSure(txt(f, 'url', 500));
-  if (!titre || !bouton) return { erreur: 'Le titre et le texte du bouton sont obligatoires.' };
-  if (!url) return { erreur: 'Le lien doit commencer par https://.' };
+  if (!titre || !bouton) return { erreur: 'Title and button text are required.' };
+  if (!url) return { erreur: 'The link must start with https://.' };
   const image = await lireChampImage(f, 'image_url');
   if ('erreur' in image) return { erreur: image.erreur };
   const valeurs = [titre, txt(f, 'body', 300), bouton, url, f.get('active') === 'on', image.url];
@@ -267,7 +267,7 @@ export async function enregistrerEncart(_: EtatAdmin, f: FormData): Promise<Etat
   else await q(`insert into ctas (title, body, button_label, url, active, image_url, position) values ($1,$2,$3,$4,$5,$6,(select coalesce(max(position),0)+1 from ctas))`, valeurs);
   await journal(a.id, cid ? 'encart.modifier' : 'encart.creer', cid);
   revalidatePath('/', 'layout');
-  return { ok: 'Enregistré.' };
+  return { ok: 'Saved.' };
 }
 
 export async function supprimerEncart(f: FormData): Promise<void> {
@@ -293,25 +293,25 @@ export async function deplacerEncart(f: FormData): Promise<void> {
 export async function enregistrerFournisseur(_: EtatAdmin, f: FormData): Promise<EtatAdmin> {
   const a = await exigerAdmin();
   const four = fournisseur(txt(f, 'fournisseur', 20));
-  if (!four) return { erreur: 'Moyen de paiement inconnu.' };
+  if (!four) return { erreur: 'Unknown payment provider.' };
   const valeurs = four.reglages.map((r) => [r, String(f.get(r.nom) ?? '').trim()] as const).filter(([, v]) => v);
-  if (!valeurs.length) return { erreur: 'Collez au moins une valeur.' };
+  if (!valeurs.length) return { erreur: 'Paste at least one value.' };
   for (const [r, v] of valeurs) {
-    if (!r.motif.test(v)) return { erreur: `${r.label} : ce n'est pas la bonne forme (${r.exemple}).` };
+    if (!r.motif.test(v)) return { erreur: `${r.label}: invalid format (expected ${r.exemple}).` };
     if (r.verifier) {
-      const refus = await r.verifier(v).catch(() => `${four.nom} ne répond pas pour l'instant. Réessayez dans une minute.`);
+      const refus = await r.verifier(v).catch(() => `${four.nom} isn't responding right now. Try again in a minute.`);
       if (refus) return { erreur: refus };
     }
   }
   try {
     for (const [r, v] of valeurs) await ecrireReglage(r.nom, v);
   } catch (e) {
-    return { erreur: (e as Error).message.includes('REGLAGES_CLE') ? 'Le serveur n\'a pas sa clé de chiffrement (REGLAGES_CLE) : rien n\'a été gardé.' : 'Enregistrement impossible pour l\'instant. Réessayez dans une minute.' };
+    return { erreur: (e as Error).message.includes('REGLAGES_CLE') ? 'The server is missing its encryption key (REGLAGES_CLE): nothing was saved.' : 'Couldn\'t save right now. Try again in a minute.' };
   }
   await journal(a.id, `paiement.${four.id}`, valeurs.map(([r]) => r.nom).join(', '));
   revalidatePath('/admin');
   revalidatePath('/installation');
-  return { ok: 'Enregistré.' };
+  return { ok: 'Saved.' };
 }
 
 // Un produit de paiement qui ouvre tout l'espace (toutes les formations, y compris celles publiées plus tard).
@@ -320,14 +320,14 @@ export async function ajouterAccesGlobal(_: EtatAdmin, f: FormData): Promise<Eta
   const ref = txt(f, 'ref', 80);
   const titre = txt(f, 'titre', 120);
   const lien = txt(f, 'lien', 500);
-  if (!/^[A-Za-z0-9_-]{3,80}$/.test(ref)) return { erreur: 'L\'identifiant s\'écrit en lettres, chiffres et _ (prod_…, plan_…, price_…).' };
-  if (!titre) return { erreur: 'Donnez-lui un nom (celui que verront vos membres).' };
-  if (lien && !urlSure(lien)) return { erreur: 'Le lien d\'achat doit commencer par https://.' };
+  if (!/^[A-Za-z0-9_-]{3,80}$/.test(ref)) return { erreur: 'The ID can only contain letters, numbers and _ (prod_…, plan_…, price_…).' };
+  if (!titre) return { erreur: 'Give it a name (the one your members will see).' };
+  if (lien && !urlSure(lien)) return { erreur: 'The checkout link must start with https://.' };
   await q(`insert into acces_global (product_uuid, titre, buy_url) values ($1,$2,$3)
            on conflict (product_uuid) do update set titre = excluded.titre, buy_url = excluded.buy_url`, [ref, titre, lien ? urlSure(lien) : null]);
   await journal(a.id, 'acces_global.ajouter', ref);
   revalidatePath('/', 'layout');
-  return { ok: 'Enregistré.' };
+  return { ok: 'Saved.' };
 }
 
 export async function retirerAccesGlobal(f: FormData): Promise<void> {
@@ -342,23 +342,23 @@ export async function retirerAccesGlobal(f: FormData): Promise<void> {
 export async function offrirAccesAdmin(_: EtatAdmin, f: FormData): Promise<EtatAdmin> {
   const a = await exigerAdmin();
   const email = normaliserEmail(f.get('email'));
-  if (!email) return { erreur: 'Adresse e-mail invalide.' };
+  if (!email) return { erreur: 'Invalid email address.' };
   const cible = txt(f, 'cible', 60);
   let ref = REF_TOUT;
-  let titre = 'Tout l\'espace';
+  let titre = 'All courses';
   if (cible !== 'tout') {
     const pid = UUID.test(cible) ? cible : null;
     const p = pid ? await one<{ id: string; title: string }>(`select id, title from products where id = $1`, [pid]) : null;
-    if (!p) return { erreur: 'Choisissez une formation.' };
+    if (!p) return { erreur: 'Choose a course.' };
     ref = `formation:${p.id}`;
     titre = p.title;
   }
   const r = await offrirAcces(email, ref, titre);
-  if (!r.gardee) return { erreur: 'Accès impossible à offrir.' };
+  if (!r.gardee) return { erreur: 'Couldn\'t give access.' };
   await accueillir(r, f.get('prevenir') === 'on');
   await journal(a.id, 'acces.offrir', `${email} ${ref}`);
   revalidatePath('/admin');
-  return { ok: r.nouveauxProduits.length ? `Accès offert à ${email}.` : `${email} avait déjà cet accès.` };
+  return { ok: r.nouveauxProduits.length ? `Access given to ${email}.` : `${email} already had this access.` };
 }
 
 // --- Marque et pages publiques -------------------------------------------------------------------
@@ -373,15 +373,15 @@ const TYPES_LOGO: [string, (b: Buffer) => boolean][] = [
 // l'onglet Identité (les mêmes, plus l'icône d'onglet et les liens du pied de page) et l'onglet Google.
 // Chaque partie ne change que ses champs. Sert aussi à l'installation (champ caché « suite » : la page où aller ensuite).
 const POIDS_MAX: Record<FichierMarque, number> = { logo: 1_000_000, icone: 1_000_000, partage: 2_000_000 };
-const NOMS_FICHIERS: Record<FichierMarque, string> = { logo: 'Le logo', icone: 'L\'icône', partage: 'L\'image de partage' };
+const NOMS_FICHIERS: Record<FichierMarque, string> = { logo: 'The logo', icone: 'The tab icon', partage: 'The share image' };
 
 async function lireFichierMarque(f: FormData, cle: FichierMarque): Promise<{ type: string; contenu: Buffer } | 'retirer' | null | { erreur: string }> {
   const v = f.get(cle);
   if (v instanceof File && v.size > 0) {
-    if (v.size > POIDS_MAX[cle]) return { erreur: `${NOMS_FICHIERS[cle]} dépasse ${POIDS_MAX[cle] / 1_000_000} Mo.` };
+    if (v.size > POIDS_MAX[cle]) return { erreur: `${NOMS_FICHIERS[cle]} is larger than ${POIDS_MAX[cle] / 1_000_000} MB.` };
     const b = Buffer.from(await v.arrayBuffer());
     const type = TYPES_LOGO.find(([, test]) => test(b))?.[0];
-    if (!type) return { erreur: `${NOMS_FICHIERS[cle]} doit être une image PNG, JPEG ou WebP.` };
+    if (!type) return { erreur: `${NOMS_FICHIERS[cle]} must be a PNG, JPEG or WebP image.` };
     return { type, contenu: b };
   }
   return f.get(`retirer_${cle}`) === 'on' ? 'retirer' : null;
@@ -399,18 +399,18 @@ export async function enregistrerMarque(_: EtatAdmin, f: FormData): Promise<Etat
     m.indexer = f.get('indexer') === 'on';
   } else {
     const nom = txt(f, 'nom', 60);
-    if (!nom) return { erreur: 'Le nom est obligatoire.' };
+    if (!nom) return { erreur: 'Name is required.' };
     let couleur = txt(f, 'couleur', 7) || COULEURS[0].valeur;
     if (couleur === 'autre') couleur = txt(f, 'couleur_autre', 7);
-    if (!estCouleur(couleur)) return { erreur: 'La couleur s\'écrit #RRVVBB, par exemple #333333.' };
+    if (!estCouleur(couleur)) return { erreur: 'Colors are written as #RRGGBB, for example #333333.' };
     const support = txt(f, 'email_support', 254);
-    if (support && !normaliserEmail(support)) return { erreur: 'L\'adresse du service client n\'est pas une adresse e-mail.' };
+    if (support && !normaliserEmail(support)) return { erreur: 'The support address isn\'t a valid email address.' };
     if (f.has('liens')) {
       const liens: Lien[] = [];
       for (const ligne of String(f.get('liens') ?? '').split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 10)) {
         const [x, y] = ligne.includes('|') ? ligne.split('|').map((v) => v.trim()) : ['', ligne];
         const url = urlSure(y);
-        if (!url) return { erreur: `Lien refusé : ${ligne.slice(0, 60)} (il doit commencer par https://).` };
+        if (!url) return { erreur: `Link rejected: ${ligne.slice(0, 60)} (it must start with https://).` };
         liens.push({ nom: x.slice(0, 40) || new URL(url).hostname.replace(/^www\./, ''), url });
       }
       m.liens = liens;
@@ -436,30 +436,30 @@ export async function enregistrerMarque(_: EtatAdmin, f: FormData): Promise<Etat
   revalidatePath('/', 'layout');
   const suite = cheminSur(txt(f, 'suite', 200), '');
   if (suite) redirect(suite);
-  return { ok: 'Enregistré.' };
+  return { ok: 'Saved.' };
 }
 
 // La page de vente (racine du site) et la page de remerciement.
 export async function enregistrerVente(_: EtatAdmin, f: FormData): Promise<EtatAdmin> {
   const a = await exigerAdmin();
   const lien = txt(f, 'lien', 500);
-  if (lien && !urlSure(lien)) return { erreur: 'Le lien de paiement doit commencer par https://.' };
+  if (lien && !urlSure(lien)) return { erreur: 'The payment link must start with https://.' };
   const plan = txt(f, 'plan_whop', 60);
-  if (plan && !/^plan_[A-Za-z0-9]{4,40}$/.test(plan)) return { erreur: 'Le plan Whop commence par plan_.' };
+  if (plan && !/^plan_[A-Za-z0-9]{4,40}$/.test(plan)) return { erreur: 'The Whop plan must start with plan_.' };
   const active = f.get('active') === 'on';
   const titre = txt(f, 'titre', 160);
-  if (active && !titre) return { erreur: 'Donnez un titre à la page avant de la mettre en ligne.' };
-  if (active && !lien && !plan) return { erreur: 'Ajoutez un lien de paiement ou un plan Whop avant de mettre la page en ligne.' };
+  if (active && !titre) return { erreur: 'Give the page a title before publishing it.' };
+  if (active && !lien && !plan) return { erreur: 'Add a payment link or a Whop plan before publishing the page.' };
   await ecrire('vente', {
     active, titre, accroche: txt(f, 'accroche', 2000),
     points: String(f.get('points') ?? '').split('\n').map((l) => l.trim().slice(0, 200)).filter(Boolean).slice(0, 30),
-    prix: txt(f, 'prix', 80), mention: txt(f, 'mention', 200), bouton: txt(f, 'bouton', 40) || 'Rejoindre',
+    prix: txt(f, 'prix', 80), mention: txt(f, 'mention', 200), bouton: txt(f, 'bouton', 40) || 'Join',
     lien: lien ? urlSure(lien) : '', planWhop: plan,
   });
-  await ecrire('merci', { titre: txt(f, 'merci_titre', 160) || 'Merci pour votre achat', texte: txt(f, 'merci_texte', 1000) });
+  await ecrire('merci', { titre: txt(f, 'merci_titre', 160) || 'Thanks for your purchase', texte: txt(f, 'merci_texte', 1000) });
   await journal(a.id, 'vente', active ? 'en ligne' : 'hors ligne');
   revalidatePath('/', 'layout');
-  return { ok: active ? 'Enregistré : la page de vente est à la racine du site.' : 'Enregistré : la racine du site mène à l\'espace membre.' };
+  return { ok: active ? 'Saved. The sales page is now at the root of the site.' : 'Saved. The root of the site now leads to the member area.' };
 }
 
 // Les noms des niveaux du classement : texte libre, 30 caractères au plus, vide pour « Niveau N » seul.
@@ -469,25 +469,25 @@ export async function enregistrerNiveaux(_: EtatAdmin, f: FormData): Promise<Eta
   await journal(a.id, 'niveaux', 'noms des niveaux');
   revalidatePath('/admin');
   revalidatePath('/classement');
-  return { ok: 'Noms des niveaux enregistrés.' };
+  return { ok: 'Level names saved.' };
 }
 
 // La clé Giphy du bouton GIF de la Communauté, collée par l'admin : gardée chiffrée, jamais réaffichée.
 export async function enregistrerGiphy(_: EtatAdmin, f: FormData): Promise<EtatAdmin> {
   const a = await exigerAdmin();
   const cle = String(f.get('cle') ?? '').trim();
-  if (!/^[A-Za-z0-9]{20,64}$/.test(cle)) return { erreur: 'Cette clé ne ressemble pas à une clé Giphy.' };
+  if (!/^[A-Za-z0-9]{20,64}$/.test(cle)) return { erreur: 'This doesn\'t look like a Giphy API key.' };
   const essai = await fetch(`https://api.giphy.com/v1/gifs/trending?api_key=${encodeURIComponent(cle)}&limit=1`, { cache: 'no-store' }).catch(() => null);
-  if (!essai?.ok) return { erreur: 'Giphy refuse cette clé.' };
+  if (!essai?.ok) return { erreur: 'Giphy rejected this key.' };
   try {
     await ecrireReglage('GIPHY_API_KEY', cle);
   } catch (e) {
-    return { erreur: (e as Error).message.includes('REGLAGES_CLE') ? 'Le serveur n\'a pas sa clé de chiffrement : rien n\'a été gardé.' : 'Enregistrement impossible pour l\'instant. Réessayez dans une minute.' };
+    return { erreur: (e as Error).message.includes('REGLAGES_CLE') ? 'The server is missing its encryption key: nothing was saved.' : 'Couldn\'t save right now. Try again in a minute.' };
   }
   await journal(a.id, 'giphy', 'clé posée');
   revalidatePath('/admin');
   revalidatePath('/communaute');
-  return { ok: 'Clé enregistrée : le bouton GIF est en place dans la Communauté.' };
+  return { ok: 'Key saved. The GIF button is now live in the Community.' };
 }
 
 
@@ -496,12 +496,12 @@ export async function enregistrerPixels(_: EtatAdmin, f: FormData): Promise<Etat
   const a = await exigerAdmin();
   const valeurs: [typeof PIXELS[number], string][] = PIXELS.map((p) => [p, String(f.get(p.nom) ?? '').trim()]);
   for (const [p, v] of valeurs) {
-    if (v && !p.motif.test(v)) return { erreur: `${p.label} : cet identifiant n\'a pas la bonne forme (${p.exemple}).` };
+    if (v && !p.motif.test(v)) return { erreur: `${p.label}: invalid ID format (expected ${p.exemple}).` };
   }
   for (const [p, v] of valeurs) await ecrirePixel(p.nom, v);
   await journal(a.id, 'pixels', valeurs.map(([p, v]) => `${p.nom}=${v || '-'}`).join(' '));
   revalidatePath('/', 'layout');
-  return { ok: 'Pixels enregistrés.' };
+  return { ok: 'Pixels saved.' };
 }
 
 // --- Liens d'invitation --------------------------------------------------------------------------
@@ -511,36 +511,36 @@ const DUREES = new Set([7, 14, 30, 90, 365]);
 export async function creerInvitationAdmin(_: EtatAdmin, f: FormData): Promise<EtatAdmin> {
   const a = await exigerAdmin();
   const nom = txt(f, 'nom', 80);
-  if (!nom) return { erreur: 'Donnez un nom au lien, pour le retrouver (par exemple « Podcast de mars »).' };
+  if (!nom) return { erreur: 'Give the link a name so you can find it later (for example “March podcast”).' };
   const cible = txt(f, 'cible', 60);
   let ref = REF_TOUT;
-  let titre = 'Tout l\'espace';
+  let titre = 'All courses';
   if (cible !== 'tout') {
     const p = UUID.test(cible) ? await one<{ id: string; title: string }>(`select id, title from products where id = $1`, [cible]) : null;
-    if (!p) return { erreur: 'Choisissez ce que le lien ouvre.' };
+    if (!p) return { erreur: 'Choose what the link gives access to.' };
     ref = `formation:${p.id}`;
     titre = p.title;
   }
   const duree = Number(txt(f, 'duree', 4)) || null;
-  if (duree !== null && !DUREES.has(duree)) return { erreur: 'Durée inconnue.' };
+  if (duree !== null && !DUREES.has(duree)) return { erreur: 'Unknown duration.' };
   const placesBrut = txt(f, 'places', 6);
   const places = placesBrut ? Number(placesBrut) : null;
-  if (places !== null && (!Number.isInteger(places) || places < 1 || places > 100000)) return { erreur: 'Le nombre de places est un nombre entier, 1 au moins.' };
+  if (places !== null && (!Number.isInteger(places) || places < 1 || places > 100000)) return { erreur: 'Number of spots must be a whole number, at least 1.' };
   const dateBrute = txt(f, 'expire_le', 10);
   let expireLe: Date | null = null;
   if (dateBrute) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateBrute)) return { erreur: 'Date illisible.' };
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateBrute)) return { erreur: 'Invalid date.' };
     expireLe = new Date(`${dateBrute}T23:59:59Z`);
-    if (expireLe <= new Date()) return { erreur: 'La date limite est déjà passée.' };
+    if (expireLe <= new Date()) return { erreur: 'The end date has already passed.' };
   }
   try {
     await creerInvitation({ nom, cible: ref, titre, dureeJours: duree, places, expireLe, par: a.id });
   } catch (e) {
-    return { erreur: (e as Error).message.includes('REGLAGES_CLE') ? 'Le serveur n\'a pas sa clé de chiffrement (REGLAGES_CLE) : le lien n\'a pas été créé.' : 'Création impossible pour l\'instant.' };
+    return { erreur: (e as Error).message.includes('REGLAGES_CLE') ? 'The server is missing its encryption key (REGLAGES_CLE): the link wasn\'t created.' : 'Couldn\'t create the link right now.' };
   }
   await journal(a.id, 'invitation.creer', nom);
   revalidatePath('/admin');
-  return { ok: 'Lien créé : copiez-le dans la liste ci-dessous.' };
+  return { ok: 'Link created. Copy it from the list below.' };
 }
 
 export async function arreterInvitationAdmin(f: FormData): Promise<void> {

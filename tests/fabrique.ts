@@ -19,7 +19,7 @@ export function commande(o: Options): CommandeNormalisee {
     const dernier = i === nbPaiements - 1;
     return {
       uuid: `pay_essai_${n}_${i}`, status: (o.rembourse && dernier ? 'refunded' : 'succeeded') as 'refunded' | 'succeeded', paid_at: d.toISOString(),
-      amount_excl_tax: montant, amount_incl_tax: +(montant * 1.2).toFixed(2), currency: 'EUR',
+      amount_excl_tax: montant, amount_incl_tax: +(montant * 1.2).toFixed(2), currency: 'USD',
       refunded_amount_excl_tax: o.rembourse && dernier ? montant : null,
     };
   });
@@ -35,7 +35,7 @@ export function commande(o: Options): CommandeNormalisee {
     access_revoked_at: null,
     subscription_status: statut,
     current_period_ends_at: mode === 'subscription' && !o.offert ? fin.toISOString().slice(0, 10) : null,
-    currency: 'EUR', amount_excl_tax: o.offert ? 0 : montant, interval: mode === 'subscription' ? o.interval ?? 'month' : null,
+    currency: 'USD', amount_excl_tax: o.offert ? 0 : montant, interval: mode === 'subscription' ? o.interval ?? 'month' : null,
     mode: o.offert ? 'one_off' : mode,
     items: [{ id: n * 10, product_uuid: o.produit, offer_uuid: 'offre_essai', title: 'Offre', is_fulfillable: fulfillable }],
     payments,

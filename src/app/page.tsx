@@ -17,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { absolute: titre }, description, alternates: { canonical: '/' },
     // Next remplace l'objet openGraph de la mise en page : le nom du site et l'image de partage se redonnent ici.
     openGraph: {
-      title: titre, description, url: '/', siteName: m.nom, type: 'website', locale: 'fr_FR',
+      title: titre, description, url: '/', siteName: m.nom, type: 'website', locale: 'en_US',
       images: m.partage ? [{ url: `/api/marque/partage?v=${m.partage}`, width: 1200, height: 630 }] : undefined,
     },
     robots: { index: m.indexer, follow: m.indexer },

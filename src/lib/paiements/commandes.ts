@@ -107,7 +107,7 @@ export async function produitsRelies(): Promise<Map<string, { id: string; title:
     relies.set(`formation:${r.id}`, { id: r.id, title: r.title, slug: r.slug });
     if (r.payment_ref) relies.set(r.payment_ref, { id: r.id, title: r.title, slug: r.slug });
   }
-  relies.set(REF_TOUT, { id: `global:${REF_TOUT}`, title: 'Tout l\'espace', slug: '' });
+  relies.set(REF_TOUT, { id: `global:${REF_TOUT}`, title: 'The full members area', slug: '' });
   for (const g of await q<{ product_uuid: string; titre: string }>(`select product_uuid, titre from acces_global`)) {
     relies.set(g.product_uuid, { id: `global:${g.product_uuid}`, title: g.titre, slug: '' });
   }
@@ -116,21 +116,21 @@ export async function produitsRelies(): Promise<Map<string, { id: string; title:
 
 export async function appliquerCommande(o: CommandeNormalisee, fraiche: boolean): Promise<Application> {
   const uuid = o.uuid;
-  if (!uuid || !/^[A-Za-z0-9_-]{3,90}$/.test(uuid)) return { gardee: false, raison: 'commande sans identifiant', nouveauxProduits: [] };
+  if (!uuid || !/^[A-Za-z0-9_-]{3,90}$/.test(uuid)) return { gardee: false, raison: 'order has no ID', nouveauxProduits: [] };
 
   const relies = await produitsRelies();
   const items = o.items.filter((i) => Number.isFinite(i.id));
-  if (!items.some((i) => i.product_uuid && relies.has(i.product_uuid))) return { gardee: false, raison: 'aucun produit de l\'espace', nouveauxProduits: [] };
+  if (!items.some((i) => i.product_uuid && relies.has(i.product_uuid))) return { gardee: false, raison: 'no product from this members area', nouveauxProduits: [] };
 
   const email = normaliserEmail(o.email);
-  if (!email) return { gardee: false, raison: 'commande sans adresse', nouveauxProduits: [] };
+  if (!email) return { gardee: false, raison: 'order has no email address', nouveauxProduits: [] };
   const nom = [o.prenom, o.nom].map((x) => x?.trim()).filter(Boolean).join(' ') || null;
 
   const misAJour = iso(o.updated_at);
   const avant = await one<{ remote_updated_at: Date | null; ended_at: Date | null }>(
     `select remote_updated_at, ended_at from orders where uuid = $1`, [uuid]);
   if (!fraiche && avant?.remote_updated_at && misAJour && new Date(misAJour) < new Date(avant.remote_updated_at)) {
-    return { gardee: false, raison: 'état plus ancien que celui en base', nouveauxProduits: [] };
+    return { gardee: false, raison: 'state older than the one stored', nouveauxProduits: [] };
   }
 
   const payeUneFois = Boolean(iso(o.first_paid_at) || iso(o.access_granted_at));
@@ -203,14 +203,14 @@ export async function appliquerCommande(o: CommandeNormalisee, fraiche: boolean)
 export async function accueillir(a: Application, envoyerEmail: boolean): Promise<void> {
   if (!a.userId || !a.email || a.nouveauxProduits.length === 0) return;
   for (const p of a.nouveauxProduits) {
-    await notifier([a.userId], { title: `Accès ouvert : ${p.title}`, body: 'Bonne formation !', url: p.slug ? `/p/${p.slug}` : '/accueil' });
+    await notifier([a.userId], { title: `Access granted: ${p.title}`, body: 'Enjoy the course!', url: p.slug ? `/p/${p.slug}` : '/accueil' });
   }
   if (envoyerEmail) {
     try {
       const { lien } = await creerJetonConnexion(a.userId, VALIDITE_BIENVENUE_MS);
       await envoyerBienvenue(a.email, a.nouveauxProduits.map((p) => p.title), lien);
     } catch (e) {
-      console.error('[bienvenue] e-mail non parti :', (e as Error).message);
+      console.error('[bienvenue] email not sent:', (e as Error).message);
     }
   }
 }

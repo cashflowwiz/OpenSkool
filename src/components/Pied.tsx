@@ -32,7 +32,7 @@ export default async function Pied() {
     <footer className="pied-page">
       <div className="pied-in">
         {m.liens.length ? (
-          <nav className="pied-reseaux" aria-label="Liens">
+          <nav className="pied-reseaux" aria-label="Links">
             {m.liens.map((r) => (
               <a key={r.url} href={r.url} target="_blank" rel="noopener noreferrer" aria-label={r.nom} title={r.nom}>{icone(r.url)}</a>
             ))}

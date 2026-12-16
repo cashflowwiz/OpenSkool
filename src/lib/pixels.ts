@@ -11,8 +11,8 @@ export type Pixels = Record<NomPixel, string | null>;
 export const PIXELS: { nom: NomPixel; label: string; motif: RegExp; exemple: string }[] = [
   { nom: 'ga', label: 'Google Analytics', motif: /^G-[A-Z0-9]{6,14}$/, exemple: 'G-XXXXXXXXXX' },
   { nom: 'gads', label: 'Google Ads', motif: /^AW-\d{6,14}$/, exemple: 'AW-123456789' },
-  { nom: 'meta', label: 'Pixel Meta', motif: /^\d{10,20}$/, exemple: '123456789012345' },
-  { nom: 'tiktok', label: 'Pixel TikTok', motif: /^[A-Z0-9]{15,25}$/, exemple: 'C1ABCDEFGHIJKLMN2OPQ' },
+  { nom: 'meta', label: 'Meta Pixel', motif: /^\d{10,20}$/, exemple: '123456789012345' },
+  { nom: 'tiktok', label: 'TikTok Pixel', motif: /^[A-Z0-9]{15,25}$/, exemple: 'C1ABCDEFGHIJKLMN2OPQ' },
 ];
 
 export async function lirePixels(): Promise<Pixels> {

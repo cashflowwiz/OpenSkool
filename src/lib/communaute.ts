@@ -101,6 +101,6 @@ export async function carteCommunaute(): Promise<{ titre: string; couverture: st
     `select u.id, u.name, u.email, u.photo_maj from users u
      where exists (select 1 from visites v where v.user_id = u.id)
      order by (select max(fin) from visites v where v.user_id = u.id) desc nulls last limit 8`);
-  return { titre: p?.title ?? 'Communauté', couverture: p?.cover_url ?? null, membres: Number(m?.membres ?? 0),
+  return { titre: p?.title ?? 'Community', couverture: p?.cover_url ?? null, membres: Number(m?.membres ?? 0),
     enLigne: Math.max(1, Number(m?.en_ligne ?? 0)), admins: adminEmails().size, visages };
 }

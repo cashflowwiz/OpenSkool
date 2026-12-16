@@ -12,9 +12,9 @@ export default function CaisseWhop({ plan, retour, source }: { plan: string; ret
     const choix = document.documentElement.dataset.theme;
     setSombre(choix ? choix === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches);
   }, []);
-  if (sombre === null) return <div className="caisse-attente">Chargement du paiement…</div>;
+  if (sombre === null) return <div className="caisse-attente">Loading checkout…</div>;
   return (
-    <WhopElements elements={loadWhop()} appearance={{ theme: { appearance: sombre ? 'dark' : 'light', accentColor: 'gray', grayColor: 'gray' } }} locale="fr">
+    <WhopElements elements={loadWhop()} appearance={{ theme: { appearance: sombre ? 'dark' : 'light', accentColor: 'gray', grayColor: 'gray' } }} locale="en">
       <Checkout
         plan={plan}
         returnUrl={retour}

@@ -44,7 +44,7 @@ export async function annoncer(productId: string | null, n: NouvelleNotif, parEm
         await envoyerAnnonce(m.email, n.title, n.body ?? '', lien, m.unsubscribe_token);
         emails++;
       } catch (e) {
-        console.error('[annonce] e-mail non parti :', (e as Error).message);
+        console.error('[annonce] email not sent:', (e as Error).message);
       }
     }
   }

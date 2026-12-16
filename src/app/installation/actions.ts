@@ -13,14 +13,14 @@ type Etat = { ok?: string; erreur?: string };
 const txt = (f: FormData, k: string, max = 120) => String(f.get(k) ?? '').trim().slice(0, max);
 
 export async function creerFormateur(_: Etat, f: FormData): Promise<Etat> {
-  if (!(await limiter(`installation:${ipDe(await headers())}`, 10, 900))) return { erreur: 'Trop d\'essais. Réessayez dans quinze minutes.' };
-  if ((await installationFaite()) || (await formateurCree())) return { erreur: 'Le compte du formateur existe déjà : connectez-vous.' };
-  if (!(await codeValide(txt(f, 'code', 40)))) return { erreur: 'Code d\'installation incorrect. Il est écrit dans le journal du serveur.' };
+  if (!(await limiter(`installation:${ipDe(await headers())}`, 10, 900))) return { erreur: 'Too many attempts. Try again in fifteen minutes.' };
+  if ((await installationFaite()) || (await formateurCree())) return { erreur: 'The creator account already exists: log in.' };
+  if (!(await codeValide(txt(f, 'code', 40)))) return { erreur: 'Wrong setup code. You\'ll find it in the server log.' };
   const email = normaliserEmail(f.get('email'));
-  if (!email) return { erreur: 'Adresse e-mail invalide.' };
+  if (!email) return { erreur: 'Invalid email address.' };
   const prenom = txt(f, 'prenom', 60);
   const nom = txt(f, 'nom', 60);
-  if (!prenom) return { erreur: 'Le prénom est obligatoire.' };
+  if (!prenom) return { erreur: 'First name is required.' };
   const u = await creerUtilisateur(email, [prenom, nom].filter(Boolean).join(' '));
   await q(`update users set is_admin = true, prenom = $2, nom = $3, name = $4 where id = $1`, [u.id, prenom, nom || null, [prenom, nom].filter(Boolean).join(' ')]);
   await q(`delete from meta where cle = 'installation_code'`);

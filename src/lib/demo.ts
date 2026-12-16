@@ -3,13 +3,13 @@
 type Requete = <T = Record<string, unknown>>(text: string, params?: unknown[]) => Promise<T[]>;
 
 const VIDEO = 'https://vimeo.com/76979871';
-const TEXTE = `## Ce qu'il faut retenir
+const TEXTE = `## Key takeaways
 
-- Commencez petit : une offre, un canal, un prix.
-- Mesurez **avant** d'optimiser.
-- Notez vos chiffres chaque semaine.
+- Start small: one offer, one channel, one price.
+- Measure **before** you optimize.
+- Track your numbers every week.
 
-> Le meilleur moment pour vendre, c'est avant d'avoir construit.`;
+> The best time to sell is before you build.`;
 
 const slugifier = (t: string) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
 
@@ -31,12 +31,12 @@ async function formation(q: Requete, slug: string, titre: string, description: s
 }
 
 export async function contenuDemo(q: Requete): Promise<void> {
-  await formation(q, 'premiere-formation', 'Lancer son offre', 'Le programme pour lancer une offre rentable en 30 jours.', [
-    ['Bien démarrer', ['Bienvenue dans le programme', 'Trouver son idée en 48 heures', 'Valider avant de construire']],
-    ['Vendre', ['Écrire son offre', 'Fixer son prix', 'Le premier client']],
-    ['Durer', ['Automatiser sans coder', 'Le tableau de bord hebdomadaire']],
+  await formation(q, 'launch-your-offer', 'Launch your offer', 'The program to launch a profitable offer in 30 days.', [
+    ['Getting started', ['Welcome to the program', 'Find your idea in 48 hours', 'Validate before you build']],
+    ['Selling', ['Write your offer', 'Set your price', 'Your first customer']],
+    ['Making it last', ['Automate without code', 'The weekly dashboard']],
   ], 0);
-  await formation(q, 'masterclass-prix', 'Masterclass prix', 'Deux heures pour revoir ses prix sans perdre ses clients.', [
-    ['La méthode', ['Pourquoi vos prix sont trop bas', 'Les trois paliers', 'Annoncer une hausse']],
+  await formation(q, 'pricing-masterclass', 'Pricing masterclass', 'Two hours to rethink your prices without losing customers.', [
+    ['The method', ['Why your prices are too low', 'The three tiers', 'Announcing a price increase']],
   ], 1);
 }

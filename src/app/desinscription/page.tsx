@@ -5,7 +5,7 @@ import BoutonEnvoi from '@/components/BoutonEnvoi';
 import { redirect } from 'next/navigation';
 import Pied from '@/components/Pied';
 
-export const metadata = { title: 'Désinscription', referrer: 'no-referrer' };
+export const metadata = { title: 'Unsubscribe', referrer: 'no-referrer' };
 
 async function desinscrire(f: FormData) {
   'use server';
@@ -23,16 +23,16 @@ export default async function Desinscription({ searchParams }: { searchParams: P
         <Logo />
         {sp.fait ? (
           <>
-            <h1>C&apos;est noté</h1>
-            <p className="muted">Vous ne recevrez plus les annonces par e-mail. Elles restent visibles dans vos notifications, et vous pouvez les réactiver depuis votre compte.</p>
+            <h1>Done</h1>
+            <p className="muted">You won&apos;t get announcements by email anymore. They stay visible in your notifications, and you can turn emails back on from your account.</p>
           </>
         ) : (
           <>
-            <h1>Ne plus recevoir les annonces</h1>
-            <p className="muted" style={{ marginBottom: 22 }}>Les e-mails de connexion continueront d&apos;arriver normalement.</p>
+            <h1>Stop announcement emails</h1>
+            <p className="muted" style={{ marginBottom: 22 }}>Login emails will keep arriving as usual.</p>
             <form action={desinscrire}>
               <input type="hidden" name="t" value={sp.t ?? ''} />
-              <BoutonEnvoi className="btn primaire lg plein">Me désinscrire</BoutonEnvoi>
+              <BoutonEnvoi className="btn primaire lg plein">Unsubscribe</BoutonEnvoi>
             </form>
           </>
         )}

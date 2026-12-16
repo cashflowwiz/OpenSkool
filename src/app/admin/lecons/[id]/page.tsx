@@ -8,7 +8,7 @@ import BoutonEnvoi from '@/components/BoutonEnvoi';
 import { majLecon, supprimerLecon } from '../../actions';
 import Pied from '@/components/Pied';
 
-export const metadata = { title: 'Leçon' };
+export const metadata = { title: 'Lesson' };
 export const maxDuration = 300;
 
 export default async function AdminLecon({ params }: { params: Promise<{ id: string }> }) {
@@ -28,46 +28,46 @@ export default async function AdminLecon({ params }: { params: Promise<{ id: str
         <Link href={`/admin/produits/${l.product_id}`} className="small muted">← {l.ptitle}</Link>
         <div className="entete-page" style={{ marginTop: 10 }}>
           <h1 className="titre-page">{l.title}</h1>
-          <Link href={`/p/${l.pslug}/${l.slug}`} className="btn sm">Voir comme un membre</Link>
+          <Link href={`/p/${l.pslug}/${l.slug}`} className="btn sm">Member view</Link>
         </div>
         <div className="carte pad">
           <FormAdmin action={majLecon}>
             <input type="hidden" name="id" value={l.id} />
             <div className="grille-2">
-              <label className="champ"><span>Titre</span><input className="input" name="title" required maxLength={160} defaultValue={l.title} /></label>
+              <label className="champ"><span>Title</span><input className="input" name="title" required maxLength={160} defaultValue={l.title} /></label>
               <label className="champ">
                 <span>Section</span>
                 <select className="select" name="section" defaultValue={l.section_id}>{sections.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}</select>
               </label>
             </div>
             <label className="champ">
-              <span>Vidéo</span>
+              <span>Video</span>
               <input className="input" name="video_url" defaultValue={l.video_url ?? ''} placeholder="https://vimeo.com/123456789/abcdef" />
-              <small>Le lien de la vidéo sur Vimeo. Dans Vimeo, réglez sa confidentialité sur « Masquer de Vimeo » et limitez l&apos;intégration au domaine de l&apos;espace.</small>
+              <small>The video&apos;s Vimeo link. In Vimeo, set its privacy to “Hide from Vimeo” and restrict embedding to your space&apos;s domain.</small>
             </label>
             <label className="champ">
-              <span>Texte sous la vidéo</span>
-              <textarea className="textarea code" name="body_md" defaultValue={l.body_md} placeholder={'## Ce qu\'il faut retenir\n\n- Point un\n- Point deux\n\n[Télécharger le support](https://…)'} />
-              <small>Mise en forme Markdown : ## titre, **gras**, - liste, [texte](lien).</small>
+              <span>Text below the video</span>
+              <textarea className="textarea code" name="body_md" defaultValue={l.body_md} placeholder={'## Key takeaways\n\n- Point one\n- Point two\n\n[Download the slides](https://…)'} />
+              <small>Markdown formatting: ## heading, **bold**, - list, [text](link).</small>
             </label>
-            <label className="champ"><span>Adresse</span><input className="input" name="slug" maxLength={80} defaultValue={l.slug} pattern="[a-z0-9-]+" /><small>/p/{l.pslug}/{l.slug}</small></label>
-            <label className="case"><input type="checkbox" name="is_free_preview" defaultChecked={l.is_free_preview} /><span>Leçon offerte : visible par les membres qui n&apos;ont pas la formation</span></label>
-            <label className="case"><input type="checkbox" name="published" defaultChecked={l.published} /><span>Publiée</span></label>
+            <label className="champ"><span>URL</span><input className="input" name="slug" maxLength={80} defaultValue={l.slug} pattern="[a-z0-9-]+" /><small>/p/{l.pslug}/{l.slug}</small></label>
+            <label className="case"><input type="checkbox" name="is_free_preview" defaultChecked={l.is_free_preview} /><span>Free preview: visible to members who don&apos;t have the course</span></label>
+            <label className="case"><input type="checkbox" name="published" defaultChecked={l.published} /><span>Published</span></label>
             {!l.published ? (
               <>
-                <label className="case"><input type="checkbox" name="prevenir" defaultChecked /><span>À la publication, prévenir les membres de la formation dans l&apos;espace</span></label>
-                <label className="case"><input type="checkbox" name="email" /><span>… et par e-mail</span></label>
+                <label className="case"><input type="checkbox" name="prevenir" defaultChecked /><span>When published, notify the course&apos;s members in the app</span></label>
+                <label className="case"><input type="checkbox" name="email" /><span>… and by email</span></label>
               </>
             ) : null}
           </FormAdmin>
         </div>
         <details className="carte pad" style={{ marginTop: 40 }}>
-          <summary className="small muted" style={{ cursor: 'pointer' }}>Supprimer cette leçon</summary>
+          <summary className="small muted" style={{ cursor: 'pointer' }}>Delete this lesson</summary>
           <form action={supprimerLecon} className="form" style={{ marginTop: 14 }}>
             <input type="hidden" name="id" value={l.id} />
-            <p className="small muted">Supprime aussi ses commentaires et la progression des membres sur cette leçon.</p>
-            <label className="champ"><span>Tapez SUPPRIMER pour confirmer</span><input className="input" name="confirmation" required pattern="SUPPRIMER" autoComplete="off" /></label>
-            <div><BoutonEnvoi className="btn danger">Supprimer définitivement</BoutonEnvoi></div>
+            <p className="small muted">Also deletes its comments and member progress on this lesson.</p>
+            <label className="champ"><span>Type DELETE to confirm</span><input className="input" name="confirmation" required pattern="DELETE" autoComplete="off" /></label>
+            <div><BoutonEnvoi className="btn danger">Delete permanently</BoutonEnvoi></div>
           </form>
         </details>
       </main>

@@ -15,6 +15,7 @@ import { Cadenas, Coche, Gauche, Droite, PouceHaut, PouceBas, Liste } from '@/co
 import { marquerLecon, voterLecon, voterCommentaire, supprimerCommentaire } from '@/app/actions';
 import Pied from '@/components/Pied';
 import Avatar from '@/components/Avatar';
+import Confirmer from '@/components/Confirmer';
 
 interface Commentaire {
   id: string; parent_id: string | null; body: string; created_at: Date; user_id: string;
@@ -25,7 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ produit: 
   const { produit, lecon } = await params;
   const l = await one<{ title: string }>(
     `select l.title from lessons l join products p on p.id = l.product_id where p.slug = $1 and l.slug = $2 and l.published and p.published`, [produit, lecon]);
-  return { title: l?.title ?? 'Leçon' };
+  return { title: l?.title ?? 'Lesson' };
 }
 
 export default async function PageLecon({ params, searchParams }: { params: Promise<{ produit: string; lecon: string }>; searchParams: Promise<{ onglet?: string }> }) {
@@ -68,39 +69,33 @@ export default async function PageLecon({ params, searchParams }: { params: Prom
   const ongletActif = onglet === 'commentaires' || !texte ? 'commentaires' : 'notes';
   const chemin = `/p/${p.slug}/${slugLecon}`;
 
-  const nomAffiche = (c: Commentaire) => (estAdmin(c.email) ? (c.name || 'Formateur') : (c.name?.trim() || 'Membre'));
+  const nomAffiche = (c: Commentaire) => (estAdmin(c.email) ? (c.name || 'Creator') : (c.name?.trim() || 'Member'));
 
   const UnCommentaire = ({ c, petit }: { c: Commentaire; petit?: boolean }) => {
     const formateur = estAdmin(c.email);
     return (
       <div className="commentaire">
-        <Link href={`/membres/${c.user_id}`}><Avatar id={c.user_id} name={c.name ?? (formateur ? 'F' : 'M')} email={c.email} photo_maj={c.photo_maj} petit={petit} admin={formateur} /></Link>
+        <Link href={`/membres/${c.user_id}`}><Avatar id={c.user_id} name={c.name ?? (formateur ? 'C' : 'M')} email={c.email} photo_maj={c.photo_maj} petit={petit} admin={formateur} /></Link>
         <div>
           <div className="tete">
             <b>{nomAffiche(c)}</b>
-            {formateur ? <span className="badge violet">Formateur</span> : null}
+            {formateur ? <span className="badge violet">Creator</span> : null}
             <span className="faint small">{ilYa(c.created_at)}</span>
           </div>
           <p className="texte">{c.body}</p>
           <div className="outils">
             <form action={voterCommentaire}>
               <input type="hidden" name="comment" value={c.id} />
-              <button type="submit" aria-pressed={c.mon_vote} aria-label="Utile"><PouceHaut size={14} />{Number(c.votes) > 0 ? c.votes : ''}</button>
+              <button type="submit" aria-pressed={c.mon_vote} aria-label="Helpful"><PouceHaut size={14} />{Number(c.votes) > 0 ? c.votes : ''}</button>
             </form>
             {!petit && p.acces ? (
               <details>
-                <summary>Répondre</summary>
-                <div style={{ marginTop: 8 }}><FormCommentaire lessonId={l.id} parentId={c.id} placeholder="Votre réponse" compact /></div>
+                <summary>Reply</summary>
+                <div style={{ marginTop: 8 }}><FormCommentaire lessonId={l.id} parentId={c.id} placeholder="Your reply" compact /></div>
               </details>
             ) : null}
             {c.user_id === u.id || u.admin ? (
-              <details>
-                <summary>Supprimer</summary>
-                <form action={supprimerCommentaire} style={{ marginTop: 6 }}>
-                  <input type="hidden" name="comment" value={c.id} />
-                  <BoutonEnvoi className="btn danger sm">Confirmer la suppression</BoutonEnvoi>
-                </form>
-              </details>
+              <Confirmer action={supprimerCommentaire} champs={{ comment: c.id }} question="Delete this comment?" />
             ) : null}
           </div>
           {!petit && reponses(c.id).length ? (
@@ -120,7 +115,7 @@ export default async function PageLecon({ params, searchParams }: { params: Prom
           {p.acces ? (
             <div className="progression" style={{ marginTop: 12 }}>
               <div className={`barre${pct === 100 ? ' vert' : ''}`}><i style={{ width: `${pct}%` }} /></div>
-              <div className="barre-legende"><span>{faites} / {toutes.length} terminées</span><span>{pct} %</span></div>
+              <div className="barre-legende"><span>{faites} / {toutes.length} completed</span><span>{pct} %</span></div>
             </div>
           ) : null}
           <Programme sections={sections} slugProduit={p.slug} courante={slugLecon} acces={p.acces} admin={u.admin} />
@@ -139,7 +134,7 @@ export default async function PageLecon({ params, searchParams }: { params: Prom
 
         <main className="principal">
           <details className="carte programme-mobile">
-            <summary><span className="ligne"><Liste size={16} /> Programme</span><span className="faint small">{p.acces ? `${faites} / ${toutes.length}` : ''}</span></summary>
+            <summary><span className="ligne"><Liste size={16} /> Program</span><span className="faint small">{p.acces ? `${faites} / ${toutes.length}` : ''}</span></summary>
             <Programme sections={sections} slugProduit={p.slug} courante={slugLecon} acces={p.acces} admin={u.admin} />
           </details>
 
@@ -150,9 +145,9 @@ export default async function PageLecon({ params, searchParams }: { params: Prom
                 <div className="panneau">
                   <div>
                     <div className="rond"><Cadenas size={24} /></div>
-                    <b>Cette leçon fait partie de {p.title}</b>
-                    <p>Débloquez la formation pour accéder à toutes ses leçons, à leurs supports et aux échanges.</p>
-                    {p.buy_url ? <a href={p.buy_url} className="btn primaire lg" target="_blank" rel="noopener noreferrer">Débloquer la formation</a> : null}
+                    <b>This lesson is part of {p.title}</b>
+                    <p>Unlock the course to access all its lessons, resources and discussions.</p>
+                    {p.buy_url ? <a href={p.buy_url} className="btn primaire lg" target="_blank" rel="noopener noreferrer">Unlock the course</a> : null}
                   </div>
                 </div>
               </div>
@@ -166,7 +161,7 @@ export default async function PageLecon({ params, searchParams }: { params: Prom
               <div className="lecon-titre">
                 <h1>{l.titre}</h1>
               </div>
-              {!courante.published ? <span className="badge">À venir : visible des administrateurs seulement</span> : null}
+              {!courante.published ? <span className="badge">Coming soon: visible to admins only</span> : null}
 
               {l.verrouillee ? (
                 <div className="texte-flou" aria-hidden="true">
@@ -182,30 +177,30 @@ export default async function PageLecon({ params, searchParams }: { params: Prom
                       <input type="hidden" name="fait" value={courante.faite ? '0' : '1'} />
                       {!courante.faite && suivante ? <input type="hidden" name="suite" value={`/p/${p.slug}/${suivante.slug}`} /> : null}
                       {courante.faite
-                        ? <BoutonEnvoi className="btn fait" title="Cliquer pour annuler"><Coche size={15} /> Terminée</BoutonEnvoi>
+                        ? <BoutonEnvoi className="btn fait" title="Click to undo"><Coche size={15} /> Completed</BoutonEnvoi>
                         : suivante
-                          ? <BoutonEnvoi className="btn primaire">Terminer et continuer <Droite size={15} /></BoutonEnvoi>
-                          : <BoutonEnvoi className="btn primaire"><Coche size={15} /> Marquer comme terminée</BoutonEnvoi>}
+                          ? <BoutonEnvoi className="btn primaire">Complete and continue <Droite size={15} /></BoutonEnvoi>
+                          : <BoutonEnvoi className="btn primaire"><Coche size={15} /> Mark as complete</BoutonEnvoi>}
                     </form>
                     <span className="espace" />
-                    <div className="pouces" role="group" aria-label="Votre avis sur cette leçon">
+                    <div className="pouces" role="group" aria-label="Rate this lesson">
                       <form action={voterLecon}>
                         <input type="hidden" name="lesson" value={l.id} />
                         <input type="hidden" name="valeur" value="1" />
-                        <button type="submit" aria-pressed={Number(vote?.value) === 1} aria-label="J'ai aimé"><PouceHaut size={16} /></button>
+                        <button type="submit" aria-pressed={Number(vote?.value) === 1} aria-label="I liked it"><PouceHaut size={16} /></button>
                       </form>
                       <form action={voterLecon}>
                         <input type="hidden" name="lesson" value={l.id} />
                         <input type="hidden" name="valeur" value="-1" />
-                        <button type="submit" aria-pressed={Number(vote?.value) === -1} aria-label="Je n'ai pas aimé"><PouceBas size={16} /></button>
+                        <button type="submit" aria-pressed={Number(vote?.value) === -1} aria-label="I didn't like it"><PouceBas size={16} /></button>
                       </form>
                     </div>
                   </div>
 
                   <nav className="onglets" role="tablist" style={{ marginBottom: 18 }}>
-                    {texte ? <Link href={`${chemin}`} scroll={false} role="tab" aria-selected={ongletActif === 'notes'}>Notes de la leçon</Link> : null}
+                    {texte ? <Link href={`${chemin}`} scroll={false} role="tab" aria-selected={ongletActif === 'notes'}>Lesson notes</Link> : null}
                     <Link href={`${chemin}?onglet=commentaires`} scroll={false} role="tab" aria-selected={ongletActif === 'commentaires'}>
-                      Commentaires{commentaires.length ? <span className="compte">{commentaires.length}</span> : null}
+                      Comments{commentaires.length ? <span className="compte">{commentaires.length}</span> : null}
                     </Link>
                   </nav>
 
@@ -217,21 +212,21 @@ export default async function PageLecon({ params, searchParams }: { params: Prom
                       {tetes.length ? (
                         <div className="commentaires">{tetes.map((c) => <UnCommentaire key={c.id} c={c} />)}</div>
                       ) : (
-                        <p className="faint small" style={{ padding: '8px 0' }}>Aucun commentaire pour l&apos;instant.</p>
+                        <p className="faint small" style={{ padding: '8px 0' }}>No comments yet.</p>
                       )}
                     </div>
                   ) : (
-                    <p className="muted">Les commentaires sont réservés aux membres de la formation.</p>
+                    <p className="muted">Comments are for course members only.</p>
                   )}
                 </>
               )}
 
-              <nav className="suite-precedente" aria-label="Navigation entre les leçons">
+              <nav className="suite-precedente" aria-label="Lesson navigation">
                 {precedente ? (
-                  <Link href={`/p/${p.slug}/${precedente.slug}`} className="carte"><small>← Précédente</small><b>{precedente.title}</b></Link>
+                  <Link href={`/p/${p.slug}/${precedente.slug}`} className="carte"><small>← Previous</small><b>{precedente.title}</b></Link>
                 ) : <span />}
                 {suivante ? (
-                  <Link href={`/p/${p.slug}/${suivante.slug}`} className="carte suivante"><small>Suivante →</small><b>{suivante.title}</b></Link>
+                  <Link href={`/p/${p.slug}/${suivante.slug}`} className="carte suivante"><small>Next →</small><b>{suivante.title}</b></Link>
                 ) : null}
               </nav>
             </div>

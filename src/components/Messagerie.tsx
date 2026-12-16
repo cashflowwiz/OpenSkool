@@ -9,7 +9,7 @@ import { ilYa, dateHeure } from '@/lib/format';
 import Avatar from './Avatar';
 import { FinDuFil, FormMessage, Relecture } from './Discussion';
 
-const nomDe = (c: { name: string | null; prenom: string | null }) => c.name || c.prenom || 'Membre';
+const nomDe = (c: { name: string | null; prenom: string | null }) => c.name || c.prenom || 'Member';
 
 export default async function Messagerie({ u, avec }: { u: Utilisateur; avec: Correspondant | null }) {
   const [liste, messages] = await Promise.all([conversations(u.id), avec ? fil(u.id, avec.id) : Promise.resolve([])]);
@@ -22,13 +22,13 @@ export default async function Messagerie({ u, avec }: { u: Utilisateur; avec: Co
       <aside className="carte dm-liste" aria-label="Conversations">
         <h1 className="dm-titre">Messages</h1>
         {liste.length === 0 ? (
-          <p className="small muted dm-vide">Aucune conversation. Pour écrire à un membre, ouvrez son profil depuis la Communauté.</p>
+          <p className="small muted dm-vide">No conversations yet. To message a member, open their profile from the Community.</p>
         ) : liste.map((c) => (
           <Link key={c.conversation} href={`/messages/${c.id}`} className={`dm-ligne${c.non_lus ? ' non-lu' : ''}`} aria-current={avec?.id === c.id ? 'page' : undefined}>
             <Avatar id={c.id} name={nomDe(c)} email={c.email} photo_maj={c.photo_maj} admin={estAdmin(c.email)} niveau={niveaux.get(c.id)} />
             <span className="dm-ligne-t">
               <b>{nomDe(c)}</b>
-              <span className="small faint dm-apercu">{c.dernier_de_moi ? 'Vous : ' : ''}{c.dernier}</span>
+              <span className="small faint dm-apercu">{c.dernier_de_moi ? 'You: ' : ''}{c.dernier}</span>
             </span>
             <span className="dm-ligne-d">
               <span className="small faint">{ilYa(c.dernier_at)}</span>
@@ -38,7 +38,7 @@ export default async function Messagerie({ u, avec }: { u: Utilisateur; avec: Co
         ))}
       </aside>
 
-      <section className="carte dm-fil" aria-label={avec ? `Conversation avec ${nomDe(avec)}` : 'Conversation'}>
+      <section className="carte dm-fil" aria-label={avec ? `Conversation with ${nomDe(avec)}` : 'Conversation'}>
         {avec ? (
           <>
             <header className="dm-tete">
@@ -49,7 +49,7 @@ export default async function Messagerie({ u, avec }: { u: Utilisateur; avec: Co
               </Link>
             </header>
             <div className="dm-messages">
-              {messages.length === 0 ? <p className="small muted dm-vide">Écrivez le premier message à {nomDe(avec)}.</p> : null}
+              {messages.length === 0 ? <p className="small muted dm-vide">Send the first message to {nomDe(avec)}.</p> : null}
               {messages.map((m, i) => {
                 const moi = m.user_id === u.id;
                 const suite = i > 0 && messages[i - 1].user_id === m.user_id && new Date(m.created_at).getTime() - new Date(messages[i - 1].created_at).getTime() < 5 * 60e3;
@@ -63,10 +63,10 @@ export default async function Messagerie({ u, avec }: { u: Utilisateur; avec: Co
               <FinDuFil cle={dernier?.id ?? ''} />
             </div>
             {u.prenom ? <FormMessage a={avec.id} prenom={avec.prenom || nomDe(avec)} />
-              : <Link href="/compte" className="dm-form small muted">Ajoutez votre prénom dans votre profil pour écrire.</Link>}
+              : <Link href="/compte" className="dm-form small muted">Add your first name to your profile to send messages.</Link>}
           </>
         ) : (
-          <p className="small muted dm-vide dm-choisir">Choisissez une conversation.</p>
+          <p className="small muted dm-vide dm-choisir">Pick a conversation.</p>
         )}
       </section>
     </div>

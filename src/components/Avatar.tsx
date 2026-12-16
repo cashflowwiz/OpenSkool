@@ -10,5 +10,5 @@ export default function Avatar({ id, name, email, photo_maj, petit, admin, grand
     ? <img className={`${cls} photo`} src={`/api/photo/${id}?v=${new Date(photo_maj).getTime()}`} alt="" />
     : <span className={cls}>{initiales(name, email)}</span>;
   if (!niveau) return pastille;
-  return <span className={`avatar-niv${grand ? ' lg' : ''}`}>{pastille}<i aria-label={`Niveau ${niveau}`}>{niveau}</i></span>;
+  return <span className={`avatar-niv${grand ? ' lg' : ''}`}>{pastille}<i aria-label={`Level ${niveau}`}>{niveau}</i></span>;
 }

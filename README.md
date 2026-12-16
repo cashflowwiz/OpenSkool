@@ -3,7 +3,7 @@
 OpenSkool is a members area to sell and teach your own online courses: courses split into sections and lessons
 (Vimeo or YouTube video + text), progress tracking, comments, notifications, a Skool-style community,
 passwordless login, and an admin panel with revenue (MRR, ARR), subscribers and churn. Payments come
-from **Stripe** or **Whop**. The interface is in French.
+from **Stripe** or **Whop**. The interface is in English.
 
 **[English](#english)** · **[Français](#français)**
 
@@ -50,7 +50,7 @@ The first visit opens `/installation`, four steps:
 2. **Brand**: the name of your school, a logo (PNG, JPEG or WebP, 1 MB max), a colour, a support e-mail
    and the links shown in the footer.
 3. **Content**: add two demo courses to see how it looks, or start empty.
-4. **Payment**: connect Stripe or Whop now, or later from admin › Intégrations › Paiements.
+4. **Payment**: connect Stripe or Whop now, or later from admin › Integrations › Payments.
 
 Everything set here can be changed later in the admin.
 
@@ -121,18 +121,18 @@ HTTPS-only. The image alone: `docker build -t openskool .`, with `DATABASE_URL` 
 
 Every variable is explained in [`.env.example`](.env.example). Most settings live in the admin:
 
-| Admin tab (Réglages holds Identité, Google, Page de vente; Intégrations holds Paiements, Giphy, Pixels) | What |
+| Admin tab (Settings holds Identity, Google, Sales page, Levels; Integrations holds Payments, Giphy, Pixels) | What |
 | --- | --- |
-| Paiements | Stripe and Whop keys (stored encrypted), webhook addresses to copy, products that open the whole area |
-| Identité | Name, description, logo, browser-tab icon, colour, support e-mail, footer links |
+| Payments | Stripe and Whop keys (stored encrypted), webhook addresses to copy, products that open the whole area |
+| Identity | Name, description, logo, browser-tab icon, colour, support e-mail, footer links |
 | Google | The site's address, title and description on Google, share image for social networks, whether Google may list the sales page |
-| Invitations | Links that open free access, see below |
-| Activité | Members active per day, week and month, visits, visitors and conversion of the sales page |
-| Page de vente | The home page for visitors: title, promise, bullet points, price, button, payment link or Whop checkout |
+| Invites | Links that open free access, see below |
+| Activity | Members active per day, week and month, visits, visitors and conversion of the sales page |
+| Sales page | The home page for visitors: title, promise, bullet points, price, button, payment link or Whop checkout |
 | Pixels | Google Analytics, Google Ads, Meta, TikTok |
-| Contenu | Courses, sections, lessons; each course gets the product reference of your payment provider |
+| Content | Courses, sections, lessons; each course gets the product reference of your payment provider |
 
-Time zone and currency: `TIMEZONE` (default Europe/Paris) and `CURRENCY` (default EUR).
+Time zone and currency: `TIMEZONE` (default UTC) and `CURRENCY` (default USD).
 
 ### 6. Payments
 
@@ -141,19 +141,19 @@ and e-mails them a login link. Nobody needs an account before paying.
 
 **Stripe**
 1. Developers › API keys: create a **restricted key** (read access is enough, plus write on Customer
-   portal if members should manage their subscription) and paste it in admin › Intégrations › Paiements.
-2. Developers › Webhooks › Add destination: the address shown in admin › Intégrations › Paiements
+   portal if members should manage their subscription) and paste it in admin › Integrations › Payments.
+2. Developers › Webhooks › Add destination: the address shown in admin › Integrations › Payments
    (`https://your-site/api/paiements/stripe`), with these events: `checkout.session.completed`,
    `checkout.session.async_payment_succeeded`, `customer.subscription.created`,
    `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`,
    `invoice.payment_failed`, `charge.refunded`. Paste its signing secret (`whsec_…`) in the admin.
-3. In each course (admin › Contenu), enter the Stripe product (`prod_…`) or price (`price_…`) and the
+3. In each course (admin › Content), enter the Stripe product (`prod_…`) or price (`price_…`) and the
    Payment Link (`https://buy.stripe.com/…`). A product listed under "ouvre tout l'espace" opens every course.
 
 **Whop**
 1. Developer › Webhooks (API v1): the address `https://your-site/api/paiements/whop`, events
    `membership.activated`, `membership.updated`, `membership.deactivated`, `payment.succeeded`,
-   `refund.created`, `refund.updated`. Paste its secret in admin › Intégrations › Paiements.
+   `refund.created`, `refund.updated`. Paste its secret in admin › Integrations › Payments.
 2. In each course, enter the Whop product (`prod_…`) or plan (`plan_…`). On the sales page, a Whop plan
    shows Whop's checkout embedded in the page.
 
@@ -167,9 +167,9 @@ function that checks the signature and turns the event into a `CommandeNormalise
 `stripe.ts` as models; register its secrets in `src/lib/reglages.ts` and add it to `FOURNISSEURS` in
 `src/lib/paiements/index.ts`. The admin and the first run then show it on their own.
 
-**Free access**: admin › Abonnés › "Offrir un accès" opens one course or the whole area to any e-mail.
+**Free access**: admin › Subscribers › "Give access" opens one course or the whole area to any e-mail.
 
-**Invitation links** (admin › Invitations): a link you share. When creating it you choose:
+**Invitation links** (admin › Invites): a link you share. When creating it you choose:
 - what it opens: the whole area (including courses published later) or one course; the community comes with it;
 - for how long: unlimited, or 7, 14, 30, 90 days or 1 year, after which access closes by itself;
 - for how many people: unlimited, or a number of seats;
@@ -230,13 +230,13 @@ It is a list of landmarks: not everything has to be built, least of all at the s
 - Edit pages with blocks, no developer: the trainer changes their sales page alone. *To do.*
 
 **Languages and countries**
-- Choice of interface language (French, English, Spanish, German…): opens the product to trainers worldwide; today everything is in French. *To do.*
+- Choice of interface language (English, French, Spanish, German…): opens the product to creators in every country. *Partly: the interface, e-mails and demo are in English since 16 December 2026; no language switch yet.*
 - Language chosen by each student: trainers often teach students from several countries. *To do.*
 - Translated courses, one version per language: sell the same course in several countries. *To do.*
 - Currency and time zone settings: amounts and dates are right everywhere. *Done.*
 
 **Being found on Google and by AI assistants**
-- Public pages open to Google (catalogue, sales pages): *Partly: the sales page, if the trainer allows it (admin › Réglages › Google).*
+- Public pages open to Google (catalogue, sales pages): *Partly: the sales page, if the trainer allows it (admin › Settings › Google).*
 - A sitemap and robots file for Google: every public page gets found. *Done for the sales page.*
 - Title, description and share image: a link shared on social networks looks right. *Partly: one setting for the whole area and its sales page.*
 - "Course" data Google can read (price, rating, length): stars and price show in search results. *To do.*
@@ -262,7 +262,7 @@ It is a list of landmarks: not everything has to be built, least of all at the s
 **Community**
 - Feed with categories, polls, GIFs, attachments and approval by the trainer: *Done.*
 - Private messages between members: conversations stay in the area. *Done: Messages, from a member's profile; links refused for members.*
-- Points and a leaderboard of the most active members: brings members back, as on Skool. *Done: one like received from another member = one point, nine levels at Skool's thresholds, level names set by the trainer (admin › Réglages › Niveaux), leaderboards over 7 days, 30 days and all time.*
+- Points and a leaderboard of the most active members: brings members back, as on Skool. *Done: one like received from another member = one point, nine levels at Skool's thresholds, level names set by the trainer (admin › Settings › Levels), leaderboards over 7 days, 30 days and all time.*
 - Events with sign-up: keeps the community alive. *To do.*
 
 **E-mails**
@@ -361,7 +361,7 @@ It is a list of landmarks: not everything has to be built, least of all at the s
 | Progression, « fait », pouces | Abonnés, départs (qui est parti et quand), offrir un accès |
 | Commentaires sous chaque leçon, notifications | Modérer commentaires et publications |
 | Communauté : catégories, sondages, GIF, pièces jointes (vous validez les publications avec lien ou fichier) | Contenu : formations, sections, leçons, brouillons |
-| « Mon compte » : achats, reçus, gérer son abonnement | Annonces par e-mail, encarts d'appel à l'action, pixels de suivi |
+| « My account » : achats, reçus, gérer son abonnement | Annonces par e-mail, encarts d'appel à l'action, pixels de suivi |
 | Connexion par code ou lien e-mail, sans mot de passe | Identité (nom, logo, icône, description), Google, page de vente, paiements, liens d'invitation |
 
 Technique : Next.js 16, React 19, Postgres. Aucun service extérieur n'est nécessaire pour l'essayer.
@@ -392,7 +392,7 @@ La première visite ouvre `/installation`, en quatre étapes :
 2. **Marque** : le nom de votre école, un logo (PNG, JPEG ou WebP, 1 Mo au plus), une couleur, un e-mail
    de support et les liens du pied de page.
 3. **Contenu** : deux formations de démonstration pour voir le rendu, ou rien.
-4. **Paiement** : brancher Stripe ou Whop tout de suite, ou plus tard dans admin › Intégrations › Paiements.
+4. **Paiement** : brancher Stripe ou Whop tout de suite, ou plus tard dans admin › Integrations › Payments.
 
 Tout se modifie ensuite dans l'admin.
 
@@ -467,18 +467,18 @@ vers n'importe quel Postgres.
 
 Chaque variable est expliquée dans [`.env.example`](.env.example). L'essentiel se règle dans l'admin :
 
-| Onglet de l'admin (Réglages réunit Identité, Google, Page de vente ; Intégrations réunit Paiements, Giphy, Pixels) | Contenu |
+| Onglet de l'admin (Settings réunit Identity, Google, Sales page, Levels ; Integrations réunit Payments, Giphy, Pixels) | Contenu |
 | --- | --- |
-| Paiements | Clés Stripe et Whop (gardées chiffrées), adresses de webhook à copier, produits qui ouvrent tout l'espace |
-| Identité | Nom, description, logo, icône d'onglet, couleur, e-mail de support, liens du pied de page |
+| Payments | Clés Stripe et Whop (gardées chiffrées), adresses de webhook à copier, produits qui ouvrent tout l'espace |
+| Identity | Nom, description, logo, icône d'onglet, couleur, e-mail de support, liens du pied de page |
 | Google | L'adresse du site, le titre et la description sur Google, l'image de partage sur les réseaux, et si Google peut trouver la page de vente |
-| Invitations | Des liens qui ouvrent un accès offert, voir plus bas |
-| Activité | Membres actifs par jour, semaine et mois, visites, visiteurs et conversion de la page de vente |
-| Page de vente | L'accueil des visiteurs : titre, promesse, points, prix, bouton, lien de paiement ou caisse Whop |
+| Invites | Des liens qui ouvrent un accès offert, voir plus bas |
+| Activity | Membres actifs par jour, semaine et mois, visites, visiteurs et conversion de la page de vente |
+| Sales page | L'accueil des visiteurs : titre, promesse, points, prix, bouton, lien de paiement ou caisse Whop |
 | Pixels | Google Analytics, Google Ads, Meta, TikTok |
-| Contenu | Formations, sections, leçons ; chaque formation reçoit la référence du produit chez votre moyen de paiement |
+| Content | Formations, sections, leçons ; chaque formation reçoit la référence du produit chez votre moyen de paiement |
 
-Fuseau horaire et devise : `TIMEZONE` (Europe/Paris par défaut) et `CURRENCY` (EUR par défaut).
+Fuseau horaire et devise : `TIMEZONE` (UTC par défaut) et `CURRENCY` (USD par défaut).
 
 ### 6. Paiements
 
@@ -487,26 +487,26 @@ accès et lui envoie un lien de connexion. Personne n'a besoin de compte avant d
 
 **Stripe**
 1. Développeurs › Clés API : créez une **clé restreinte** (lecture suffit, plus écriture sur le portail
-   client si les membres gèrent eux-mêmes leur abonnement) et collez-la dans admin › Intégrations › Paiements.
-2. Développeurs › Webhooks › Ajouter une destination : l'adresse affichée dans admin › Intégrations › Paiements
+   client si les membres gèrent eux-mêmes leur abonnement) et collez-la dans admin › Integrations › Payments.
+2. Développeurs › Webhooks › Ajouter une destination : l'adresse affichée dans admin › Integrations › Payments
    (`https://votre-site/api/paiements/stripe`), avec les événements `checkout.session.completed`,
    `checkout.session.async_payment_succeeded`, `customer.subscription.created`,
    `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`,
    `invoice.payment_failed`, `charge.refunded`. Collez son secret de signature (`whsec_…`) dans l'admin.
-3. Dans chaque formation (admin › Contenu), notez le produit Stripe (`prod_…`) ou le prix (`price_…`) et le
+3. Dans chaque formation (admin › Content), notez le produit Stripe (`prod_…`) ou le prix (`price_…`) et le
    lien de paiement (`https://buy.stripe.com/…`). Un produit noté dans « ouvre tout l'espace » ouvre toutes
    les formations.
 
 **Whop**
 1. Développeur › Webhooks (API v1) : l'adresse `https://votre-site/api/paiements/whop`, événements
    `membership.activated`, `membership.updated`, `membership.deactivated`, `payment.succeeded`,
-   `refund.created`, `refund.updated`. Collez son secret dans admin › Intégrations › Paiements.
+   `refund.created`, `refund.updated`. Collez son secret dans admin › Integrations › Payments.
 2. Dans chaque formation, notez le produit Whop (`prod_…`) ou le plan (`plan_…`). Sur la page de vente, un
    plan Whop affiche la caisse Whop dans la page.
 
 **Quand un abonné part** (Whop comme Stripe) : celui qui résilie, ou dont le moyen de paiement arrête l'abonnement
 avant terme, garde l'accès jusqu'au dernier jour de la période payée, et reste compté parmi les membres jusque-là
-(carte de la Communauté, Chiffres, Activité, destinataires des annonces). L'accès se ferme ensuite tout seul.
+(carte de la communauté, onglets Revenue et Activity, destinataires des annonces). L'accès se ferme ensuite tout seul.
 Seul un remboursement complet le ferme tout de suite.
 
 **Un autre moyen de paiement** (Paddle, Lemon Squeezy, PayPal…) : ajoutez `src/lib/paiements/<id>.ts` avec
@@ -514,10 +514,10 @@ une fonction `recevoir` qui vérifie la signature et traduit l'événement en `C
 modèle de `whop.ts` et `stripe.ts` ; déclarez ses secrets dans `src/lib/reglages.ts` et ajoutez-le à
 `FOURNISSEURS` dans `src/lib/paiements/index.ts`. L'admin et le premier démarrage l'affichent alors seuls.
 
-**Accès offert** : admin › Abonnés › « Offrir un accès » ouvre une formation ou tout l'espace à n'importe
+**Accès offert** : admin › Subscribers › « Give access » ouvre une formation ou tout l'espace à n'importe
 quelle adresse.
 
-**Liens d'invitation** (admin › Invitations) : un lien que vous partagez. À sa création, vous choisissez :
+**Liens d'invitation** (admin › Invites) : un lien que vous partagez. À sa création, vous choisissez :
 - ce qu'il ouvre : tout l'espace (y compris les formations publiées plus tard) ou une formation ; la Communauté vient avec ;
 - pour combien de temps : sans limite, ou 7, 14, 30, 90 jours ou 1 an, après quoi l'accès se ferme tout seul ;
 - pour combien de personnes : sans limite, ou un nombre de places ;
@@ -581,13 +581,13 @@ C'est une liste de repères : tout n'est pas à faire, et surtout pas au début.
 - Modifier ses pages par blocs, sans développeur : le formateur change sa page de vente seul. *À faire.*
 
 **Langues et pays**
-- Choix de la langue de l'interface (français, anglais, espagnol, allemand…) : ouvre le produit aux formateurs du monde entier ; aujourd'hui tout est en français. *À faire.*
+- Choix de la langue de l'interface (anglais, français, espagnol, allemand…) : ouvre le produit aux formateurs du monde entier. *En partie : l'interface, les e-mails et la démo sont en anglais depuis le 16 décembre 2026 ; pas encore de choix de langue.*
 - Langue choisie par chaque élève : un formateur a souvent des élèves de plusieurs pays. *À faire.*
 - Formations traduites, une version par langue : vendre la même formation dans plusieurs pays. *À faire.*
 - Devise et fuseau horaire réglables : les montants et les dates sont justes partout. *Fait.*
 
 **Être trouvé sur Google et par les IA**
-- Pages publiques visibles par Google (catalogue, pages de vente) : *En partie : la page de vente, si le formateur le permet (admin › Réglages › Google).*
+- Pages publiques visibles par Google (catalogue, pages de vente) : *En partie : la page de vente, si le formateur le permet (admin › Settings › Google).*
 - Plan du site et fichier pour les robots de Google : toutes les pages publiques sont trouvées. *Fait pour la page de vente.*
 - Titre, description et image de partage : un lien partagé sur les réseaux s'affiche proprement. *En partie : un réglage pour tout l'espace et sa page de vente.*
 - Fiches « cours » lisibles par Google (prix, note, durée) : les étoiles et le prix apparaissent dans les résultats. *À faire.*
@@ -605,7 +605,7 @@ C'est une liste de repères : tout n'est pas à faire, et surtout pas au début.
 - Reprendre ses formations depuis Teachable, Kajabi, Podia ou Skool : changer d'outil sans tout refaire, c'est ce qui décide un client. *À faire.*
 
 **Pour l'élève**
-- Progression, leçons cochées, commentaires, notifications, page « Mon compte » : *Fait.*
+- Progression, leçons cochées, commentaires, notifications, page « My account » : *Fait.*
 - Application à installer sur le téléphone : l'élève revient plus souvent. *À faire.*
 - Recherche dans les formations : retrouver une leçon en un mot. *À faire.*
 - Rappel par e-mail quand un élève décroche : un élève qui finit rachète. *À faire.*
@@ -613,7 +613,7 @@ C'est une liste de repères : tout n'est pas à faire, et surtout pas au début.
 **Communauté**
 - Fil avec catégories, sondages, GIF, pièces jointes et validation par le formateur : *Fait.*
 - Messages privés entre membres : les échanges continuent sans quitter l'espace. *Fait : Messages, depuis le profil d'un membre ; liens refusés aux membres.*
-- Points et classement des membres les plus actifs : fait revenir les membres, comme sur Skool. *Fait : un pouce reçu d'un autre membre = un point, neuf niveaux aux seuils de Skool, noms des niveaux réglés par le formateur (admin › Réglages › Niveaux), classements sur 7 jours, 30 jours et depuis le début.*
+- Points et classement des membres les plus actifs : fait revenir les membres, comme sur Skool. *Fait : un pouce reçu d'un autre membre = un point, neuf niveaux aux seuils de Skool, noms des niveaux réglés par le formateur (admin › Settings › Levels), classements sur 7 jours, 30 jours et depuis le début.*
 - Événements avec inscription : animer la communauté. *À faire.*
 
 **E-mails**

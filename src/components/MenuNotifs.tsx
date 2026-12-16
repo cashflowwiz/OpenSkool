@@ -21,7 +21,7 @@ export default function MenuNotifs({ notifs, n }: { notifs: Notif[]; n: number }
   return (
     <div className="menu-notifs" ref={ref}>
       <button type="button" className="cloche" aria-expanded={ouvert} aria-haspopup="true"
-        aria-label={n ? `Notifications, ${n} non lues` : 'Notifications'} onClick={() => setOuvert(!ouvert)}>
+        aria-label={n ? `Notifications, ${n} unread` : 'Notifications'} onClick={() => setOuvert(!ouvert)}>
         <Cloche size={19} />
         {n > 0 ? <span className="pastille">{n > 9 ? '9+' : n}</span> : null}
       </button>
@@ -29,10 +29,10 @@ export default function MenuNotifs({ notifs, n }: { notifs: Notif[]; n: number }
         <div className="menu-notifs-panneau" role="menu">
           <div className="menu-notifs-tete">
             <b>Notifications</b>
-            {n ? <form action={toutLire}><button type="submit" className="btn discret sm">Tout marquer comme lu</button></form> : null}
+            {n ? <form action={toutLire}><button type="submit" className="btn discret sm">Mark all as read</button></form> : null}
           </div>
           {notifs.length === 0 ? (
-            <p className="menu-notifs-vide">Rien de neuf.</p>
+            <p className="menu-notifs-vide">Nothing new.</p>
           ) : (
             <div className="notifs">
               {notifs.map((x) => (

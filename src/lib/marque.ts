@@ -44,18 +44,18 @@ export interface Vente {
 export interface Merci { titre: string; texte: string }
 
 export const COULEURS: { nom: string; valeur: string }[] = [
-  { nom: 'Noir', valeur: '#111111' }, { nom: 'Graphite', valeur: '#3a3a3c' }, { nom: 'Ardoise', valeur: '#334155' },
-  { nom: 'Pierre', valeur: '#57534e' }, { nom: 'Encre', valeur: '#1e293b' },
+  { nom: 'Black', valeur: '#111111' }, { nom: 'Graphite', valeur: '#3a3a3c' }, { nom: 'Slate', valeur: '#334155' },
+  { nom: 'Stone', valeur: '#57534e' }, { nom: 'Ink', valeur: '#1e293b' },
 ];
 export const COULEUR_DEFAUT = '#111111';
 
 const DEFAUTS = {
   marque: (): Marque => ({
-    nom: process.env.SITE_NAME?.trim() || 'Espace membre', couleur: COULEUR_DEFAUT, emailSupport: null, liens: [],
+    nom: process.env.SITE_NAME?.trim() || 'Members area', couleur: COULEUR_DEFAUT, emailSupport: null, liens: [],
     description: '', seoTitre: '', seoDescription: '', indexer: false, logo: null, icone: null, partage: null,
   }),
-  vente: (): Vente => ({ active: false, titre: '', accroche: '', points: [], prix: '', mention: '', bouton: 'Rejoindre', lien: '', planWhop: '' }),
-  merci: (): Merci => ({ titre: 'Merci pour votre achat', texte: 'Votre reçu arrive par e-mail, avec le lien pour entrer dans votre espace.' }),
+  vente: (): Vente => ({ active: false, titre: '', accroche: '', points: [], prix: '', mention: '', bouton: 'Join', lien: '', planWhop: '' }),
+  merci: (): Merci => ({ titre: 'Thanks for your purchase', texte: 'Your receipt is on its way by email, with a link to get into your members area.' }),
 };
 
 async function lire<T extends object>(cle: keyof typeof DEFAUTS): Promise<T> {

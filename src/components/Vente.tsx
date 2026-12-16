@@ -24,13 +24,13 @@ export default function Vente({ v, m }: { v: Reglages; m: Marque }) {
           {v.mention ? <p className="mention">{v.mention}</p> : null}
           {v.planWhop ? (
             <div id="paiement">
-              <p className="securise"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /><rect x="3" y="7" width="10" height="7.5" rx="1.5" fill="currentColor" /></svg>Paiement sécurisé</p>
+              <p className="securise"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /><rect x="3" y="7" width="10" height="7.5" rx="1.5" fill="currentColor" /></svg>Secure checkout</p>
               <CaisseWhop plan={v.planWhop} retour={`${siteUrl()}/merci`} source={new URL(siteUrl()).hostname} />
             </div>
           ) : v.lien ? (
-            <div className="agir" id="paiement"><a className="btn primaire" href={v.lien}>{v.bouton || 'Rejoindre'}</a></div>
+            <div className="agir" id="paiement"><a className="btn primaire" href={v.lien}>{v.bouton || 'Join'}</a></div>
           ) : null}
-          {m.emailSupport ? <p className="question">Une question : <a href={`mailto:${m.emailSupport}`}>{m.emailSupport}</a></p> : null}
+          {m.emailSupport ? <p className="question">Questions? <a href={`mailto:${m.emailSupport}`}>{m.emailSupport}</a></p> : null}
         </div>
       </div>
     </main>

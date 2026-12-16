@@ -17,7 +17,7 @@ export default function Ajout({ label, titre, children, carte = true }: { label:
       <div className={carte ? 'carte pad ajout-ouvert' : 'ajout-ouvert'}>
         <div className="ligne" style={{ justifyContent: 'space-between', marginBottom: 14 }}>
           <b style={{ fontSize: 16 }}>{titre ?? label}</b>
-          <button type="button" className="btn discret sm" onClick={() => setOuvert(false)}>Annuler</button>
+          <button type="button" className="btn discret sm" onClick={() => setOuvert(false)}>Cancel</button>
         </div>
         {children}
       </div>

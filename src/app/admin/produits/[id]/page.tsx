@@ -10,7 +10,7 @@ import { majProduit, supprimerProduit, creerSection, renommerSection, supprimerS
 import Pied from '@/components/Pied';
 import ChampImage from '@/components/ChampImage';
 
-export const metadata = { title: 'Produit' };
+export const metadata = { title: 'Course' };
 export const maxDuration = 300;
 
 export default async function AdminProduit({ params }: { params: Promise<{ id: string }> }) {
@@ -33,44 +33,44 @@ export default async function AdminProduit({ params }: { params: Promise<{ id: s
     <>
       <Nav u={u} actif="admin" />
       <main className="page" style={{ maxWidth: 980 }}>
-        <Link href="/admin?onglet=contenu" className="small muted">← Contenu</Link>
+        <Link href="/admin?onglet=contenu" className="small muted">← Content</Link>
         <div className="entete-page" style={{ marginTop: 10 }}>
           <h1 className="titre-page">{p.title}</h1>
-          <Link href={`/p/${p.slug}`} className="btn sm">Voir comme un membre</Link>
+          <Link href={`/p/${p.slug}`} className="btn sm">Member view</Link>
         </div>
 
         <div className="carte pad" style={{ marginBottom: 28 }}>
           <FormAdmin action={majProduit}>
             <input type="hidden" name="id" value={p.id} />
             <div className="grille-2">
-              <label className="champ"><span>Titre</span><input className="input" name="title" required maxLength={120} defaultValue={p.title} /></label>
-              <label className="champ"><span>Adresse</span><input className="input" name="slug" maxLength={60} defaultValue={p.slug} pattern="[a-z0-9-]+" /><small>/p/{p.slug}</small></label>
+              <label className="champ"><span>Title</span><input className="input" name="title" required maxLength={120} defaultValue={p.title} /></label>
+              <label className="champ"><span>URL</span><input className="input" name="slug" maxLength={60} defaultValue={p.slug} pattern="[a-z0-9-]+" /><small>/p/{p.slug}</small></label>
             </div>
             <label className="champ"><span>Description</span><textarea className="textarea" name="description" maxLength={600} defaultValue={p.description} /></label>
-            <ChampImage nom="cover_url" label="Image de couverture" valeur={p.cover_url} />
+            <ChampImage nom="cover_url" label="Cover image" valeur={p.cover_url} />
             <div className="grille-2">
               <label className="champ">
-                <span>Identifiant chez le moyen de paiement</span>
+                <span>Payment provider ID</span>
                 <input className="input" name="payment_ref" defaultValue={p.payment_ref ?? ''} placeholder="prod_…" />
-                <small>Whop : prod_… ou plan_… ; Stripe : prod_… ou price_…. C&apos;est lui qui ouvre l&apos;accès après un paiement.</small>
+                <small>Whop: prod_… or plan_…; Stripe: prod_… or price_…. This is what unlocks access after a payment.</small>
               </label>
               <label className="champ">
-                <span>Lien d&apos;achat</span>
+                <span>Checkout link</span>
                 <input className="input" name="buy_url" defaultValue={p.buy_url ?? ''} placeholder="https://…" />
-                <small>Le bouton « Débloquer » des membres qui ne l&apos;ont pas.</small>
+                <small>Where the “Unlock” button takes members who don&apos;t have this course.</small>
               </label>
             </div>
-            <label className="case"><input type="checkbox" name="published" defaultChecked={p.published} /><span>En ligne (visible des membres, verrouillé pour ceux qui ne l&apos;ont pas)</span></label>
+            <label className="case"><input type="checkbox" name="published" defaultChecked={p.published} /><span>Published (visible to members, locked for those who don&apos;t have it)</span></label>
             {!p.published ? (
               <>
-                <label className="case"><input type="checkbox" name="prevenir" /><span>À la mise en ligne, prévenir tous les membres dans l&apos;espace</span></label>
-                <label className="case"><input type="checkbox" name="email" /><span>… et par e-mail</span></label>
+                <label className="case"><input type="checkbox" name="prevenir" /><span>When published, notify all members in the app</span></label>
+                <label className="case"><input type="checkbox" name="email" /><span>… and by email</span></label>
               </>
             ) : null}
           </FormAdmin>
         </div>
 
-        <h2 style={{ font: '650 19px/1.3 var(--font-display)', marginBottom: 14 }}>Programme</h2>
+        <h2 style={{ font: '650 19px/1.3 var(--font-display)', marginBottom: 14 }}>Curriculum</h2>
         {sections.map((s, i) => {
           const ls = lecons.filter((l) => l.section_id === s.id);
           return (
@@ -78,53 +78,53 @@ export default async function AdminProduit({ params }: { params: Promise<{ id: s
               <div className="entete">
                 <form action={renommerSection} className="ligne" style={{ flex: 1 }}>
                   <input type="hidden" name="id" value={s.id} />
-                  <input className="input" name="title" defaultValue={s.title} required maxLength={120} style={{ flex: 1, minWidth: 180, fontWeight: 600 }} aria-label="Titre de la section" />
-                  <BoutonEnvoi className="btn sm">Renommer</BoutonEnvoi>
+                  <input className="input" name="title" defaultValue={s.title} required maxLength={120} style={{ flex: 1, minWidth: 180, fontWeight: 600 }} aria-label="Section title" />
+                  <BoutonEnvoi className="btn sm">Rename</BoutonEnvoi>
                 </form>
                 <form action={deplacerSection} className="fleches">
                   <input type="hidden" name="id" value={s.id} />
-                  <button name="sens" value="haut" disabled={i === 0} aria-label="Monter la section">↑</button>
-                  <button name="sens" value="bas" disabled={i === sections.length - 1} aria-label="Descendre la section">↓</button>
+                  <button name="sens" value="haut" disabled={i === 0} aria-label="Move section up">↑</button>
+                  <button name="sens" value="bas" disabled={i === sections.length - 1} aria-label="Move section down">↓</button>
                 </form>
                 {ls.length === 0 ? (
-                  <form action={supprimerSection}><input type="hidden" name="id" value={s.id} /><BoutonEnvoi className="btn danger sm">Supprimer</BoutonEnvoi></form>
+                  <form action={supprimerSection}><input type="hidden" name="id" value={s.id} /><BoutonEnvoi className="btn danger sm">Delete</BoutonEnvoi></form>
                 ) : null}
               </div>
               {ls.map((l, j) => (
                 <div key={l.id} className="lecon-admin">
                   <form action={deplacerLecon} className="fleches">
                     <input type="hidden" name="id" value={l.id} />
-                    <button name="sens" value="haut" disabled={j === 0} aria-label="Monter la leçon">↑</button>
-                    <button name="sens" value="bas" disabled={j === ls.length - 1} aria-label="Descendre la leçon">↓</button>
+                    <button name="sens" value="haut" disabled={j === 0} aria-label="Move lesson up">↑</button>
+                    <button name="sens" value="bas" disabled={j === ls.length - 1} aria-label="Move lesson down">↓</button>
                   </form>
                   <Link href={`/admin/lecons/${l.id}`} className="t lien">{l.title}</Link>
                   <span className="faint small ligne" style={{ gap: 10 }}><span className="ligne" style={{ gap: 3 }}><Coche size={13} />{l.faites}</span><span className="ligne" style={{ gap: 3 }}><PouceHaut size={13} />{l.haut}</span><span className="ligne" style={{ gap: 3 }}><PouceBas size={13} />{l.bas}</span><span className="ligne" style={{ gap: 3 }}><Bulle size={13} />{l.commentaires}</span></span>
-                  {!l.video_url ? <span className="badge">Sans vidéo</span> : null}
-                  {l.is_free_preview ? <span className="badge violet">Offerte</span> : null}
-                  <span className={`badge ${l.published ? 'vert' : 'orange'}`}>{l.published ? 'Publiée' : 'À venir'}</span>
+                  {!l.video_url ? <span className="badge">No video</span> : null}
+                  {l.is_free_preview ? <span className="badge violet">Free preview</span> : null}
+                  <span className={`badge ${l.published ? 'vert' : 'orange'}`}>{l.published ? 'Published' : 'Coming soon'}</span>
                 </div>
               ))}
               <form action={creerLecon} className="ligne" style={{ paddingTop: 10, borderTop: ls.length ? '.5px solid var(--sep)' : undefined }}>
                 <input type="hidden" name="section" value={s.id} />
-                <input className="input" name="title" required maxLength={160} placeholder="Titre d'une nouvelle leçon" style={{ flex: 1, minWidth: 200, height: 36 }} />
-                <BoutonEnvoi className="btn sm">Ajouter la leçon</BoutonEnvoi>
+                <input className="input" name="title" required maxLength={160} placeholder="New lesson title" style={{ flex: 1, minWidth: 200, height: 36 }} />
+                <BoutonEnvoi className="btn sm">Add lesson</BoutonEnvoi>
               </form>
             </div>
           );
         })}
         <form action={creerSection} className="ligne" style={{ marginTop: 14 }}>
           <input type="hidden" name="product" value={p.id} />
-          <input className="input" name="title" required maxLength={120} placeholder="Titre d'une nouvelle section" style={{ maxWidth: 360 }} />
-          <BoutonEnvoi className="btn">Ajouter la section</BoutonEnvoi>
+          <input className="input" name="title" required maxLength={120} placeholder="New section title" style={{ maxWidth: 360 }} />
+          <BoutonEnvoi className="btn">Add section</BoutonEnvoi>
         </form>
 
         <details className="carte pad" style={{ marginTop: 40 }}>
-          <summary className="small muted" style={{ cursor: 'pointer' }}>Supprimer ce produit</summary>
+          <summary className="small muted" style={{ cursor: 'pointer' }}>Delete this course</summary>
           <form action={supprimerProduit} className="form" style={{ marginTop: 14 }}>
             <input type="hidden" name="id" value={p.id} />
-            <p className="small muted">Supprime ses sections, ses leçons, leurs commentaires et la progression des membres. Les paiements restent chez le moyen de paiement.</p>
-            <label className="champ"><span>Tapez SUPPRIMER pour confirmer</span><input className="input" name="confirmation" required pattern="SUPPRIMER" autoComplete="off" /></label>
-            <div><BoutonEnvoi className="btn danger">Supprimer définitivement</BoutonEnvoi></div>
+            <p className="small muted">Deletes its sections, lessons, their comments and member progress. Payments stay with your payment provider.</p>
+            <label className="champ"><span>Type DELETE to confirm</span><input className="input" name="confirmation" required pattern="DELETE" autoComplete="off" /></label>
+            <div><BoutonEnvoi className="btn danger">Delete permanently</BoutonEnvoi></div>
           </form>
         </details>
       </main>

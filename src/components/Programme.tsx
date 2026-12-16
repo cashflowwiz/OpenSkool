@@ -9,7 +9,7 @@ export default function Programme({ sections, slugProduit, courante, acces, admi
       {sections.map((s) => (
         <div key={s.id} className="section-bloc">
           <h3>{s.title}</h3>
-          {s.lecons.length === 0 ? <div className="lecon-ligne a-venir"><span className="num"><Sablier size={13} /></span><span className="t">À venir</span></div> : null}
+          {s.lecons.length === 0 ? <div className="lecon-ligne a-venir"><span className="num"><Sablier size={13} /></span><span className="t">Coming soon</span></div> : null}
           {s.lecons.map((l) => {
             if (!l.published && !admin) {
               return <div key={l.id} className="lecon-ligne a-venir"><span className="num"><Sablier size={13} /></span><span className="t">{l.title}</span></div>;

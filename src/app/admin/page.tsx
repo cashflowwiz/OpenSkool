@@ -22,6 +22,7 @@ import Copier from '@/components/Copier';
 import Ajout from '@/components/Ajout';
 import { listeInvitations, etat as etatInvitation, type EtatInvitation } from '@/lib/invitations';
 import { activite, serieActivite, type Serie } from '@/lib/activite';
+import Confirmer from '@/components/Confirmer';
 
 export const metadata = { title: 'Admin' };
 export const maxDuration = 300;
@@ -34,7 +35,7 @@ type Reglage = (typeof REGLAGES)[number] | (typeof INTEGRATIONS)[number];
 type Onglet = (typeof ONGLETS)[number];
 
 const STATUT: Record<Abonne['statut'], [string, string]> = {
-  actif: ['Abonné', 'vert'], resilie: ['Résilié, en fin de période', 'orange'], retard: ['Paiement en échec', 'rouge'], client: ['Client', 'violet'], parti: ['Churn', ''],
+  actif: ['Active', 'vert'], resilie: ['Canceled, ends at period end', 'orange'], retard: ['Payment failed', 'rouge'], client: ['Customer', 'violet'], parti: ['Churn', ''],
 };
 
 export default async function Admin({ searchParams }: { searchParams: Promise<{ onglet?: string; r?: string; q?: string; periode?: string; serie?: string }> }) {
@@ -57,18 +58,18 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       <main className="page">
         <div className="entete-page"><h1 className="titre-page">Admin</h1></div>
         <Onglets base="/admin" actif={onglet} onglets={[
-          { id: 'chiffres', label: 'Chiffres' }, { id: 'activite', label: 'Activité' }, { id: 'abonnes', label: 'Abonnés' }, { id: 'partis', label: 'Churn' },
-          { id: 'commentaires', label: 'Commentaires', compte: Number(sansReponse) }, { id: 'contenu', label: 'Contenu' },
-          { id: 'annonces', label: 'Annonces' }, { id: 'encarts', label: 'Encarts' }, { id: 'invitations', label: 'Invitations' }, { id: 'reglages', label: 'Réglages' }, { id: 'integrations', label: 'Intégrations' },
+          { id: 'chiffres', label: 'Revenue' }, { id: 'activite', label: 'Activity' }, { id: 'abonnes', label: 'Subscribers' }, { id: 'partis', label: 'Churn' },
+          { id: 'commentaires', label: 'Comments', compte: Number(sansReponse) }, { id: 'contenu', label: 'Content' },
+          { id: 'annonces', label: 'Announcements' }, { id: 'encarts', label: 'Promo cards' }, { id: 'invitations', label: 'Invites' }, { id: 'reglages', label: 'Settings' }, { id: 'integrations', label: 'Integrations' },
         ]} />
         {onglet === 'reglages' ? (
           <Onglets base="/admin" extra="onglet=reglages" param="r" actif={reglage} onglets={[
-            { id: 'marque', label: 'Identité' }, { id: 'seo', label: 'Google' }, { id: 'vente', label: 'Page de vente' }, { id: 'niveaux', label: 'Niveaux' },
+            { id: 'marque', label: 'Identity' }, { id: 'seo', label: 'Google' }, { id: 'vente', label: 'Sales page' }, { id: 'niveaux', label: 'Levels' },
           ]} />
         ) : null}
         {onglet === 'integrations' ? (
           <Onglets base="/admin" extra="onglet=integrations" param="r" actif={reglage} onglets={[
-            { id: 'paiements', label: 'Paiements' }, { id: 'communaute', label: 'Giphy' }, { id: 'pixels', label: 'Pixels' },
+            { id: 'paiements', label: 'Payments' }, { id: 'communaute', label: 'Giphy' }, { id: 'pixels', label: 'Pixels' },
           ]} />
         ) : null}
         {onglet === 'chiffres' ? <Chiffres periode={sp.periode === 'semaine' || sp.periode === 'mois' ? sp.periode : 'jour'} /> : null}
@@ -98,36 +99,36 @@ async function Chiffres({ periode }: { periode: Periode }) {
   const serie = await revenus(periode, c.devise);
   const e = (n: number, d = 0) => euros(n, c.devise, d);
   const max = Math.max(1, ...serie.map((m) => m.montant));
-  const date = (d: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('fr-FR', { ...o, timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`)).replace('.', '');
+  const date = (d: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-US', { ...o, timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`)).replace('.', '');
   const etiquette = (d: string) => periode === 'mois' ? date(d, { month: 'short' }) : periode === 'semaine' ? date(d, { day: 'numeric', month: 'short' }) : date(d, { day: 'numeric' });
-  const detail = (d: string) => periode === 'mois' ? date(d, { month: 'long', year: 'numeric' }) : periode === 'semaine' ? `semaine du ${date(d, { day: 'numeric', month: 'long' })}` : date(d, { weekday: 'long', day: 'numeric', month: 'long' });
-  const titre = { jour: 'par jour, 30 derniers jours', semaine: 'par semaine, 12 dernières semaines', mois: 'par mois, 12 derniers mois' }[periode];
+  const detail = (d: string) => periode === 'mois' ? date(d, { month: 'long', year: 'numeric' }) : periode === 'semaine' ? `Week of ${date(d, { day: 'numeric', month: 'long' })}` : date(d, { weekday: 'long', day: 'numeric', month: 'long' });
+  const titre = { jour: 'per day, last 30 days', semaine: 'per week, last 12 weeks', mois: 'per month, last 12 months' }[periode];
   return (
     <>
       <div className="tuiles">
-        <div className="carte tuile"><small>MRR</small><b>{e(c.mrr)}</b><span>abonnements mensuels, hors taxes</span></div>
-        <div className="carte tuile"><small>ARR</small><b>{e(c.arr)}</b><span>{c.arrPartant ? `dont ${e(c.arrPartant)} résiliés en fin de période` : 'abonnements annuels + MRR × 12, hors taxes'}</span></div>
-        <div className="carte tuile"><small>Abonnés actifs</small><b className="tnum">{c.abonnesActifs}</b><span>abonnements payants en cours</span></div>
-        <div className="carte tuile"><small>Revenu par abonné</small><b>{e(c.arpu, 2)}</b><span>par an, en moyenne</span></div>
-        <div className="carte tuile"><small>Revenus encaissés</small><b>{e(c.revenuTotal)}</b><span>{e(c.revenu30j)} sur les 30 derniers jours</span></div>
-        <div className="carte tuile"><small>Revenu par client</small><b>{e(c.revenuParClient)}</b><span>encaissé depuis le début, {c.clientsPayants} clients payants</span></div>
-        <div className="carte tuile"><small>Churn sur 30 jours</small><b className="tnum">{c.departs30j}</b><span>taux de churn : {pourcent(c.tauxDepart30j)}</span></div>
-        <div className="carte tuile"><small>Paiements en échec</small><b className="tnum">{c.enRetard}</b><span>{c.clientsActifs} clients ont un accès au total</span></div>
+        <div className="carte tuile"><small>MRR</small><b>{e(c.mrr)}</b><span>monthly subscriptions, excl. tax</span></div>
+        <div className="carte tuile"><small>ARR</small><b>{e(c.arr)}</b><span>{c.arrPartant ? `incl. ${e(c.arrPartant)} canceled at period end` : 'annual subscriptions + MRR × 12, excl. tax'}</span></div>
+        <div className="carte tuile"><small>Active subscribers</small><b className="tnum">{c.abonnesActifs}</b><span>current paid subscriptions</span></div>
+        <div className="carte tuile"><small>Revenue per subscriber</small><b>{e(c.arpu, 2)}</b><span>per year, on average</span></div>
+        <div className="carte tuile"><small>Revenue collected</small><b>{e(c.revenuTotal)}</b><span>{e(c.revenu30j)} in the last 30 days</span></div>
+        <div className="carte tuile"><small>Revenue per customer</small><b>{e(c.revenuParClient)}</b><span>collected all time, {c.clientsPayants} paying customers</span></div>
+        <div className="carte tuile"><small>Churn, last 30 days</small><b className="tnum">{c.departs30j}</b><span>churn rate: {pourcent(c.tauxDepart30j)}</span></div>
+        <div className="carte tuile"><small>Failed payments</small><b className="tnum">{c.enRetard}</b><span>{c.clientsActifs} customers have access in total</span></div>
       </div>
       <div className="carte graph">
         <div className="graph-tete">
-          <h3>Revenus encaissés {titre}, hors taxes</h3>
-          <nav className="segments" aria-label="Période">
+          <h3>Revenue collected {titre}, excl. tax</h3>
+          <nav className="segments" aria-label="Period">
             {(['jour', 'semaine', 'mois'] as const).map((x) => (
               <Link key={x} href={`/admin?onglet=chiffres&periode=${x}`} scroll={false} aria-current={periode === x ? 'page' : undefined}>
-                {{ jour: 'Jour', semaine: 'Semaine', mois: 'Mois' }[x]}
+                {{ jour: 'Day', semaine: 'Week', mois: 'Month' }[x]}
               </Link>
             ))}
           </nav>
         </div>
-        <div className="colonnes" style={{ gridTemplateColumns: `repeat(${serie.length}, 1fr)` }} role="img" aria-label={`Revenus encaissés ${titre}`}>
+        <div className="colonnes" style={{ gridTemplateColumns: `repeat(${serie.length}, 1fr)` }} role="img" aria-label={`Revenue collected ${titre}`}>
           {serie.map((m) => (
-            <div key={m.debut} className="colonne" title={`${detail(m.debut)} : ${e(m.montant)}`}>
+            <div key={m.debut} className="colonne" title={`${detail(m.debut)}: ${e(m.montant)}`}>
               <em>{e(m.montant)}</em>
               <i style={{ height: `${Math.max(1, (m.montant / max) * 140)}px` }} />
               <span>{etiquette(m.debut)}</span>
@@ -144,45 +145,45 @@ async function OngletActivite({ serie, periode }: { serie: Serie; periode: Perio
   const a = await activite();
   const points = await serieActivite(serie, periode);
   const max = Math.max(1, ...points.map((p) => p.n));
-  const nb = (n: number) => new Intl.NumberFormat('fr-FR').format(Math.round(n));
-  const date = (d: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('fr-FR', { ...o, timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`)).replace('.', '');
+  const nb = (n: number) => new Intl.NumberFormat('en-US').format(Math.round(n));
+  const date = (d: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-US', { ...o, timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`)).replace('.', '');
   const etiquette = (d: string) => periode === 'mois' ? date(d, { month: 'short' }) : periode === 'semaine' ? date(d, { day: 'numeric', month: 'short' }) : date(d, { day: 'numeric' });
-  const detail = (d: string) => periode === 'mois' ? date(d, { month: 'long', year: 'numeric' }) : periode === 'semaine' ? `semaine du ${date(d, { day: 'numeric', month: 'long' })}` : date(d, { weekday: 'long', day: 'numeric', month: 'long' });
-  const quoi = serie === 'membres' ? 'Membres actifs' : 'Visiteurs de la page de vente';
-  const titre = { jour: 'par jour, 30 derniers jours', semaine: 'par semaine, 12 dernières semaines', mois: 'par mois, 12 derniers mois' }[periode];
+  const detail = (d: string) => periode === 'mois' ? date(d, { month: 'long', year: 'numeric' }) : periode === 'semaine' ? `Week of ${date(d, { day: 'numeric', month: 'long' })}` : date(d, { weekday: 'long', day: 'numeric', month: 'long' });
+  const quoi = serie === 'membres' ? 'Active members' : 'Sales page visitors';
+  const titre = { jour: 'per day, last 30 days', semaine: 'per week, last 12 weeks', mois: 'per month, last 12 months' }[periode];
   const lien = (s: Serie, p: Periode) => `/admin?onglet=activite&serie=${s}&periode=${p}`;
-  const duree = a.dureeMoyenneMin >= 60 ? `${Math.floor(a.dureeMoyenneMin / 60)} h ${String(Math.round(a.dureeMoyenneMin % 60)).padStart(2, '0')}` : `${nb(a.dureeMoyenneMin)} min`;
+  const duree = a.dureeMoyenneMin >= 60 ? `${Math.floor(a.dureeMoyenneMin / 60)}h ${String(Math.round(a.dureeMoyenneMin % 60)).padStart(2, '0')}m` : `${nb(a.dureeMoyenneMin)} min`;
   return (
     <>
       <div className="tuiles">
-        <div className="carte tuile"><small>Connectés maintenant</small><b className="tnum">{nb(a.enLigne)}</b><span>membres actifs ces 5 dernières minutes</span></div>
-        <div className="carte tuile"><small>DAU</small><b className="tnum">{nb(a.dau)}</b><span>membres venus aujourd&apos;hui{a.mau ? `, ${pourcent(a.dau / a.mau)} du MAU` : ''}</span></div>
-        <div className="carte tuile"><small>WAU</small><b className="tnum">{nb(a.wau)}</b><span>membres venus sur 7 jours</span></div>
-        <div className="carte tuile"><small>MAU</small><b className="tnum">{nb(a.mau)}</b><span>membres venus sur 30 jours</span></div>
-        <div className="carte tuile"><small>Visites sur 30 jours</small><b className="tnum">{nb(a.visites30j)}</b><span>durée moyenne : {duree}</span></div>
-        <div className="carte tuile"><small>Jamais connectés</small><b className="tnum">{nb(a.jamaisVenus)}</b><span>sur {nb(a.abonnes)} membres qui ont un accès</span></div>
-        <div className="carte tuile"><small>Page de vente</small><b className="tnum">{nb(a.visiteurs30j)}</b><span>visiteurs sur 30 jours, {nb(a.visiteursJour)} aujourd&apos;hui, {nb(a.vues30j)} pages vues</span></div>
-        <div className="carte tuile"><small>Conversion</small><b className="tnum">{a.visiteurs30j ? pourcent(a.ventes30j / a.visiteurs30j) : '–'}</b><span>{nb(a.ventes30j)} ventes pour {nb(a.visiteurs30j)} visiteurs, 30 jours</span></div>
+        <div className="carte tuile"><small>Online now</small><b className="tnum">{nb(a.enLigne)}</b><span>members active in the last 5 minutes</span></div>
+        <div className="carte tuile"><small>DAU</small><b className="tnum">{nb(a.dau)}</b><span>members who visited today{a.mau ? `, ${pourcent(a.dau / a.mau)} of MAU` : ''}</span></div>
+        <div className="carte tuile"><small>WAU</small><b className="tnum">{nb(a.wau)}</b><span>members who visited in the last 7 days</span></div>
+        <div className="carte tuile"><small>MAU</small><b className="tnum">{nb(a.mau)}</b><span>members who visited in the last 30 days</span></div>
+        <div className="carte tuile"><small>Visits, last 30 days</small><b className="tnum">{nb(a.visites30j)}</b><span>average duration: {duree}</span></div>
+        <div className="carte tuile"><small>Never logged in</small><b className="tnum">{nb(a.jamaisVenus)}</b><span>out of {nb(a.abonnes)} members with access</span></div>
+        <div className="carte tuile"><small>Sales page</small><b className="tnum">{nb(a.visiteurs30j)}</b><span>visitors in the last 30 days, {nb(a.visiteursJour)} today, {nb(a.vues30j)} page views</span></div>
+        <div className="carte tuile"><small>Conversion</small><b className="tnum">{a.visiteurs30j ? pourcent(a.ventes30j / a.visiteurs30j) : '–'}</b><span>{nb(a.ventes30j)} sales from {nb(a.visiteurs30j)} visitors, 30 days</span></div>
       </div>
       <div className="carte graph">
         <div className="graph-tete">
           <h3>{quoi} {titre}</h3>
           <div className="ligne" style={{ gap: 8 }}>
-            <nav className="segments" aria-label="Série">
+            <nav className="segments" aria-label="Series">
               {(['membres', 'visiteurs'] as const).map((s) => (
-                <Link key={s} href={lien(s, periode)} scroll={false} aria-current={serie === s ? 'page' : undefined}>{{ membres: 'Membres', visiteurs: 'Page de vente' }[s]}</Link>
+                <Link key={s} href={lien(s, periode)} scroll={false} aria-current={serie === s ? 'page' : undefined}>{{ membres: 'Members', visiteurs: 'Sales page' }[s]}</Link>
               ))}
             </nav>
-            <nav className="segments" aria-label="Période">
+            <nav className="segments" aria-label="Period">
               {(['jour', 'semaine', 'mois'] as const).map((x) => (
-                <Link key={x} href={lien(serie, x)} scroll={false} aria-current={periode === x ? 'page' : undefined}>{{ jour: 'Jour', semaine: 'Semaine', mois: 'Mois' }[x]}</Link>
+                <Link key={x} href={lien(serie, x)} scroll={false} aria-current={periode === x ? 'page' : undefined}>{{ jour: 'Day', semaine: 'Week', mois: 'Month' }[x]}</Link>
               ))}
             </nav>
           </div>
         </div>
         <div className="colonnes" style={{ gridTemplateColumns: `repeat(${points.length}, 1fr)` }} role="img" aria-label={`${quoi} ${titre}`}>
           {points.map((p) => (
-            <div key={p.debut} className="colonne" title={`${detail(p.debut)} : ${nb(p.n)}`}>
+            <div key={p.debut} className="colonne" title={`${detail(p.debut)}: ${nb(p.n)}`}>
               <em>{nb(p.n)}</em>
               <i style={{ height: `${Math.max(1, (p.n / max) * 140)}px` }} />
               <span>{etiquette(p.debut)}</span>
@@ -201,40 +202,40 @@ async function Abonnes({ filtre, recherche }: { filtre: 'actifs' | 'partis'; rec
   return (
     <>
       {filtre === 'actifs' ? (
-        <div style={{ marginBottom: 16 }}><Ajout label="Offrir un accès">
+        <div style={{ marginBottom: 16 }}><Ajout label="Give access">
           <div>
-            <FormAdmin action={offrirAccesAdmin} bouton="Offrir l'accès">
+            <FormAdmin action={offrirAccesAdmin} bouton="Give access">
               <div className="grille-2">
-                <label className="champ"><span>Adresse e-mail</span><input className="input" name="email" type="email" required /></label>
-                <label className="champ"><span>Accès</span>
+                <label className="champ"><span>Email address</span><input className="input" name="email" type="email" required /></label>
+                <label className="champ"><span>Access</span>
                   <select className="select" name="cible">
-                    <option value="tout">Tout l&apos;espace</option>
+                    <option value="tout">All courses</option>
                     {formations.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
                   </select>
                 </label>
               </div>
-              <label className="case"><input type="checkbox" name="prevenir" defaultChecked /><span>Lui envoyer l&apos;e-mail d&apos;accès</span></label>
+              <label className="case"><input type="checkbox" name="prevenir" defaultChecked /><span>Send them the access email</span></label>
             </FormAdmin>
           </div>
         </Ajout></div>
       ) : null}
       <form className="ligne" style={{ marginBottom: 16 }} action="/admin">
         <input type="hidden" name="onglet" value={onglet} />
-        <input className="input" name="q" defaultValue={recherche} placeholder="Rechercher un nom ou une adresse" style={{ maxWidth: 360 }} />
-        <button className="btn" type="submit">Rechercher</button>
-        <span className="faint small">{liste.length} {filtre === 'partis' ? 'churn' : `membre${liste.length > 1 ? 's' : ''}`}</span>
+        <input className="input" name="q" defaultValue={recherche} placeholder="Search by name or email" style={{ maxWidth: 360 }} />
+        <button className="btn" type="submit">Search</button>
+        <span className="faint small">{liste.length} {filtre === 'partis' ? 'churned' : `member${liste.length > 1 ? 's' : ''}`}</span>
       </form>
       {liste.length === 0 ? (
-        <div className="carte vide"><b>{filtre === 'partis' ? 'Aucun churn' : 'Aucun abonné'}</b>{recherche ? 'Aucun résultat pour cette recherche.' : ''}</div>
+        <div className="carte vide"><b>{filtre === 'partis' ? 'No churn' : 'No subscribers'}</b>{recherche ? 'No results for this search.' : ''}</div>
       ) : (
         <div className="carte tableau-boite">
           <table className="tableau">
             <thead>
               <tr>
-                <th>Membre</th><th>Produits</th><th>Statut</th>
-                {filtre === 'partis' ? <><th>Churn le</th><th className="nombre">Resté</th></> : <><th className="nombre">ARR</th><th>Depuis</th></>}
-                <th className="nombre">Total payé</th><th className="nombre">Leçons</th>
-                <th className="nombre">Sessions</th><th>1re session</th><th>Dernière session</th><th className="nombre">IP</th>
+                <th>Member</th><th>Products</th><th>Status</th>
+                {filtre === 'partis' ? <><th>Churned on</th><th className="nombre">Stayed</th></> : <><th className="nombre">ARR</th><th>Since</th></>}
+                <th className="nombre">Total paid</th><th className="nombre">Lessons</th>
+                <th className="nombre">Sessions</th><th>First session</th><th>Last session</th><th className="nombre">IP</th>
               </tr>
             </thead>
             <tbody>
@@ -247,14 +248,14 @@ async function Abonnes({ filtre, recherche }: { filtre: 'actifs' | 'partis'; rec
                     <td className="small">{a.produits ?? '—'}</td>
                     <td><span className={`badge ${couleur}`}>{label}</span></td>
                     {filtre === 'partis'
-                      ? <><td className="tnum small" style={{ whiteSpace: 'nowrap' }}>{dateCourte(a.fin)}</td><td className="nombre small">{jours === null ? '—' : jours < 60 ? `${jours} j` : `${Math.round(jours / 30)} mois`}</td></>
+                      ? <><td className="tnum small" style={{ whiteSpace: 'nowrap' }}>{dateCourte(a.fin)}</td><td className="nombre small">{jours === null ? '—' : jours < 60 ? `${jours} d` : `${Math.round(jours / 30)} mo`}</td></>
                       : <><td className="nombre">{a.arr ? euros(a.arr, undefined, 2) : '—'}</td><td className="tnum small" style={{ whiteSpace: 'nowrap' }}>{dateCourte(a.depuis)}</td></>}
                     <td className="nombre">{euros(a.total, undefined, 2)}</td>
                     <td className="nombre">{a.progression}</td>
                     <td className="nombre">{a.sessions}</td>
                     <td className="tnum small" style={{ whiteSpace: 'nowrap' }}>{a.premiere ? dateCourte(a.premiere) : '—'}</td>
-                    <td className="small faint" style={{ whiteSpace: 'nowrap' }}>{a.derniere ? ilYa(a.derniere) : 'jamais'}</td>
-                    <td className="nombre" title="Adresses IP différentes">{a.ips}</td>
+                    <td className="small faint" style={{ whiteSpace: 'nowrap' }}>{a.derniere ? ilYa(a.derniere) : 'never'}</td>
+                    <td className="nombre" title="Distinct IP addresses">{a.ips}</td>
                   </tr>
                 );
               })}
@@ -280,35 +281,35 @@ async function Commentaires({ filtre }: { filtre: 'tous' | 'sans-reponse' }) {
   return (
     <>
       <div className="ligne" style={{ marginBottom: 16 }}>
-        <Link href="/admin?onglet=commentaires" className={`btn sm${filtre === 'sans-reponse' ? ' primaire' : ''}`}>Sans réponse</Link>
-        <Link href="/admin?onglet=commentaires&q=tous" className={`btn sm${filtre === 'tous' ? ' primaire' : ''}`}>Tous</Link>
+        <Link href="/admin?onglet=commentaires" className={`btn sm${filtre === 'sans-reponse' ? ' primaire' : ''}`}>Unanswered</Link>
+        <Link href="/admin?onglet=commentaires&q=tous" className={`btn sm${filtre === 'tous' ? ' primaire' : ''}`}>All</Link>
       </div>
       {rows.length === 0 ? (
-        <div className="carte vide"><b>{filtre === 'tous' ? 'Aucun commentaire' : 'Tout a une réponse'}</b></div>
+        <div className="carte vide"><b>{filtre === 'tous' ? 'No comments' : 'All caught up'}</b></div>
       ) : (
         <div className="admin-liste">
           {rows.map((c) => (
             <div key={c.id} className="carte commentaire-admin" style={c.hidden_at ? { opacity: .6 } : undefined}>
-              <div className="ou"><Link href={`/p/${c.pslug}/${c.lslug}?onglet=commentaires`}>{c.ptitle} · {c.ltitle}</Link> · {ilYa(c.created_at)}{c.hidden_at ? ' · masqué' : ''}</div>
+              <div className="ou"><Link href={`/p/${c.pslug}/${c.lslug}?onglet=commentaires`}>{c.ptitle} · {c.ltitle}</Link> · {ilYa(c.created_at)}{c.hidden_at ? ' · hidden' : ''}</div>
               <div className="commentaire" style={{ padding: 0 }}>
                 <span className="avatar">{initiales(c.name, c.email)}</span>
                 <div>
-                  <div className="tete"><b>{c.name ?? 'Membre'}</b><span className="faint small">{c.email}</span></div>
+                  <div className="tete"><b>{c.name ?? 'Member'}</b><span className="faint small">{c.email}</span></div>
                   <p className="texte">{c.body}</p>
                   {c.reponses?.length ? (
                     <div className="reponses">
                       {c.reponses.map((r, i) => (
                         <div key={i} className="commentaire">
                           <span className={`avatar sm${estAdmin(r.email) ? ' admin' : ''}`}>{initiales(r.name, r.email)}</span>
-                          <div><div className="tete"><b>{r.name ?? r.email}</b>{estAdmin(r.email) ? <span className="badge violet">Formateur</span> : null}</div><p className="texte">{r.body}</p></div>
+                          <div><div className="tete"><b>{r.name ?? r.email}</b>{estAdmin(r.email) ? <span className="badge violet">Creator</span> : null}</div><p className="texte">{r.body}</p></div>
                         </div>
                       ))}
                     </div>
                   ) : null}
-                  <div style={{ marginTop: 10 }}><FormCommentaire lessonId={c.lesson_id} parentId={c.id} placeholder="Votre réponse" compact /></div>
+                  <div style={{ marginTop: 10 }}><FormCommentaire lessonId={c.lesson_id} parentId={c.id} placeholder="Your reply" compact /></div>
                   <form action={masquerCommentaire}>
                     <input type="hidden" name="id" value={c.id} />
-                    <BoutonEnvoi className="btn discret sm">{c.hidden_at ? 'Réafficher' : 'Masquer ce commentaire'}</BoutonEnvoi>
+                    <BoutonEnvoi className="btn discret sm">{c.hidden_at ? 'Unhide' : 'Hide this comment'}</BoutonEnvoi>
                   </form>
                 </div>
               </div>
@@ -332,21 +333,21 @@ async function Contenu() {
   return (
     <>
       <form action={creerProduit} className="ligne" style={{ marginBottom: 16 }}>
-        <input className="input" name="title" required maxLength={120} placeholder="Titre d'un nouveau produit" style={{ maxWidth: 360 }} />
-        <BoutonEnvoi>Créer le produit</BoutonEnvoi>
+        <input className="input" name="title" required maxLength={120} placeholder="New course title" style={{ maxWidth: 360 }} />
+        <BoutonEnvoi>Create course</BoutonEnvoi>
       </form>
       {produits.length === 0 ? (
-        <div className="carte vide"><b>Aucun produit</b>Créez votre première formation : elle reste en brouillon tant que vous ne la publiez pas.</div>
+        <div className="carte vide"><b>No courses yet</b>Create your first course. It stays a draft until you publish it.</div>
       ) : (
         <div className="admin-liste">
           {produits.map((p) => (
             <Link key={p.id} href={`/admin/produits/${p.id}`} className="carte admin-item">
               <div className="t">
                 <b>{p.title}</b>
-                <small>{p.publiees} leçon{p.publiees > 1 ? 's' : ''} publiée{p.publiees > 1 ? 's' : ''} sur {p.lecons} · {p.pouces_haut} pour · {p.pouces_bas} contre</small>
+                <small>{p.publiees} of {p.lecons} lesson{p.lecons === 1 ? '' : 's'} published · {p.pouces_haut} up · {p.pouces_bas} down</small>
               </div>
-              {!p.payment_ref && !global ? <span className="badge rouge">Pas reliée à un paiement</span> : null}
-              <span className={`badge ${p.published ? 'vert' : 'orange'}`}>{p.published ? 'En ligne' : 'À venir'}</span>
+              {!p.payment_ref && !global ? <span className="badge rouge">Not linked to a payment</span> : null}
+              <span className={`badge ${p.published ? 'vert' : 'orange'}`}>{p.published ? 'Published' : 'Coming soon'}</span>
             </Link>
           ))}
         </div>
@@ -363,24 +364,24 @@ async function Annonces() {
   return (
     <div className="grille-2" style={{ alignItems: 'start' }}>
       <div className="carte pad">
-        <FormAdmin action={envoyerAnnonce} bouton="Envoyer l'annonce" enCours="Envoi…">
-          <label className="champ"><span>Titre</span><input className="input" name="title" required maxLength={160} placeholder="Nouveau module en ligne" /></label>
-          <label className="champ"><span>Texte</span><textarea className="textarea" name="body" maxLength={1000} placeholder="Facultatif" /></label>
-          <label className="champ"><span>Lien</span><input className="input" name="url" placeholder="/p/ma-formation" defaultValue="/accueil" /><small>Une page de l&apos;espace : la notification y mène.</small></label>
+        <FormAdmin action={envoyerAnnonce} bouton="Send announcement" enCours="Sending…">
+          <label className="champ"><span>Title</span><input className="input" name="title" required maxLength={160} placeholder="New module now live" /></label>
+          <label className="champ"><span>Text</span><textarea className="textarea" name="body" maxLength={1000} placeholder="Optional" /></label>
+          <label className="champ"><span>Link</span><input className="input" name="url" placeholder="/p/my-course" defaultValue="/accueil" /><small>A page in your space. The notification links to it.</small></label>
           <label className="champ">
-            <span>Pour</span>
+            <span>To</span>
             <select className="select" name="product">
-              <option value="">Tous les membres</option>
-              {produits.map((p) => <option key={p.id} value={p.id}>Membres de {p.title}</option>)}
+              <option value="">All members</option>
+              {produits.map((p) => <option key={p.id} value={p.id}>Members of {p.title}</option>)}
             </select>
           </label>
-          <label className="case"><input type="checkbox" name="email" /><span>Envoyer aussi par e-mail (aux membres qui l&apos;acceptent)</span></label>
+          <label className="case"><input type="checkbox" name="email" /><span>Also send by email (to members who opted in)</span></label>
         </FormAdmin>
       </div>
       <div className="carte">
-        {recentes.length === 0 ? <div className="vide"><b>Aucune notification envoyée</b></div> : (
+        {recentes.length === 0 ? <div className="vide"><b>No notifications sent yet</b></div> : (
           <table className="tableau">
-            <thead><tr><th>Dernières notifications</th><th className="nombre">Membres</th></tr></thead>
+            <thead><tr><th>Recent notifications</th><th className="nombre">Members</th></tr></thead>
             <tbody>{recentes.map((r, i) => <tr key={i}><td><b style={{ fontWeight: 600 }}>{r.title}</b><div className="faint small">{ilYa(r.created_at)}</div></td><td className="nombre">{r.n}</td></tr>)}</tbody>
           </table>
         )}
@@ -395,13 +396,13 @@ async function Encarts() {
     <>
       {c ? <input type="hidden" name="id" value={c.id} /> : null}
       <div className="grille-2">
-        <label className="champ"><span>Titre</span><input className="input" name="title" required maxLength={120} defaultValue={c?.title} placeholder="Un appel avec moi" /></label>
-        <label className="champ"><span>Texte du bouton</span><input className="input" name="button_label" required maxLength={40} defaultValue={c?.button_label} placeholder="Réserver" /></label>
+        <label className="champ"><span>Title</span><input className="input" name="title" required maxLength={120} defaultValue={c?.title} placeholder="Book a call with me" /></label>
+        <label className="champ"><span>Button text</span><input className="input" name="button_label" required maxLength={40} defaultValue={c?.button_label} placeholder="Book now" /></label>
       </div>
-      <label className="champ"><span>Texte</span><input className="input" name="body" maxLength={300} defaultValue={c?.body} placeholder="30 minutes pour débloquer votre situation" /></label>
-      <label className="champ"><span>Lien</span><input className="input" name="url" required defaultValue={c?.url} placeholder="https://" /></label>
+      <label className="champ"><span>Text</span><input className="input" name="body" maxLength={300} defaultValue={c?.body} placeholder="30 minutes to get you unstuck" /></label>
+      <label className="champ"><span>Link</span><input className="input" name="url" required defaultValue={c?.url} placeholder="https://" /></label>
       <ChampImage nom="image_url" label="Image" valeur={c?.image_url ?? null} />
-      <label className="case"><input type="checkbox" name="active" defaultChecked={c ? c.active : true} /><span>Affiché</span></label>
+      <label className="case"><input type="checkbox" name="active" defaultChecked={c ? c.active : true} /><span>Visible</span></label>
     </>
   );
   return (
@@ -409,17 +410,14 @@ async function Encarts() {
       {ctas.map((c) => (
         <div key={c.id} className="carte pad">
           <div className="ligne" style={{ justifyContent: 'flex-end', marginBottom: 6 }}>
-            <form action={deplacerEncart} className="fleches"><input type="hidden" name="id" value={c.id} /><button name="sens" value="haut" aria-label="Monter">↑</button><button name="sens" value="bas" aria-label="Descendre">↓</button></form>
-            <details>
-              <summary className="btn discret sm">Supprimer</summary>
-              <form action={supprimerEncart} style={{ marginTop: 6 }}><input type="hidden" name="id" value={c.id} /><BoutonEnvoi className="btn danger sm">Confirmer la suppression</BoutonEnvoi></form>
-            </details>
+            <form action={deplacerEncart} className="fleches"><input type="hidden" name="id" value={c.id} /><button name="sens" value="haut" aria-label="Move up">↑</button><button name="sens" value="bas" aria-label="Move down">↓</button></form>
+            <Confirmer action={supprimerEncart} champs={{ id: c.id }} question="Delete this promo card?" classe="btn discret sm" />
           </div>
           <FormAdmin action={enregistrerEncart}><Champs c={c} /></FormAdmin>
         </div>
       ))}
-      <Ajout label="Ajouter un encart" titre="Nouvel encart">
-        <FormAdmin action={enregistrerEncart} bouton="Ajouter l'encart"><Champs /></FormAdmin>
+      <Ajout label="Add a promo card" titre="New promo card">
+        <FormAdmin action={enregistrerEncart} bouton="Add promo card"><Champs /></FormAdmin>
       </Ajout>
     </div>
   );
@@ -431,44 +429,44 @@ async function Invitations() {
     listeInvitations(),
     q<{ id: string; title: string }>(`select id, title from products order by position, created_at`),
   ]);
-  const ETATS: Record<EtatInvitation, [string, string]> = { ouverte: ['Ouvert', 'vert'], arretee: ['Arrêté', ''], expiree: ['Expiré', ''], complete: ['Complet', 'orange'] };
+  const ETATS: Record<EtatInvitation, [string, string]> = { ouverte: ['Open', 'vert'], arretee: ['Stopped', ''], expiree: ['Expired', ''], complete: ['Full', 'orange'] };
   return (
     <div className="admin-liste" style={{ maxWidth: 860 }}>
-      <div><Ajout label="Créer un lien d'invitation" titre="Nouveau lien d'invitation">
+      <div><Ajout label="Create an invite link" titre="New invite link">
         <p className="small muted" style={{ marginBottom: 16 }}>
-          La personne qui ouvre le lien donne son adresse e-mail, reçoit un code pour la confirmer, puis entre comme membre.
-          L&apos;accès est offert : il ne compte pas dans vos revenus. Un lien ne donne jamais les droits d&apos;administrateur.
+          Whoever opens the link enters their email, gets a code to confirm it, then joins as a member.
+          Access is free: it doesn&apos;t count toward your revenue. A link never grants admin rights.
         </p>
-        <FormAdmin action={creerInvitationAdmin} bouton="Créer le lien">
-          <label className="champ"><span>Nom du lien</span><input className="input" name="nom" required maxLength={80} placeholder="Podcast de mars" /><small>Pour vous seul, pour le retrouver.</small></label>
+        <FormAdmin action={creerInvitationAdmin} bouton="Create link">
+          <label className="champ"><span>Link name</span><input className="input" name="nom" required maxLength={80} placeholder="March podcast" /><small>Only you see this. It helps you find the link later.</small></label>
           <div className="grille-2">
-            <label className="champ"><span>Ce qu&apos;il ouvre</span>
+            <label className="champ"><span>Gives access to</span>
               <select className="select" name="cible">
-                <option value="tout">Tout l&apos;espace</option>
+                <option value="tout">All courses</option>
                 {formations.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
               </select>
             </label>
-            <label className="champ"><span>Durée de l&apos;accès</span>
+            <label className="champ"><span>Access duration</span>
               <select className="select" name="duree" defaultValue="">
-                <option value="">Sans limite</option>
-                <option value="7">7 jours</option><option value="14">14 jours</option><option value="30">30 jours</option>
-                <option value="90">90 jours</option><option value="365">1 an</option>
+                <option value="">Unlimited</option>
+                <option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days</option>
+                <option value="90">90 days</option><option value="365">1 year</option>
               </select>
             </label>
-            <label className="champ"><span>Nombre de places</span><input className="input" name="places" type="number" min={1} placeholder="Sans limite" /></label>
-            <label className="champ"><span>Le lien marche jusqu&apos;au</span><input className="input" name="expire_le" type="date" /><small>Vide : jusqu&apos;à ce que vous l&apos;arrêtiez.</small></label>
+            <label className="champ"><span>Number of spots</span><input className="input" name="places" type="number" min={1} placeholder="Unlimited" /></label>
+            <label className="champ"><span>Link works until</span><input className="input" name="expire_le" type="date" /><small>Empty: until you stop it.</small></label>
           </div>
         </FormAdmin>
       </Ajout></div>
       {liste.length === 0 ? (
-        <div className="carte vide"><b>Aucun lien d&apos;invitation</b>Les liens créés apparaissent ici, avec le nombre de personnes entrées par chacun.</div>
+        <div className="carte vide"><b>No invite links yet</b>Links you create show up here, with how many people joined through each one.</div>
       ) : liste.map((i) => {
         const [label, couleur] = ETATS[etatInvitation(i)];
         const details = [
           i.titre,
-          i.duree_jours ? `accès de ${i.duree_jours === 365 ? '1 an' : `${i.duree_jours} jours`}` : 'accès sans limite',
-          `${i.utilisations}${i.places !== null ? ` / ${i.places}` : ''} entrée${i.utilisations > 1 ? 's' : ''}`,
-          i.expire_le ? `jusqu'au ${dateCourte(i.expire_le)}` : null,
+          i.duree_jours ? `${i.duree_jours === 365 ? '1-year' : `${i.duree_jours}-day`} access` : 'unlimited access',
+          `${i.utilisations}${i.places !== null ? ` / ${i.places}` : ''} joined`,
+          i.expire_le ? `until ${dateCourte(i.expire_le)}` : null,
         ].filter(Boolean).join(' · ');
         return (
           <div key={i.id} className="carte pad">
@@ -480,11 +478,11 @@ async function Invitations() {
             <div className="ligne">
               {i.actif ? (
                 <>
-                  <form action={arreterInvitationAdmin}><input type="hidden" name="id" value={i.id} /><BoutonEnvoi className="btn sm">Arrêter le lien</BoutonEnvoi></form>
-                  <form action={arreterInvitationAdmin}><input type="hidden" name="id" value={i.id} /><input type="hidden" name="retirer" value="1" /><BoutonEnvoi className="btn discret sm">Arrêter et retirer les accès</BoutonEnvoi></form>
+                  <form action={arreterInvitationAdmin}><input type="hidden" name="id" value={i.id} /><BoutonEnvoi className="btn sm">Stop link</BoutonEnvoi></form>
+                  <form action={arreterInvitationAdmin}><input type="hidden" name="id" value={i.id} /><input type="hidden" name="retirer" value="1" /><BoutonEnvoi className="btn discret sm">Stop and remove access</BoutonEnvoi></form>
                 </>
               ) : (
-                <form action={reprendreInvitationAdmin}><input type="hidden" name="id" value={i.id} /><BoutonEnvoi className="btn sm">Rouvrir le lien</BoutonEnvoi></form>
+                <form action={reprendreInvitationAdmin}><input type="hidden" name="id" value={i.id} /><BoutonEnvoi className="btn sm">Reopen link</BoutonEnvoi></form>
               )}
             </div>
           </div>
@@ -500,21 +498,21 @@ async function Paiements() {
     <div className="admin-liste" style={{ maxWidth: 760 }}>
       <ReglagesPaiements />
       <div className="carte pad">
-        <b style={{ fontSize: 16 }}>Ce qui ouvre tout l&apos;espace</b>
-        <p className="muted small" style={{ margin: '4px 0 14px' }}>Un produit ou un prix qui donne accès à toutes les formations, y compris celles publiées plus tard. Une formation vendue seule se relie dans sa fiche (onglet Contenu).</p>
+        <b style={{ fontSize: 16 }}>All-access products</b>
+        <p className="muted small" style={{ margin: '4px 0 14px' }}>A product or price that unlocks every course, including ones published later. To sell a single course, link it on its own page (Content tab).</p>
         {globaux.map((g) => (
           <div key={g.product_uuid} className="ligne" style={{ justifyContent: 'space-between', padding: '8px 0' }}>
             <div><b>{g.titre}</b><div className="faint small">{g.product_uuid}{g.buy_url ? ` · ${g.buy_url}` : ''}</div></div>
-            <form action={retirerAccesGlobal}><input type="hidden" name="ref" value={g.product_uuid} /><BoutonEnvoi className="btn discret sm">Retirer</BoutonEnvoi></form>
+            <form action={retirerAccesGlobal}><input type="hidden" name="ref" value={g.product_uuid} /><BoutonEnvoi className="btn discret sm">Remove</BoutonEnvoi></form>
           </div>
         ))}
-        <div style={{ marginTop: 10 }}><Ajout label="Ajouter un produit" titre="Nouveau produit qui ouvre tout l'espace" carte={false}>
-        <FormAdmin action={ajouterAccesGlobal} bouton="Ajouter le produit">
+        <div style={{ marginTop: 10 }}><Ajout label="Add a product" titre="New all-access product" carte={false}>
+        <FormAdmin action={ajouterAccesGlobal} bouton="Add product">
           <div className="grille-2">
-            <label className="champ"><span>Identifiant chez le moyen de paiement</span><input className="input" name="ref" required placeholder="prod_…, plan_… ou price_…" /></label>
-            <label className="champ"><span>Nom</span><input className="input" name="titre" required maxLength={120} placeholder="Abonnement annuel" /></label>
+            <label className="champ"><span>Payment provider ID</span><input className="input" name="ref" required placeholder="prod_…, plan_… or price_…" /></label>
+            <label className="champ"><span>Name</span><input className="input" name="titre" required maxLength={120} placeholder="Annual membership" /></label>
           </div>
-          <label className="champ"><span>Lien d&apos;achat</span><input className="input" name="lien" placeholder="https://…" /><small>Le bouton « Débloquer » d&apos;une formation sans lien propre y mène.</small></label>
+          <label className="champ"><span>Checkout link</span><input className="input" name="lien" placeholder="https://…" /><small>The “Unlock” button of any course without its own link goes here.</small></label>
         </FormAdmin>
         </Ajout></div>
       </div>
@@ -529,9 +527,9 @@ async function MarqueReglages({ partie }: { partie: 'identite' | 'seo' }) {
       <div className="carte pad">
         {partie === 'seo' ? (
           <div className="champ" style={{ marginBottom: 18 }}>
-            <span>Adresse de l&apos;espace</span>
+            <span>Your space URL</span>
             <Copier valeur={siteUrl()} />
-            <small>Pour la changer, reliez votre propre nom de domaine chez votre hébergeur, puis remettez le site en ligne. L&apos;adresse de chaque formation se règle dans sa fiche (onglet Contenu).</small>
+            <small>To change it, connect your own domain at your hosting provider, then redeploy the site. Each course URL is set on its own page (Content tab).</small>
           </div>
         ) : null}
         <FormAdmin action={enregistrerMarque}><ChampsMarque m={m} partie={partie} /></FormAdmin>
@@ -546,21 +544,21 @@ async function VenteReglages() {
     <div className="admin-liste" style={{ maxWidth: 760 }}>
       <div className="carte pad">
         <FormAdmin action={enregistrerVente}>
-          <label className="case"><input type="checkbox" name="active" defaultChecked={v.active} /><span>Page de vente en ligne, à la racine du site</span></label>
-          <label className="champ"><span>Titre</span><input className="input" name="titre" maxLength={160} defaultValue={v.titre} /></label>
-          <label className="champ"><span>Accroche</span><textarea className="textarea" name="accroche" rows={4} maxLength={2000} defaultValue={v.accroche} /></label>
-          <label className="champ"><span>Ce qui est inclus</span><textarea className="textarea" name="points" rows={6} defaultValue={v.points.join('\n')} /><small>Un élément par ligne.</small></label>
+          <label className="case"><input type="checkbox" name="active" defaultChecked={v.active} /><span>Sales page live, at the root of the site</span></label>
+          <label className="champ"><span>Title</span><input className="input" name="titre" maxLength={160} defaultValue={v.titre} /></label>
+          <label className="champ"><span>Pitch</span><textarea className="textarea" name="accroche" rows={4} maxLength={2000} defaultValue={v.accroche} /></label>
+          <label className="champ"><span>What&apos;s included</span><textarea className="textarea" name="points" rows={6} defaultValue={v.points.join('\n')} /><small>One item per line.</small></label>
           <div className="grille-2">
-            <label className="champ"><span>Prix</span><input className="input" name="prix" maxLength={80} defaultValue={v.prix} placeholder="297 € par an" /></label>
-            <label className="champ"><span>Mention sous le prix</span><input className="input" name="mention" maxLength={200} defaultValue={v.mention} /></label>
+            <label className="champ"><span>Price</span><input className="input" name="prix" maxLength={80} defaultValue={v.prix} placeholder="$297 per year" /></label>
+            <label className="champ"><span>Note under the price</span><input className="input" name="mention" maxLength={200} defaultValue={v.mention} /></label>
           </div>
           <div className="grille-2">
-            <label className="champ"><span>Lien de paiement</span><input className="input" name="lien" defaultValue={v.lien} placeholder="https://buy.stripe.com/… ou https://whop.com/checkout/…" /></label>
-            <label className="champ"><span>Texte du bouton</span><input className="input" name="bouton" maxLength={40} defaultValue={v.bouton} /></label>
+            <label className="champ"><span>Payment link</span><input className="input" name="lien" defaultValue={v.lien} placeholder="https://buy.stripe.com/… or https://whop.com/checkout/…" /></label>
+            <label className="champ"><span>Button text</span><input className="input" name="bouton" maxLength={40} defaultValue={v.bouton} /></label>
           </div>
-          <label className="champ"><span>Plan Whop (paiement dans la page)</span><input className="input" name="plan_whop" defaultValue={v.planWhop} placeholder="plan_…" /><small>Rempli, le paiement Whop s&apos;affiche dans la page à la place du bouton.</small></label>
-          <label className="champ"><span>Titre de la page de remerciement</span><input className="input" name="merci_titre" maxLength={160} defaultValue={t.titre} /></label>
-          <label className="champ"><span>Texte de la page de remerciement</span><textarea className="textarea" name="merci_texte" rows={3} maxLength={1000} defaultValue={t.texte} /><small>Les moyens de paiement renvoient l&apos;acheteur sur /merci.</small></label>
+          <label className="champ"><span>Whop plan (embedded checkout)</span><input className="input" name="plan_whop" defaultValue={v.planWhop} placeholder="plan_…" /><small>When set, the Whop checkout shows on the page instead of the button.</small></label>
+          <label className="champ"><span>Thank-you page title</span><input className="input" name="merci_titre" maxLength={160} defaultValue={t.titre} /></label>
+          <label className="champ"><span>Thank-you page text</span><textarea className="textarea" name="merci_texte" rows={3} maxLength={1000} defaultValue={t.texte} /><small>Payment providers send buyers back to /merci.</small></label>
         </FormAdmin>
       </div>
     </div>
@@ -573,11 +571,11 @@ async function NiveauxReglages() {
   return (
     <div className="admin-liste" style={{ maxWidth: 760 }}>
       <div className="carte pad">
-        <FormAdmin action={enregistrerNiveaux} bouton="Enregistrer">
+        <FormAdmin action={enregistrerNiveaux} bouton="Save">
           {SEUILS.map((seuil, i) => (
             <label key={i} className="champ">
-              <span>Niveau {i + 1} · dès {seuil.toLocaleString('fr-FR')} point{seuil > 1 ? 's' : ''}</span>
-              <input className="input" name={`niveau${i + 1}`} defaultValue={noms[i]} maxLength={30} placeholder="Sans nom" />
+              <span>Level {i + 1} · from {seuil.toLocaleString('en-US')} points</span>
+              <input className="input" name={`niveau${i + 1}`} defaultValue={noms[i]} maxLength={30} placeholder="Unnamed" />
             </label>
           ))}
         </FormAdmin>
@@ -592,12 +590,12 @@ async function CommunauteReglages() {
     <div className="admin-liste" style={{ maxWidth: 760 }}>
       <div className="carte pad">
         <div className="ligne" style={{ gap: 8, marginBottom: 14 }}>
-          <span className={`badge ${cle ? 'vert' : 'orange'}`}>{cle ? 'Bouton GIF en place' : 'Clé Giphy à coller'}</span>
+          <span className={`badge ${cle ? 'vert' : 'orange'}`}>{cle ? 'GIF button enabled' : 'Giphy key needed'}</span>
         </div>
-        <FormAdmin action={enregistrerGiphy} bouton="Enregistrer">
+        <FormAdmin action={enregistrerGiphy} bouton="Save">
           <label className="champ">
-            <span>Clé Giphy</span>
-            <input className="input" name="cle" type="password" autoComplete="off" placeholder={cle ? 'Déjà enregistrée : collez-en une autre pour la remplacer' : 'Clé de l\u2019application Giphy'} />
+            <span>Giphy API key</span>
+            <input className="input" name="cle" type="password" autoComplete="off" placeholder={cle ? 'Already saved. Paste a new one to replace it' : 'Your Giphy app API key'} />
           </label>
         </FormAdmin>
       </div>
@@ -611,7 +609,7 @@ async function PixelsReglages() {
   return (
     <div className="admin-liste" style={{ maxWidth: 760 }}>
       <div className="carte pad">
-        <FormAdmin action={enregistrerPixels} bouton="Enregistrer">
+        <FormAdmin action={enregistrerPixels} bouton="Save">
           {PIXELS.map((x) => (
             <label key={x.nom} className="champ">
               <span>{x.label}</span>

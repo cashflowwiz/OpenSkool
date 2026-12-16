@@ -6,7 +6,7 @@ import BoutonEnvoi from './BoutonEnvoi';
 
 type Etat = { ok?: string; erreur?: string };
 
-export default function FormAdmin({ action, children, bouton = 'Enregistrer', enCours = 'Enregistrement…', autres }: { action: (e: Etat, f: FormData) => Promise<Etat>; children: ReactNode; bouton?: string; enCours?: string; autres?: ReactNode }) {
+export default function FormAdmin({ action, children, bouton = 'Save', enCours = 'Saving…', autres }: { action: (e: Etat, f: FormData) => Promise<Etat>; children: ReactNode; bouton?: string; enCours?: string; autres?: ReactNode }) {
   const [etat, agir] = useActionState(action, {} as Etat);
   // Dans un formulaire d'ajout replié (Ajout), un ajout réussi le referme : l'élément apparaît dans la liste.
   const fermer = useFermerAjout();

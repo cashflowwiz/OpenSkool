@@ -19,11 +19,11 @@ export async function lireChampImage(f: FormData, nom: string): Promise<{ url: s
   const donnee = String(f.get(`${nom}_fichier`) ?? '');
   if (donnee) {
     const m = donnee.match(/^data:image\/(webp|jpeg|png);base64,([A-Za-z0-9+/=]+)$/);
-    if (!m) return { erreur: 'Cette image est illisible.' };
+    if (!m) return { erreur: 'This image can\'t be read.' };
     const b = Buffer.from(m[2], 'base64');
-    if (b.length > OCTETS_MAX) return { erreur: 'Cette image est trop lourde (3 Mo au plus).' };
+    if (b.length > OCTETS_MAX) return { erreur: 'This image is too large (3 MB max).' };
     const type = typeReel(b);
-    if (!type) return { erreur: 'Seules les images JPEG, PNG ou WebP sont acceptées.' };
+    if (!type) return { erreur: 'Only JPEG, PNG or WebP images are accepted.' };
     const r = await one<{ id: string }>(`insert into images (contenu, type) values ($1, $2) returning id`, [b, type]);
     return { url: `/api/image/${r!.id}` };
   }
@@ -32,5 +32,5 @@ export async function lireChampImage(f: FormData, nom: string): Promise<{ url: s
   // L'adresse gardée telle quelle : une image du site, une image envoyée, ou une adresse https (seul l'admin écrit ce champ).
   if (/^\/[a-z0-9-]+\.(avif|webp|jpg|jpeg|png)$/i.test(garde) || /^\/api\/image\/[0-9a-f-]{36}$/i.test(garde)) return { url: garde };
   if (/^https:\/\/[^\s"'<>]+$/.test(garde) && garde.length <= 500) return { url: garde };
-  return { erreur: 'Cette adresse d’image n’est pas reconnue.' };
+  return { erreur: 'This image URL isn’t recognized.' };
 }

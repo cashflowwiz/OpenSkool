@@ -41,19 +41,19 @@ export function signerStripe(secret: string, ts: string, corps: string): string 
 }
 
 export function verifierStripe(corps: string, entete: string | null, secret: string, maintenant = Date.now()): string | null {
-  if (!entete) return 'en-tête Stripe-Signature absent';
+  if (!entete) return 'missing Stripe-Signature header';
   const parts = entete.split(',').map((x) => x.trim().split('='));
   const ts = parts.find(([k]) => k === 't')?.[1];
   const recues = parts.filter(([k, v]) => k === 'v1' && v && /^[0-9a-f]{64}$/i.test(v)).map(([, v]) => Buffer.from(v, 'hex'));
-  if (!ts || !/^\d+$/.test(ts) || !recues.length) return 'signature mal formée';
-  if (Math.abs(maintenant / 1000 - Number(ts)) > TOLERANCE_S) return 'horodatage hors des cinq minutes';
+  if (!ts || !/^\d+$/.test(ts) || !recues.length) return 'malformed signature';
+  if (Math.abs(maintenant / 1000 - Number(ts)) > TOLERANCE_S) return 'timestamp outside the five-minute window';
   const attendue = Buffer.from(signerStripe(secret, ts, corps), 'hex');
-  return recues.some((r) => r.length === attendue.length && timingSafeEqual(r, attendue)) ? null : 'signature invalide';
+  return recues.some((r) => r.length === attendue.length && timingSafeEqual(r, attendue)) ? null : 'invalid signature';
 }
 
 async function cle(): Promise<string> {
   const c = await lireReglage('STRIPE_SECRET_KEY');
-  if (!c) throw new Error('Clé Stripe absente : rien ne peut être relu.');
+  if (!c) throw new Error('Stripe key missing: nothing can be fetched.');
   return c;
 }
 
@@ -70,7 +70,7 @@ export async function stripeApi(chemin: string, options: { methode?: 'GET' | 'PO
     cache: 'no-store',
   });
   const j = (await r.json().catch(() => null)) as unknown;
-  if (!r.ok || !estObj(j)) throw new Error(`Stripe ${r.status} sur ${chemin.split('?')[0]}`);
+  if (!r.ok || !estObj(j)) throw new Error(`Stripe ${r.status} on ${chemin.split('?')[0]}`);
   return j;
 }
 
@@ -245,18 +245,18 @@ async function sessionDuPaiement(pi: string): Promise<Obj | null> {
 
 export async function recevoirStripe(req: Request): Promise<{ statut: number; corps: Obj }> {
   const secret = await lireReglage('STRIPE_WEBHOOK_SECRET');
-  if (!secret || !(await lireReglage('STRIPE_SECRET_KEY'))) return { statut: 503, corps: { erreur: 'Stripe n\'est pas configuré : rien n\'est accepté' } };
+  if (!secret || !(await lireReglage('STRIPE_SECRET_KEY'))) return { statut: 503, corps: { erreur: 'Stripe is not configured: nothing is accepted' } };
   const brut = await req.text();
-  if (brut.length > 500_000) return { statut: 413, corps: { erreur: 'trop gros' } };
+  if (brut.length > 500_000) return { statut: 413, corps: { erreur: 'payload too large' } };
   const refus = verifierStripe(brut, req.headers.get('stripe-signature'), secret);
   if (refus) return { statut: 401, corps: { erreur: refus } };
 
   let j: unknown;
-  try { j = JSON.parse(brut); } catch { return { statut: 400, corps: { erreur: 'corps illisible' } }; }
-  if (!estObj(j) || !estObj(j.data) || !estObj(j.data.object)) return { statut: 400, corps: { erreur: 'corps illisible' } };
+  try { j = JSON.parse(brut); } catch { return { statut: 400, corps: { erreur: 'unreadable body' } }; }
+  if (!estObj(j) || !estObj(j.data) || !estObj(j.data.object)) return { statut: 400, corps: { erreur: 'unreadable body' } };
   const type = txt(j.type);
   const idEv = txt(j.id);
-  if (!type || !idEv) return { statut: 400, corps: { erreur: 'type ou identifiant absent' } };
+  if (!type || !idEv) return { statut: 400, corps: { erreur: 'missing type or ID' } };
   if (!EVENEMENTS_STRIPE.includes(type)) return { statut: 200, corps: { recu: true, ignore: type } };
   const objet = j.data.object;
 
@@ -289,7 +289,7 @@ async function traiterStripe(idTrace: string, type: string, objet: Obj): Promise
   const lu = sub ? await commandeAbonnement(sub) : session ? await commandeAchat(session) : null;
   if (!lu) {
     await noterEvenement(idTrace, `stripe:${type}`, null, false);
-    return { statut: 200, corps: { recu: true, ignore: 'ni abonnement ni achat par Checkout' } };
+    return { statut: 200, corps: { recu: true, ignore: 'neither a subscription nor a Checkout purchase' } };
   }
   const relies = await refsReliees();
   await noterDernier('stripe', lu.refs[0] ?? null, lu.refs.some((r) => relies.has(r)));

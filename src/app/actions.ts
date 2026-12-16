@@ -53,21 +53,21 @@ export interface EtatCommentaire { ok?: boolean; erreur?: string; n?: number }
 export async function commenter(etat: EtatCommentaire, f: FormData): Promise<EtatCommentaire> {
   const u = await exigerUtilisateur();
   const l = await leconAutorisee(u, id(f.get('lesson')));
-  if (!l || !l.acces) return { erreur: 'Les commentaires sont réservés aux membres de cette formation.' };
-  if (!u.prenom) return { erreur: 'Ajoutez votre prénom dans Mon compte, onglet Profil, pour commenter.' };
+  if (!l || !l.acces) return { erreur: 'Comments are for members of this course only.' };
+  if (!u.prenom) return { erreur: 'Add your first name in My account, Profile tab, to comment.' };
   const texte = String(f.get('body') ?? '').replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
-  if (!texte) return { erreur: 'Le commentaire est vide.' };
-  if (texte.length > 2000) return { erreur: 'Le commentaire dépasse 2 000 caractères.' };
+  if (!texte) return { erreur: 'The comment is empty.' };
+  if (texte.length > 2000) return { erreur: 'The comment is over 2,000 characters.' };
   // Aucun lien externe dans les commentaires des membres ; le formateur, lui, peut en mettre.
-  if (!u.vraiAdmin && contientLien(texte)) return { erreur: 'Les liens ne sont pas autorisés dans les commentaires.' };
-  if (!u.admin && !(await limiter(`commentaire:${u.id}`, 10, 600))) return { erreur: 'Vous commentez beaucoup en peu de temps. Réessayez dans quelques minutes.' };
+  if (!u.vraiAdmin && contientLien(texte)) return { erreur: 'Links aren\'t allowed in comments.' };
+  if (!u.admin && !(await limiter(`commentaire:${u.id}`, 10, 600))) return { erreur: 'You\'re commenting a lot in a short time. Try again in a few minutes.' };
 
   let parent: { id: string; user_id: string } | null = null;
   const parentId = id(f.get('parent'));
   if (parentId) {
     // Une réponse se rattache toujours au commentaire de tête : un seul niveau de fil.
     parent = await one(`select coalesce(parent_id, id) as id, user_id from comments where id = $1 and lesson_id = $2 and deleted_at is null and hidden_at is null`, [parentId, l.id]);
-    if (!parent) return { erreur: 'Ce commentaire n\'existe plus.' };
+    if (!parent) return { erreur: 'This comment no longer exists.' };
   }
   await q(`insert into comments (lesson_id, user_id, parent_id, body) values ($1, $2, $3, $4)`, [l.id, u.id, parent?.id ?? null, texte]);
   if (parent) {
@@ -75,8 +75,8 @@ export async function commenter(etat: EtatCommentaire, f: FormData): Promise<Eta
     const cibles = [auteur?.user_id, parent.user_id].filter((x): x is string => Boolean(x) && x !== u.id);
     if (cibles.length) {
       await notifier(cibles, {
-        title: u.admin ? 'Le formateur a répondu à votre commentaire' : 'Nouvelle réponse à votre commentaire',
-        body: `${l.title} : « ${texte.slice(0, 120)}${texte.length > 120 ? '…' : ''} »`,
+        title: u.admin ? 'The creator replied to your comment' : 'New reply to your comment',
+        body: `${l.title}: “${texte.slice(0, 120)}${texte.length > 120 ? '…' : ''}”`,
         url: `/p/${l.pslug}/${l.slug}?onglet=commentaires`,
       });
     }
@@ -121,7 +121,7 @@ export async function majProfil(_: EtatProfil, f: FormData): Promise<EtatProfil>
   const u = await exigerUtilisateur();
   const prenom = String(f.get('prenom') ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
   const nom = String(f.get('nom') ?? '').replace(/\s+/g, ' ').trim().slice(0, 60) || null;
-  if (!prenom) return { erreur: 'Le prénom est obligatoire.' };
+  if (!prenom) return { erreur: 'First name is required.' };
   const liens = lireLiens(f);
   const lieux = lireLieux(f);
   const photo = lirePhoto(f.get('photo'));

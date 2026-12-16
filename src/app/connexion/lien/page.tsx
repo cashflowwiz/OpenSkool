@@ -7,7 +7,7 @@ import BoutonEnvoi from '@/components/BoutonEnvoi';
 import { connecterParLien } from '../actions';
 import Pied from '@/components/Pied';
 
-export const metadata = { title: 'Connexion', referrer: 'no-referrer' };
+export const metadata = { title: 'Log in', referrer: 'no-referrer' };
 
 export default async function Lien({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
@@ -20,19 +20,19 @@ export default async function Lien({ searchParams }: { searchParams: Promise<Rec
         <Logo />
         {valide ? (
           <>
-            <h1>Bienvenue</h1>
-            <p className="muted" style={{ marginBottom: 22 }}>Connexion en tant que <b>{valide.email}</b>.</p>
+            <h1>Welcome</h1>
+            <p className="muted" style={{ marginBottom: 22 }}>Logging in as <b>{valide.email}</b>.</p>
             <form action={connecterParLien}>
               <input type="hidden" name="t" value={sp.t} />
               <input type="hidden" name="suite" value={suite} />
-              <BoutonEnvoi className="btn primaire lg plein" enCours="Connexion…">Me connecter</BoutonEnvoi>
+              <BoutonEnvoi className="btn primaire lg plein" enCours="Logging in…">Log in</BoutonEnvoi>
             </form>
           </>
         ) : (
           <>
-            <h1>Lien expiré</h1>
-            <p className="muted" style={{ marginBottom: 22 }}>Ce lien a déjà servi ou n&apos;est plus valable. Demandez-en un nouveau : c&apos;est immédiat.</p>
-            <a className="btn primaire lg plein" href="/connexion">Recevoir un nouveau lien</a>
+            <h1>Link expired</h1>
+            <p className="muted" style={{ marginBottom: 22 }}>This link has already been used or is no longer valid. Request a new one, it only takes a second.</p>
+            <a className="btn primaire lg plein" href="/connexion">Get a new link</a>
           </>
         )}
       </div>

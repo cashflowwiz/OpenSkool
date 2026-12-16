@@ -291,10 +291,12 @@ a.lecon-ligne:hover { background: var(--fill-3); }
 .commentaire .tete { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 13.5px; }
 .commentaire .tete b { font-weight: 600; }
 .commentaire .texte { margin-top: 4px; font-size: 15px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
-.commentaire .outils { display: flex; gap: 4px; margin-top: 6px; align-items: center; }
-.commentaire .outils button, .commentaire .outils summary { height: 28px; padding: 0 10px; border-radius: 999px; border: 0; background: transparent; color: var(--label-3); font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; list-style: none; }
+.commentaire .outils { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; align-items: center; }
+/* Une réponse ouverte prend sa propre ligne sous les outils, au lieu de se tasser dans la rangée. */
+.commentaire .outils details[open] { flex-basis: 100%; }
+.commentaire .outils button:not(.btn), .commentaire .outils summary { height: 28px; padding: 0 10px; border-radius: 999px; border: 0; background: transparent; color: var(--label-3); font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; list-style: none; }
 .commentaire .outils summary::-webkit-details-marker { display: none; }
-.commentaire .outils button:hover, .commentaire .outils summary:hover { background: var(--fill-2); color: var(--label); }
+.commentaire .outils button:not(.btn):hover, .commentaire .outils summary:hover { background: var(--fill-2); color: var(--label); }
 .commentaire .outils button[aria-pressed="true"] { color: var(--tint-ink); }
 .reponses { margin-top: 8px; padding-left: 14px; border-left: 2px solid var(--fill); }
 .reponses .commentaire { grid-template-columns: 28px 1fr; padding: 10px 0; }
@@ -523,12 +525,9 @@ span.post-action { cursor: inherit; }
 .visages.larges { flex-wrap: wrap; gap: 6px; }
 .post-outils { margin-left: auto; display: inline-flex; align-items: center; gap: 12px; }
 /* Épingler et Supprimer : la même boîte, sur la même ligne. */
-.post-lien-texte, .post-plus summary { display: inline-flex; align-items: center; height: 28px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; font: 500 13px/1 var(--font); color: var(--label-3); list-style: none; }
-.post-lien-texte:hover, .post-plus summary:hover { color: var(--label); }
+.post-lien-texte { display: inline-flex; align-items: center; height: 28px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; font: 500 13px/1 var(--font); color: var(--label-3); list-style: none; }
+.post-lien-texte:hover { color: var(--label); }
 .post-outils > form, .post-outils > details, .com-outils > form, .com-outils > details { display: inline-flex; align-items: center; margin: 0; }
-.post-plus { position: relative; }
-.post-plus summary::-webkit-details-marker { display: none; }
-.post-plus[open] form { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; white-space: nowrap; }
 .commentaires { display: grid; gap: 14px; margin-top: 10px; padding-top: 16px; border-top: .5px solid var(--sep); }
 .com { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; align-items: start; }
 .com-bulle { background: var(--fill); border-radius: 14px; padding: 9px 13px 11px; display: grid; gap: 3px; }
@@ -703,3 +702,11 @@ span.post-action { cursor: inherit; }
   .classement-cols { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 520px) { .classement-niveaux { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Dans le pied d'une publication ou d'une réponse, la confirmation ouverte prend toute la ligne, à droite. */
+.post-outils, .com-outils { flex-wrap: wrap; }
+.post-outils:has(> .confirmer) { flex-basis: 100%; justify-content: flex-end; }
+/* Confirmer une suppression (composant Confirmer) : la question et ses deux boutons, sur leur propre ligne, dans le flux. */
+.confirmer { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; flex-basis: 100%; margin: 4px 0; }
+.confirmer > span { font-size: 13.5px; color: var(--label-2); }
+@media (max-width: 640px) { .confirmer > span { flex-basis: 100%; } }

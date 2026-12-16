@@ -27,11 +27,11 @@ export function FormMessage({ a, prenom }: { a: string; prenom: string }) {
   return (
     <form action={agir} ref={form} className="dm-form" key={etat.n ?? 0}>
       <input type="hidden" name="a" value={a} />
-      <label className="sr" htmlFor="dm-corps">Votre message</label>
+      <label className="sr" htmlFor="dm-corps">Your message</label>
       <textarea id="dm-corps" name="corps" className="textarea" rows={1} maxLength={3000} required autoFocus
-        placeholder={`Écrire à ${prenom}`}
+        placeholder={`Message ${prenom}`}
         onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); form.current?.requestSubmit(); } }} />
-      <BoutonEnvoi className="btn primaire sm" enCours="Envoi…">Envoyer</BoutonEnvoi>
+      <BoutonEnvoi className="btn primaire sm" enCours="Sending…">Send</BoutonEnvoi>
       {etat.erreur ? <span className="small dm-erreur" role="alert">{etat.erreur}</span> : null}
     </form>
   );

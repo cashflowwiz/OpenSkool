@@ -14,7 +14,7 @@ export default async function Messages() {
     <>
       <Nav u={u} actif="messages" />
       <main className="page">
-        {acces ? <Messagerie u={u} avec={null} /> : <div className="carte vide"><b>Réservés aux membres</b>Les messages s&apos;ouvrent avec votre accès à une formation.</div>}
+        {acces ? <Messagerie u={u} avec={null} /> : <div className="carte vide"><b>Members only</b>Messages unlock with access to a course.</div>}
       </main>
       <Pied />
     </>

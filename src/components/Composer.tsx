@@ -83,18 +83,18 @@ export default function Composer({ avatar, nom, communaute, categories, gifDispo
     if (!liste || !liste.length) return;
     setErreurPiece('');
     const permis = [...liste].filter((f) => /^(image\/(jpeg|png|webp|gif)|application\/pdf)$/.test(f.type));
-    if (permis.length < liste.length) setErreurPiece('Pièces jointes acceptées : images (JPEG, PNG, WebP, GIF) et PDF.');
+    if (permis.length < liste.length) setErreurPiece('Accepted attachments: images (JPEG, PNG, WebP, GIF) and PDF.');
     if (!permis.length) return;
     const reduites = await Promise.all(permis.map(reduireImage));
     const toutes = [...pieces, ...reduites].slice(0, 4);
-    if (toutes.reduce((n, p) => n + p.size, 0) > OCTETS_MAX) { setErreurPiece('4 Mo au plus pour toutes les pièces jointes.'); return; }
+    if (toutes.reduce((n, p) => n + p.size, 0) > OCTETS_MAX) { setErreurPiece('Attachments can total 4 MB at most.'); return; }
     setPieces(toutes);
   };
 
   if (!ouvert) {
     return (
       <button type="button" className="carte composer" onClick={() => setOuvert(true)}>
-        {avatar}<span>Écrire quelque chose</span>
+        {avatar}<span>Write something</span>
       </button>
     );
   }
@@ -106,21 +106,21 @@ export default function Composer({ avatar, nom, communaute, categories, gifDispo
       onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setSurvol(true); } }}
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setSurvol(false); }}
       onDrop={(e) => { if (e.dataTransfer.files.length) { e.preventDefault(); setSurvol(false); void ajouterPieces(e.dataTransfer.files); } }}>
-      <div className="composer-tete">{avatar}<span><b>{nom}</b> <span className="faint">publie dans</span> <b>{communaute}</b></span></div>
-      <label className="sr" htmlFor="q-titre">Titre</label>
-      <input id="q-titre" name="titre" className="composer-titre" placeholder="Titre" maxLength={160} required autoFocus value={titre} onChange={(e) => setTitre(e.target.value)} />
-      <label className="sr" htmlFor="q-corps">Texte</label>
-      <textarea id="q-corps" ref={zone} name="corps" className="composer-corps" placeholder="Écrivez quelque chose…" maxLength={5000} rows={4} value={corps} onChange={(e) => setCorps(e.target.value)}
+      <div className="composer-tete">{avatar}<span><b>{nom}</b> <span className="faint">posting in</span> <b>{communaute}</b></span></div>
+      <label className="sr" htmlFor="q-titre">Title</label>
+      <input id="q-titre" name="titre" className="composer-titre" placeholder="Title" maxLength={160} required autoFocus value={titre} onChange={(e) => setTitre(e.target.value)} />
+      <label className="sr" htmlFor="q-corps">Text</label>
+      <textarea id="q-corps" ref={zone} name="corps" className="composer-corps" placeholder="Write something…" maxLength={5000} rows={4} value={corps} onChange={(e) => setCorps(e.target.value)}
         onPaste={(e) => { if (e.clipboardData.files.length) { e.preventDefault(); void ajouterPieces(e.clipboardData.files); } }} />
 
-      {video ? <div className="composer-joint"><VideoIcone size={16} /><span>{video}</span><button type="button" aria-label="Retirer la vidéo" onClick={() => setVideo('')}><Croix size={15} /></button></div> : null}
-      {gif ? <div className="composer-gif"><img src={gif.apercu} alt={gif.titre} /><button type="button" aria-label="Retirer le GIF" onClick={() => setGif(null)}><Croix size={15} /></button></div> : null}
+      {video ? <div className="composer-joint"><VideoIcone size={16} /><span>{video}</span><button type="button" aria-label="Remove video" onClick={() => setVideo('')}><Croix size={15} /></button></div> : null}
+      {gif ? <div className="composer-gif"><img src={gif.apercu} alt={gif.titre} /><button type="button" aria-label="Remove GIF" onClick={() => setGif(null)}><Croix size={15} /></button></div> : null}
       {apercus.some((x) => x) ? (
         <div className="composer-images">
           {pieces.map((p, i) => apercus[i] ? (
             <div key={`${p.name}-${i}`} className="composer-image">
               <img src={apercus[i]!} alt={p.name} />
-              <button type="button" aria-label={`Retirer ${p.name}`} onClick={() => setPieces(pieces.filter((_, k) => k !== i))}><Croix size={15} /></button>
+              <button type="button" aria-label={`Remove ${p.name}`} onClick={() => setPieces(pieces.filter((_, k) => k !== i))}><Croix size={15} /></button>
             </div>
           ) : null)}
         </div>
@@ -129,8 +129,8 @@ export default function Composer({ avatar, nom, communaute, categories, gifDispo
         <div className="composer-pieces">
           {pieces.map((p, i) => p.type.startsWith('image/') ? null : (
             <div key={`${p.name}-${i}`} className="composer-joint">
-              <Fichier size={16} /><span>{p.name}</span><span className="faint small">{Math.max(1, Math.round(p.size / 1000))} Ko</span>
-              <button type="button" aria-label={`Retirer ${p.name}`} onClick={() => setPieces(pieces.filter((_, k) => k !== i))}><Croix size={15} /></button>
+              <Fichier size={16} /><span>{p.name}</span><span className="faint small">{Math.max(1, Math.round(p.size / 1000))} KB</span>
+              <button type="button" aria-label={`Remove ${p.name}`} onClick={() => setPieces(pieces.filter((_, k) => k !== i))}><Croix size={15} /></button>
             </div>
           ))}
         </div>
@@ -139,14 +139,14 @@ export default function Composer({ avatar, nom, communaute, categories, gifDispo
 
       {sondage ? (
         <div className="composer-sondage">
-          <div className="ligne" style={{ justifyContent: 'space-between' }}><b>Sondage</b><button type="button" className="btn discret sm" onClick={() => setSondage(null)}>Retirer</button></div>
+          <div className="ligne" style={{ justifyContent: 'space-between' }}><b>Poll</b><button type="button" className="btn discret sm" onClick={() => setSondage(null)}>Remove</button></div>
           {sondage.map((o, i) => (
             <div key={i} className="ligne serre">
               <input className="input" name="option" placeholder={`Option ${i + 1}`} maxLength={120} value={o} onChange={(e) => setSondage(sondage.map((x, k) => (k === i ? e.target.value : x)))} />
-              {sondage.length > 2 ? <button type="button" className="btn discret sm" aria-label={`Retirer l'option ${i + 1}`} onClick={() => setSondage(sondage.filter((_, k) => k !== i))}><Croix size={16} /></button> : null}
+              {sondage.length > 2 ? <button type="button" className="btn discret sm" aria-label={`Remove option ${i + 1}`} onClick={() => setSondage(sondage.filter((_, k) => k !== i))}><Croix size={16} /></button> : null}
             </div>
           ))}
-          {sondage.length < 10 ? <button type="button" className="btn sm" style={{ justifySelf: 'start' }} onClick={() => setSondage([...sondage, ''])}>Ajouter une option</button> : null}
+          {sondage.length < 10 ? <button type="button" className="btn sm" style={{ justifySelf: 'start' }} onClick={() => setSondage([...sondage, ''])}>Add an option</button> : null}
           <input type="hidden" name="sondage" value="1" />
         </div>
       ) : null}
@@ -157,30 +157,30 @@ export default function Composer({ avatar, nom, communaute, categories, gifDispo
 
       <div className="composer-barre">
         <div className="composer-outils">
-          <label className="outil" title="Ajouter une pièce jointe" aria-label="Ajouter une pièce jointe">
+          <label className="outil" title="Add an attachment" aria-label="Add an attachment">
             <Trombone size={20} />
             <input type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,application/pdf" className="sr" onChange={(e) => { void ajouterPieces(e.target.files); e.target.value = ''; }} />
           </label>
-          <button type="button" className="outil" title="Ajouter un lien" aria-label="Ajouter un lien" aria-pressed={outil === 'lien'} onClick={() => basculer('lien')}><Maillon size={20} /></button>
-          <button type="button" className="outil" title="Ajouter une vidéo" aria-label="Ajouter une vidéo" aria-pressed={outil === 'video'} onClick={() => basculer('video')}><VideoIcone size={20} /></button>
-          <button type="button" className="outil" title="Ajouter un sondage" aria-label="Ajouter un sondage" aria-pressed={Boolean(sondage)} onClick={() => setSondage(sondage ?? ['', '', ''])}><Sondage size={20} /></button>
-          <button type="button" className="outil" title="Ajouter un emoji" aria-label="Ajouter un emoji" aria-pressed={outil === 'emoji'} onClick={() => basculer('emoji')}><Sourire size={20} /></button>
-          {gifDispo ? <button type="button" className="outil gif" title="Ajouter un GIF" aria-label="Ajouter un GIF" aria-pressed={outil === 'gif'} onClick={() => basculer('gif')}>GIF</button> : null}
-          <select name="categorie" className="composer-categorie" required defaultValue="" aria-label="Catégorie">
-            <option value="" disabled>Choisir une catégorie</option>
+          <button type="button" className="outil" title="Add a link" aria-label="Add a link" aria-pressed={outil === 'lien'} onClick={() => basculer('lien')}><Maillon size={20} /></button>
+          <button type="button" className="outil" title="Add a video" aria-label="Add a video" aria-pressed={outil === 'video'} onClick={() => basculer('video')}><VideoIcone size={20} /></button>
+          <button type="button" className="outil" title="Add a poll" aria-label="Add a poll" aria-pressed={Boolean(sondage)} onClick={() => setSondage(sondage ?? ['', '', ''])}><Sondage size={20} /></button>
+          <button type="button" className="outil" title="Add an emoji" aria-label="Add an emoji" aria-pressed={outil === 'emoji'} onClick={() => basculer('emoji')}><Sourire size={20} /></button>
+          {gifDispo ? <button type="button" className="outil gif" title="Add a GIF" aria-label="Add a GIF" aria-pressed={outil === 'gif'} onClick={() => basculer('gif')}>GIF</button> : null}
+          <select name="categorie" className="composer-categorie" required defaultValue="" aria-label="Category">
+            <option value="" disabled>Select a category</option>
             {categories.map((c) => <option key={c.id} value={c.id}>{c.nom}</option>)}
           </select>
 
           {outil === 'lien' || outil === 'video' ? (
-            <div className="composer-pop" role="dialog" aria-label={outil === 'lien' ? 'Ajouter un lien' : 'Ajouter une vidéo'}>
-              <input className="input" inputMode="url" autoFocus placeholder={outil === 'lien' ? 'https://' : 'Lien YouTube ou Vimeo'}
+            <div className="composer-pop" role="dialog" aria-label={outil === 'lien' ? 'Add a link' : 'Add a video'}>
+              <input className="input" inputMode="url" autoFocus placeholder={outil === 'lien' ? 'https://' : 'YouTube or Vimeo link'}
                 value={lien} onChange={(e) => setLien(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (e.currentTarget.nextElementSibling as HTMLButtonElement)?.click(); } }} />
               <button type="button" className="btn primaire sm" onClick={() => {
                 const v = lien.trim();
                 if (v) { if (outil === 'lien') inserer(v); else setVideo(v); }
                 setLien(''); setOutil(null);
-              }}>Ajouter</button>
+              }}>Add</button>
             </div>
           ) : null}
           {outil === 'emoji' ? (
@@ -190,17 +190,17 @@ export default function Composer({ avatar, nom, communaute, categories, gifDispo
           ) : null}
           {outil === 'gif' ? (
             <div className="composer-pop gifs" role="dialog" aria-label="GIF">
-              <input className="input" autoFocus placeholder="Rechercher" value={recherche} onChange={(e) => setRecherche(e.target.value)} />
+              <input className="input" autoFocus placeholder="Search" value={recherche} onChange={(e) => setRecherche(e.target.value)} />
               <div className="gifs-grille">
                 {gifs.map((g) => <button key={g.id} type="button" onClick={() => { setGif(g); setOutil(null); }}><img src={g.apercu} alt={g.titre} loading="lazy" /></button>)}
               </div>
-              <span className="small faint">Fourni par GIPHY</span>
+              <span className="small faint">Powered by GIPHY</span>
             </div>
           ) : null}
         </div>
         <div className="composer-envoi">
-          <button type="button" className="btn discret" onClick={() => { setOuvert(false); setOutil(null); }}>Annuler</button>
-          <BoutonEnvoi className="btn primaire" enCours="Publication…" disabled={!titre.trim()}>Publier</BoutonEnvoi>
+          <button type="button" className="btn discret" onClick={() => { setOuvert(false); setOutil(null); }}>Cancel</button>
+          <BoutonEnvoi className="btn primaire" enCours="Posting…" disabled={!titre.trim()}>Post</BoutonEnvoi>
         </div>
       </div>
       {etat.erreur ? <span className="small" style={{ color: 'var(--red)' }} role="alert">{etat.erreur}</span> : null}

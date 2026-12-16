@@ -14,7 +14,7 @@ async function gabarit(titre: string, paragraphes: string[], bouton?: { label: s
   const b = bouton
     ? `<p style="margin:22px 0"><a href="${esc(bouton.url)}" style="display:inline-block;background:#111;color:#fff;text-decoration:none;font-weight:600;font-size:15px;padding:12px 22px;border-radius:999px">${esc(bouton.label)}</a></p>`
     : '';
-  return `<!doctype html><html lang="fr"><body style="margin:0;background:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Arial,sans-serif">
+  return `<!doctype html><html lang="en"><body style="margin:0;background:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Arial,sans-serif">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="100%" style="max-width:520px;background:#fff;border-radius:16px" cellpadding="0" cellspacing="0"><tr><td style="padding:32px 28px">
 <p style="margin:0 0 20px;font-size:13px;font-weight:600;color:#6e6e73">${esc(m.nom)}</p>
@@ -30,12 +30,12 @@ export async function envoyerConnexion(email: string, lien: string, code: string
   await envoyer({
     to: email,
     flux: 'transactionnel',
-    subject: `Votre code de connexion : ${code}`,
-    html: await gabarit('Votre connexion', [
-      'Cliquez sur le bouton pour vous connecter, ou tapez ce code sur la page de connexion :',
+    subject: `Your login code: ${code}`,
+    html: await gabarit('Log in', [
+      'Click the button to log in, or enter this code on the login page:',
       `<span style="font-size:28px;font-weight:700;letter-spacing:6px">${code}</span>`,
-    ], { label: 'Me connecter', url }, petit('Ce lien et ce code servent une seule fois et expirent dans 15 minutes. Si vous n\'avez rien demandé, ignorez cet e-mail.')),
-    text: `Votre code de connexion : ${code}\n\nOu ouvrez ce lien : ${url}\n\nIl sert une seule fois et expire dans 15 minutes. Si vous n'avez rien demandé, ignorez cet e-mail.`,
+    ], { label: 'Log in', url }, petit('This link and code work once and expire in 15 minutes. If you didn\'t request them, you can ignore this email.')),
+    text: `Your login code: ${code}\n\nOr open this link: ${url}\n\nIt works once and expires in 15 minutes. If you didn't request it, you can ignore this email.`,
   });
 }
 
@@ -45,12 +45,12 @@ export async function envoyerBienvenue(email: string, produits: string[], lien: 
   await envoyer({
     to: email,
     flux: 'transactionnel',
-    subject: produits.length === 1 ? `Votre accès à ${produits[0]} est ouvert` : 'Votre accès est ouvert',
-    html: await gabarit('Votre accès est ouvert', [
-      `Merci pour votre achat. Vous avez maintenant accès à : <strong>${liste}</strong>.`,
-      'Pour entrer, cliquez sur le bouton. Plus tard, connectez-vous simplement avec cette adresse e-mail : vous recevrez un lien à chaque fois, sans mot de passe.',
-    ], { label: 'Entrer dans mon espace', url }, petit('Ce bouton sert une fois et reste valable 72 heures. Ensuite, demandez un nouveau lien depuis la page de connexion.')),
-    text: `Votre accès est ouvert : ${produits.join(', ')}.\n\nEntrer dans votre espace : ${url}\n\nCe lien sert une fois et reste valable 72 heures. Ensuite, connectez-vous avec cette adresse e-mail depuis ${siteUrl()}/connexion.`,
+    subject: produits.length === 1 ? `Your access to ${produits[0]} is ready` : 'Your access is ready',
+    html: await gabarit('Your access is ready', [
+      `Thanks for your purchase. You now have access to: <strong>${liste}</strong>.`,
+      'Click the button to get in. Next time, just log in with this email address: you\'ll get a link each time, no password needed.',
+    ], { label: 'Go to my members area', url }, petit('This button works once and stays valid for 72 hours. After that, request a new link from the login page.')),
+    text: `Your access is ready: ${produits.join(', ')}.\n\nGo to your members area: ${url}\n\nThis link works once and stays valid for 72 hours. After that, log in with this email address at ${siteUrl()}/connexion.`,
   });
 }
 
@@ -61,9 +61,9 @@ export async function envoyerAnnonce(email: string, titre: string, texte: string
     to: email,
     flux: 'annonce',
     subject: titre,
-    html: await gabarit(titre, texte ? [esc(texte).replace(/\n/g, '<br>')] : [], { label: 'Voir', url },
-      petit(`Vous recevez cet e-mail parce que vous êtes membre. <a href="${esc(lienDesinscription)}" style="color:#86868b">Ne plus recevoir ces e-mails</a>.`)),
-    text: `${titre}\n\n${texte}\n\n${url}\n\nNe plus recevoir ces e-mails : ${lienDesinscription}`,
+    html: await gabarit(titre, texte ? [esc(texte).replace(/\n/g, '<br>')] : [], { label: 'View', url },
+      petit(`You're receiving this email because you're a member. <a href="${esc(lienDesinscription)}" style="color:#86868b">Unsubscribe from these emails</a>.`)),
+    text: `${titre}\n\n${texte}\n\n${url}\n\nUnsubscribe from these emails: ${lienDesinscription}`,
     headers: {
       'List-Unsubscribe': `<${lienUnClic}>`,
       'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',

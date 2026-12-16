@@ -288,7 +288,7 @@ create table if not exists communaute_categories (
   position int not null default 0
 );
 insert into communaute_categories (nom, position)
-  select x.nom, x.position from (values ('Annonces', 0), ('Présentations', 1), ('Victoires', 2), ('Discussions', 3), ('Questions', 4)) as x(nom, position)
+  select x.nom, x.position from (values ('Announcements', 0), ('Introductions', 1), ('Wins', 2), ('Discussions', 3), ('Questions', 4)) as x(nom, position)
   where not exists (select 1 from meta where cle = 'communaute_categories')
 on conflict (nom) do nothing;
 insert into meta (cle, valeur) values ('communaute_categories', '1') on conflict (cle) do nothing;
