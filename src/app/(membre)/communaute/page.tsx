@@ -11,6 +11,7 @@ import Pied from '@/components/Pied';
 import Avatar from '@/components/Avatar';
 import Composer from '@/components/Composer';
 import { lireReglage } from '@/lib/reglages';
+import { niveauxDe } from '@/lib/points';
 import { lireVideo } from '@/lib/video';
 import { Bulle, Epingle, PouceHaut } from '@/components/icones';
 import { moderer, voter } from './actions';
@@ -34,6 +35,7 @@ export default async function Communaute({ searchParams }: { searchParams: Promi
   const categorie = brute && UUID.test(brute) ? brute : null;
   const acces = await accesCommunaute(u);
   const [liste, carte, cats] = acces ? await Promise.all([discussions(u, categorie), carteCommunaute(), categories()]) : [[], null, []];
+  const niveaux = await niveauxDe(liste.map((d) => d.user_id));
 
   return (
     <>
@@ -65,7 +67,7 @@ export default async function Communaute({ searchParams }: { searchParams: Promi
                 <article key={d.id} className={`carte post${d.epinglee ? ' epinglee' : ''}${d.statut === 'en_attente' ? ' en-attente' : ''}`}>
                   <Link href={`/communaute/${d.id}`} className="post-lien" aria-label={d.titre} />
                   <header className="post-tete">
-                    <Avatar id={d.user_id} name={d.name} email={d.email} photo_maj={d.photo_maj} admin={estAdmin(d.email)} />
+                    <Avatar id={d.user_id} name={d.name} email={d.email} photo_maj={d.photo_maj} admin={estAdmin(d.email)} niveau={niveaux.get(d.user_id)} />
                     <div>
                       <b>{d.name || 'Membre'}</b>
                       <span className="small faint">{ilYa(d.created_at)}{estAdmin(d.email) ? ' · Formateur' : ''}{d.categorie ? ` · ${d.categorie}` : ''}</span>

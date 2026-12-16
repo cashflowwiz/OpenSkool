@@ -51,6 +51,41 @@ async function main() {
     await q(`insert into comments (lesson_id, user_id, body) values ($1,$2,$3)`, [lecons[1].id, hugo.id, 'Très clair. Est-ce que la méthode marche aussi pour un service local ?']);
     await q(`insert into comments (lesson_id, user_id, body) values ($1,$2,$3)`, [lecons[1].id, camille.id, 'Le passage sur les 48 heures m\'a débloquée, merci !']);
   }
+  // La Communauté de démonstration : des publications, des réponses et des pouces étalés dans le temps (points et
+  // classement), puis une conversation privée.
+  if (!(await q(`select 1 from discussions`)).length) {
+    const membres = await q<{ id: string; prenom: string }>(`select id, prenom from users where email like '%@example.com' and not is_admin order by email`);
+    await q(`update users set prenom = split_part(name, ' ', 1) where email like '%@example.com' and prenom is null and name is not null`);
+    const [cat] = await q<{ id: string }>(`select id from communaute_categories where nom = 'Discussions'`);
+    const sujets = ['Mon premier client signé grâce au module 2', 'Quel outil pour les factures ?', 'Je me présente : coach sportif à Lyon', 'Retour sur la masterclass prix', 'Combien de temps pour la première vente ?', 'Mes chiffres après 3 mois'];
+    let k = 0;
+    for (const [j, titre] of sujets.entries()) {
+      const auteur = membres[(j * 5) % membres.length];
+      const [d] = await q<{ id: string }>(`insert into discussions (user_id, titre, corps, categorie_id, created_at, activite_at) values ($1, $2, $3, $4, now() - make_interval(days => $5), now() - make_interval(days => $5)) returning id`,
+        [auteur.id, titre, 'Je partage où j\u2019en suis, vos retours sont les bienvenus.', cat.id, j * 4]);
+      for (let r = 0; r < 3; r++) {
+        const rep = membres[(j * 3 + r + 1) % membres.length];
+        const [x] = await q<{ id: string }>(`insert into discussion_reponses (discussion_id, user_id, corps, created_at) values ($1, $2, $3, now() - make_interval(days => $4)) returning id`,
+          [d.id, rep.id, 'Merci pour le partage, ça m\u2019aide beaucoup.', j * 4]);
+        for (let v = 0; v < (r + j) % 4; v++) {
+          const votant = membres[(k++ * 7) % membres.length];
+          if (votant.id !== rep.id) await q(`insert into communaute_votes (user_id, cible, created_at) values ($1, $2, now() - make_interval(days => $3)) on conflict do nothing`, [votant.id, x.id, (k * 3) % 60]);
+        }
+      }
+      for (let v = 0; v < 4 + ((j * 7) % 14); v++) {
+        const votant = membres[(k++ * 5) % membres.length];
+        if (votant.id !== auteur.id) await q(`insert into communaute_votes (user_id, cible, created_at) values ($1, $2, now() - make_interval(days => $3)) on conflict do nothing`, [votant.id, d.id, (k * 2) % 45]);
+      }
+    }
+    const [lea] = await q<{ id: string }>(`select id from users where email = 'lea@example.com'`);
+    const echanges: [string, string, number][] = [[hugo.id, 'Salut Léa, tu as fini le module 2 ?', 50], [lea.id, 'Oui hier soir, la partie sur les devis est top.', 45], [lea.id, 'Tu veux qu\u2019on en parle au prochain live ?', 44], [hugo.id, 'Avec plaisir, à jeudi !', 3]];
+    const [c] = await q<{ id: string }>(`insert into conversations (a, b) values (least($1::uuid, $2::uuid), greatest($1::uuid, $2::uuid)) returning id`, [hugo.id, lea.id]);
+    for (const [de, corps, min] of echanges) await q(`insert into messages_prives (conversation_id, user_id, corps, created_at) values ($1, $2, $3, now() - make_interval(mins => $4))`, [c.id, de, corps, min]);
+    // Hugo a écrit en dernier : il a tout lu ; Léa a un message non lu.
+    await q(`update conversations set dernier_at = now() - interval '3 minutes',
+               a_lu_at = case when a = $2 then now() else now() - interval '10 minutes' end,
+               b_lu_at = case when b = $2 then now() else now() - interval '10 minutes' end where id = $1`, [c.id, hugo.id]);
+  }
   console.log(`Démonstration prête : ${prenoms.length} clients fictifs, formateur ${admin}.`);
   process.exit(0);
 }

@@ -633,3 +633,73 @@ span.post-action { cursor: inherit; }
 
 /* Un formulaire d'ajout replié : seul son bouton se voit, le formulaire s'ouvre au clic. */
 .ajout-ouvrir { justify-self: start; align-self: flex-start; }
+
+/* Le niveau d'un membre, en pastille sur sa photo, comme chez Skool. */
+.avatar-niv { position: relative; display: inline-flex; flex: none; }
+.avatar-niv > i { position: absolute; right: -6px; bottom: -4px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 999px; background: var(--label); color: var(--surface); font: 700 9.5px/15px var(--font); font-style: normal; text-align: center; box-shadow: 0 0 0 2px var(--surface); }
+.avatar-niv.lg > i { min-width: 24px; height: 24px; font-size: 13px; line-height: 24px; right: -2px; bottom: -1px; box-shadow: 0 0 0 3px var(--surface); }
+
+/* Les messages privés : conversations à gauche, conversation ouverte à droite. */
+.dm { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 16px; max-width: 1085px; margin: 0 auto; height: calc(100vh - 150px); min-height: 460px; }
+.dm-liste { overflow-y: auto; padding: 8px; }
+.dm-titre { font: 700 20px/1.2 var(--font-display); letter-spacing: -.02em; padding: 10px 10px 12px; }
+.dm-vide { padding: 10px; }
+.dm-ligne { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 10px; }
+.dm-ligne:hover { background: var(--fill-3); }
+.dm-ligne[aria-current="page"] { background: var(--fill-2); }
+.dm-ligne-t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.dm-ligne-t b { font-size: 14px; font-weight: 600; }
+.dm-apercu { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dm-ligne.non-lu .dm-apercu { color: var(--label); font-weight: 600; }
+.dm-ligne-d { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
+.dm-compte { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--tint); color: var(--on-tint); font: 700 11px/18px var(--font); text-align: center; }
+.dm-fil { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.dm-choisir { margin: auto; }
+.dm-tete { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: .5px solid var(--sep); }
+.dm-tete-nom { display: inline-flex; align-items: center; gap: 10px; }
+.dm-tete-nom b { font-weight: 600; }
+.dm-retour { display: none; }
+.dm-messages { flex: 1 1 auto; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.dm-msg { max-width: 72%; display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+.dm-msg.suite { margin-top: -6px; }
+.dm-msg p { background: var(--fill-2); padding: 8px 12px; border-radius: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dm-msg.moi { align-self: flex-end; align-items: flex-end; }
+.dm-msg.moi p { background: var(--tint); color: var(--on-tint); }
+.dm-form { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px; padding: 4px 16px 16px; }
+.dm-form .textarea { flex: 1 1 0; width: auto; min-width: 0; min-height: 38px; max-height: 40vh; resize: none; }
+.dm-form .btn { height: 44px; }
+.dm-erreur { flex-basis: 100%; color: var(--red); }
+@media (max-width: 760px) {
+  .dm { grid-template-columns: minmax(0, 1fr); height: calc(100vh - 130px); }
+  .dm.dm-ouverte .dm-liste { display: none; }
+  .dm:not(.dm-ouverte) .dm-fil { display: none; }
+  .dm-retour { display: inline-flex; font-size: 18px; padding: 0 4px; }
+  .dm-msg { max-width: 85%; }
+}
+
+/* Le classement : son niveau et les niveaux, puis trois colonnes (7 jours, 30 jours, depuis le début). */
+.classement { max-width: 1085px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.classement-moi { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 24px; align-items: center; }
+.classement-profil { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; }
+.classement-moi-nom { font: 700 20px/1.2 var(--font-display); margin-top: 6px; }
+.classement-moi-niveau { font-weight: 600; }
+.classement-niveaux { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 16px; }
+.classement-niveaux li { display: flex; align-items: center; gap: 10px; color: var(--label-3); }
+.classement-niveaux li.atteint { color: var(--label); }
+.classement-niveaux li > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.classement-niveaux b { font-size: 14px; font-weight: 600; }
+.classement-pastille { width: 30px; height: 30px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; flex: none; font: 700 13px/1 var(--font); background: var(--fill-2); }
+.classement-niveaux li.atteint .classement-pastille { background: var(--tint); color: var(--on-tint); }
+.classement-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.classement-titre { font: 700 16px/1.2 var(--font-display); margin-bottom: 12px; }
+.classement-liste { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.classement-liste li { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.classement-rang { width: 22px; text-align: center; font-weight: 700; color: var(--label-2); flex: none; }
+.classement-nom { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 10px; }
+.classement-nom > span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+.classement-points { font-weight: 600; color: var(--label-2); flex: none; }
+@media (max-width: 900px) {
+  .classement-moi { grid-template-columns: minmax(0, 1fr); }
+  .classement-cols { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) { .classement-niveaux { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

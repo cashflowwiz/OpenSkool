@@ -15,6 +15,7 @@ import { Bulle, Epingle, Fichier, PouceHaut } from '@/components/icones';
 import { voter, supprimer, epingler, moderer, voterSondage } from '../actions';
 import TexteLiens from '@/components/TexteLiens';
 import { lireVideo } from '@/lib/video';
+import { niveauxDe } from '@/lib/points';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -25,6 +26,7 @@ export default async function PageDiscussion({ params }: { params: Promise<{ id:
   const r = await discussion(u, id);
   if (!r) notFound();
   const { d, reponses, pieces, sondage } = r;
+  const niveaux = await niveauxDe([d.user_id, ...reponses.map((x) => x.user_id)]);
   const video = lireVideo(d.video_url);
   const images = pieces.filter((p) => p.type.startsWith('image/'));
   const fichiers = pieces.filter((p) => !p.type.startsWith('image/'));
@@ -58,7 +60,7 @@ export default async function PageDiscussion({ params }: { params: Promise<{ id:
             <Link href="/communaute" className="small muted">← Communauté</Link>
             <article className={`carte post ouverte${d.epinglee ? ' epinglee' : ''}`}>
               <header className="post-tete">
-                <Link href={`/membres/${d.user_id}`}><Avatar id={d.user_id} name={d.name} email={d.email} photo_maj={d.photo_maj} admin={estAdmin(d.email)} /></Link>
+                <Link href={`/membres/${d.user_id}`}><Avatar id={d.user_id} name={d.name} email={d.email} photo_maj={d.photo_maj} admin={estAdmin(d.email)} niveau={niveaux.get(d.user_id)} /></Link>
                 <div>
                   <Link href={`/membres/${d.user_id}`}><b>{d.name || 'Membre'}</b></Link>
                   <span className="small faint">{ilYa(d.created_at)}{estAdmin(d.email) ? ' · Formateur' : ''}{d.categorie ? ` · ${d.categorie}` : ''}</span>
@@ -132,7 +134,7 @@ export default async function PageDiscussion({ params }: { params: Promise<{ id:
               <div className="commentaires">
                 {reponses.map((x) => (
                   <div key={x.id} className="com">
-                    <Link href={`/membres/${x.user_id}`}><Avatar id={x.user_id} name={x.name} email={x.email} photo_maj={x.photo_maj} admin={estAdmin(x.email)} petit /></Link>
+                    <Link href={`/membres/${x.user_id}`}><Avatar id={x.user_id} name={x.name} email={x.email} photo_maj={x.photo_maj} admin={estAdmin(x.email)} petit niveau={niveaux.get(x.user_id)} /></Link>
                     <div>
                       <div className="com-bulle">
                         <div className="com-tete">

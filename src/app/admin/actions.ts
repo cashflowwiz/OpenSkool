@@ -21,6 +21,7 @@ import { lireChampImage } from '@/lib/images';
 import { creerInvitation, arreterInvitation, reprendreInvitation } from '@/lib/invitations';
 import { PIXELS, ecrirePixel } from '@/lib/pixels';
 import { lireVideo } from '@/lib/video';
+import { enregistrerNomsNiveaux, NIVEAU_MAX } from '@/lib/points';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const id = (f: FormData, k: string) => { const v = f.get(k); return typeof v === 'string' && UUID.test(v) ? v : null; };
@@ -459,6 +460,16 @@ export async function enregistrerVente(_: EtatAdmin, f: FormData): Promise<EtatA
   await journal(a.id, 'vente', active ? 'en ligne' : 'hors ligne');
   revalidatePath('/', 'layout');
   return { ok: active ? 'Enregistré : la page de vente est à la racine du site.' : 'Enregistré : la racine du site mène à l\'espace membre.' };
+}
+
+// Les noms des niveaux du classement : texte libre, 30 caractères au plus, vide pour « Niveau N » seul.
+export async function enregistrerNiveaux(_: EtatAdmin, f: FormData): Promise<EtatAdmin> {
+  const a = await exigerAdmin();
+  await enregistrerNomsNiveaux(Array.from({ length: NIVEAU_MAX }, (_, i) => String(f.get(`niveau${i + 1}`) ?? '')));
+  await journal(a.id, 'niveaux', 'noms des niveaux');
+  revalidatePath('/admin');
+  revalidatePath('/classement');
+  return { ok: 'Noms des niveaux enregistrés.' };
 }
 
 // La clé Giphy du bouton GIF de la Communauté, collée par l'admin : gardée chiffrée, jamais réaffichée.

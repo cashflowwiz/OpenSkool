@@ -9,7 +9,8 @@ import Onglets from '@/components/Onglets';
 import FormAdmin from '@/components/FormAdmin';
 import BoutonEnvoi from '@/components/BoutonEnvoi';
 import FormCommentaire from '@/components/FormCommentaire';
-import { creerInvitationAdmin, arreterInvitationAdmin, reprendreInvitationAdmin, creerProduit, envoyerAnnonce, enregistrerEncart, supprimerEncart, deplacerEncart, masquerCommentaire, enregistrerGiphy, enregistrerPixels, ajouterAccesGlobal, retirerAccesGlobal, offrirAccesAdmin, enregistrerMarque, enregistrerVente } from './actions';
+import { creerInvitationAdmin, arreterInvitationAdmin, reprendreInvitationAdmin, creerProduit, envoyerAnnonce, enregistrerEncart, supprimerEncart, deplacerEncart, masquerCommentaire, enregistrerGiphy, enregistrerPixels, ajouterAccesGlobal, retirerAccesGlobal, offrirAccesAdmin, enregistrerMarque, enregistrerVente, enregistrerNiveaux } from './actions';
+import { nomsNiveaux, SEUILS } from '@/lib/points';
 import { PIXELS, lirePixels } from '@/lib/pixels';
 import { lireReglage } from '@/lib/reglages';
 import ReglagesPaiements from '@/components/ReglagesPaiements';
@@ -27,7 +28,7 @@ export const maxDuration = 300;
 
 const ONGLETS = ['chiffres', 'activite', 'abonnes', 'partis', 'commentaires', 'contenu', 'annonces', 'encarts', 'invitations', 'reglages', 'integrations'] as const;
 // Les réglages de l'espace d'un côté, les services branchés de l'autre, chacun avec ses sous-onglets.
-const REGLAGES = ['marque', 'seo', 'vente'] as const;
+const REGLAGES = ['marque', 'seo', 'vente', 'niveaux'] as const;
 const INTEGRATIONS = ['paiements', 'communaute', 'pixels'] as const;
 type Reglage = (typeof REGLAGES)[number] | (typeof INTEGRATIONS)[number];
 type Onglet = (typeof ONGLETS)[number];
@@ -62,7 +63,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         ]} />
         {onglet === 'reglages' ? (
           <Onglets base="/admin" extra="onglet=reglages" param="r" actif={reglage} onglets={[
-            { id: 'marque', label: 'Identité' }, { id: 'seo', label: 'Google' }, { id: 'vente', label: 'Page de vente' },
+            { id: 'marque', label: 'Identité' }, { id: 'seo', label: 'Google' }, { id: 'vente', label: 'Page de vente' }, { id: 'niveaux', label: 'Niveaux' },
           ]} />
         ) : null}
         {onglet === 'integrations' ? (
@@ -83,6 +84,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         {onglet === 'reglages' && reglage === 'marque' ? <MarqueReglages partie="identite" /> : null}
         {onglet === 'reglages' && reglage === 'seo' ? <MarqueReglages partie="seo" /> : null}
         {onglet === 'reglages' && reglage === 'vente' ? <VenteReglages /> : null}
+        {onglet === 'reglages' && reglage === 'niveaux' ? <NiveauxReglages /> : null}
         {onglet === 'integrations' && reglage === 'communaute' ? <CommunauteReglages /> : null}
         {onglet === 'integrations' && reglage === 'pixels' ? <PixelsReglages /> : null}
       </main>
@@ -559,6 +561,25 @@ async function VenteReglages() {
           <label className="champ"><span>Plan Whop (paiement dans la page)</span><input className="input" name="plan_whop" defaultValue={v.planWhop} placeholder="plan_…" /><small>Rempli, le paiement Whop s&apos;affiche dans la page à la place du bouton.</small></label>
           <label className="champ"><span>Titre de la page de remerciement</span><input className="input" name="merci_titre" maxLength={160} defaultValue={t.titre} /></label>
           <label className="champ"><span>Texte de la page de remerciement</span><textarea className="textarea" name="merci_texte" rows={3} maxLength={1000} defaultValue={t.texte} /><small>Les moyens de paiement renvoient l&apos;acheteur sur /merci.</small></label>
+        </FormAdmin>
+      </div>
+    </div>
+  );
+}
+
+// Les noms des neuf niveaux du classement (un pouce reçu = un point, seuils de Skool).
+async function NiveauxReglages() {
+  const noms = await nomsNiveaux();
+  return (
+    <div className="admin-liste" style={{ maxWidth: 760 }}>
+      <div className="carte pad">
+        <FormAdmin action={enregistrerNiveaux} bouton="Enregistrer">
+          {SEUILS.map((seuil, i) => (
+            <label key={i} className="champ">
+              <span>Niveau {i + 1} · dès {seuil.toLocaleString('fr-FR')} point{seuil > 1 ? 's' : ''}</span>
+              <input className="input" name={`niveau${i + 1}`} defaultValue={noms[i]} maxLength={30} placeholder="Sans nom" />
+            </label>
+          ))}
         </FormAdmin>
       </div>
     </div>

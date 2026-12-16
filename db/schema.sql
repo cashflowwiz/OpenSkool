@@ -407,3 +407,32 @@ alter table orders add column if not exists expires_at timestamptz;
 -- colonne que pour un accès offert à durée limitée), et l'accès se ferme seul une fois passée (src/lib/acces-echus.ts).
 update orders set expires_at = current_period_ends_at::timestamptz + interval '1 day' - interval '1 second'
  where mode = 'subscription' and subscription_status = 'canceling' and expires_at is null and current_period_ends_at is not null;
+
+-- Les messages privés entre deux membres (comme le chat de Skool). Une conversation par paire de membres, rangée
+-- avec a < b ; chacun garde la date de sa dernière lecture, qui compte les non-lus.
+create table if not exists conversations (
+  id uuid primary key default gen_random_uuid(),
+  a uuid not null references users(id) on delete cascade,
+  b uuid not null references users(id) on delete cascade,
+  a_lu_at timestamptz,
+  b_lu_at timestamptz,
+  dernier_at timestamptz not null default now(),
+  created_at timestamptz not null default now(),
+  check (a < b),
+  unique (a, b)
+);
+create index if not exists conversations_a on conversations(a, dernier_at desc);
+create index if not exists conversations_b on conversations(b, dernier_at desc);
+create table if not exists messages_prives (
+  id uuid primary key default gen_random_uuid(),
+  conversation_id uuid not null references conversations(id) on delete cascade,
+  user_id uuid not null references users(id) on delete cascade,
+  corps text not null check (char_length(corps) between 1 and 3000),
+  created_at timestamptz not null default now()
+);
+create index if not exists messages_prives_fil on messages_prives(conversation_id, created_at);
+
+-- Les points (comme chez Skool : un pouce reçu d'un autre membre = un point) se comptent par période, d'où la date de
+-- chaque pouce. Les pouces donnés avant cet ajout prennent la date de la mise à jour.
+alter table communaute_votes add column if not exists created_at timestamptz not null default now();
+alter table comment_votes add column if not exists created_at timestamptz not null default now();
