@@ -311,6 +311,28 @@ It is a list of landmarks: not everything has to be built, least of all at the s
 - Open a member's access from another tool (Zapier, automatic address): without going through the admin. *To do.*
 - Already there, as on Skool: custom address, support e-mail, dashboard, Meta pixel, Google Ads tracking, access opened on payment with no approval step.
 
+**Compared with Skool's two plans** (skool.com/pricing and Skool's own interface, 16 December 2026)
+
+| | Skool Hobby | Skool Pro | OpenSkool |
+| --- | --- | --- | --- |
+| Price | $9/month | $99/month | Free; you pay your host |
+| Fee on each sale | 10% | 2.9% | None (only Stripe's or Whop's own fee) |
+| Members, courses, videos | Unlimited | Unlimited | Unlimited (videos on Vimeo or YouTube) |
+| Community feed | Yes | Yes | Done |
+| Courses unlocked by purchase, by level or after a number of days | Yes | Yes | Partly: by purchase only |
+| Paid tiers, free trial, yearly, lifetime | Yes | Yes | Partly: one purchase link per course |
+| Calendar and events | Yes | Yes | To do |
+| Live video calls | Unlimited | Unlimited | To do |
+| Private messages between members | Yes | Yes | To do |
+| Points, levels, leaderboards | Yes | Yes | To do |
+| Your own address | No | Yes | Done |
+| Affiliates | No | Yes | To do |
+| More than one admin or moderator | No | Yes | Partly: several admins, same rights |
+| Webinars | No | Yes | To do |
+| Advanced analytics | No | Yes | Partly: MRR, ARR, churn, activity, sales page conversion |
+| All plugins (joining questions, welcome video, automatic welcome message, Zapier, unlock by level) | Some only | Yes | To do (see the list above) |
+| Hide other communities suggested to your members | No | Yes | Nothing to hide: no other community is ever shown |
+
 **Selling it as a product**
 - Choose the model: hosted subscription service, or a template to install yourself: everything else depends on it. *To decide.*
 - Several schools on one server: needed for a subscription service. *To do if subscription is chosen.*
@@ -630,6 +652,28 @@ C'est une liste de repères : tout n'est pas à faire, et surtout pas au début.
 - Liens utiles dans l'encadré de l'espace : les ressources importantes à un clic. *En partie : les liens du pied de page.*
 - Ouvrir l'accès d'un membre depuis un autre outil (Zapier, adresse automatique) : sans passer par l'admin. *À faire.*
 - Déjà là, comme chez Skool : adresse personnalisée, e-mail du support, tableau de bord, pixel Meta, suivi Google Ads, accès ouvert dès le paiement sans validation.
+
+**Face aux deux forfaits de Skool** (skool.com/pricing et l'interface de Skool, 16 décembre 2026)
+
+| | Skool Hobby | Skool Pro | OpenSkool |
+| --- | --- | --- | --- |
+| Prix | 9 $/mois | 99 $/mois | Gratuit ; vous payez votre hébergeur |
+| Frais sur chaque vente | 10 % | 2,9 % | Aucun (seulement ceux de Stripe ou Whop) |
+| Membres, formations, vidéos | Illimités | Illimités | Illimités (vidéos sur Vimeo ou YouTube) |
+| Fil de la communauté | Oui | Oui | Fait |
+| Formations ouvertes par achat, par niveau ou après un nombre de jours | Oui | Oui | En partie : par achat seulement |
+| Paliers payants, essai gratuit, annuel, à vie | Oui | Oui | En partie : un lien d'achat par formation |
+| Calendrier et événements | Oui | Oui | À faire |
+| Appels vidéo en direct | Illimités | Illimités | À faire |
+| Messages privés entre membres | Oui | Oui | À faire |
+| Points, niveaux, classements | Oui | Oui | À faire |
+| Votre propre adresse | Non | Oui | Fait |
+| Affiliés | Non | Oui | À faire |
+| Plus d'un administrateur ou modérateur | Non | Oui | En partie : plusieurs administrateurs, mêmes droits |
+| Webinaires | Non | Oui | À faire |
+| Statistiques avancées | Non | Oui | En partie : MRR, ARR, départs, activité, conversion de la page de vente |
+| Tous les plugins (questions à l'entrée, vidéo d'accueil, message d'accueil automatique, Zapier, ouverture par niveau) | Une partie seulement | Oui | À faire (voir la liste ci-dessus) |
+| Masquer les autres communautés suggérées à vos membres | Non | Oui | Rien à masquer : aucune autre communauté n'est montrée |
 
 **Le vendre comme produit**
 - Choisir le modèle : abonnement à un service hébergé, ou modèle à installer soi-même : tout le reste en dépend. *À décider.*
