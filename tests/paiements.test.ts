@@ -94,6 +94,13 @@ test('Stripe : l\'abonnement est relu chez Stripe, l\'accès suit son statut', a
   assert.equal(o.subscription_status, 'canceling');
   assert.equal(o.acces, true);
   assert.ok(o.expires_at && new Date(o.expires_at as string) > new Date());
+  // Arrêté par Stripe après des cartes refusées : la période en cours n'est pas payée, l'accès se ferme.
+  reponses.set('https://api.stripe.com/v1/subscriptions/sub_1', { ...sub('canceled'), cancellation_details: { reason: 'payment_failed' }, latest_invoice: { id: 'in_2', status: 'open' } });
+  await recevoirStripe(stripe('customer.subscription.updated', { id: 'sub_1' }));
+  o = await commande('st_sub_1');
+  assert.equal(o.subscription_status, 'expired');
+  assert.equal(o.acces, false);
+  reponses.set('https://api.stripe.com/v1/subscriptions/sub_1', sub('canceled'));
   // Remboursé en entier : l'accès se ferme tout de suite.
   reponses.set('https://api.stripe.com/v1/invoices?subscription=sub_1', { data: [{ id: 'in_1', status: 'paid', amount_paid: 1200, tax: 200, currency: 'eur',
     status_transitions: { paid_at: Math.floor(Date.now() / 1000) - 3600 }, charge: { amount_refunded: 1200, refunded: true } }] });

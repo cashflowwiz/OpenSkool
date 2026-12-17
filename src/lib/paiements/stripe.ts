@@ -105,7 +105,7 @@ const nomEnDeux = (nom: string | null) => { const [p, ...r] = (nom ?? '').split(
 // --- Abonnement ---------------------------------------------------------------------------------
 
 export async function commandeAbonnement(subId: string): Promise<{ commande: CommandeNormalisee; refs: string[] }> {
-  const s = await stripeApi(`/subscriptions/${encodeURIComponent(subId)}?expand[]=customer&expand[]=items.data.price`);
+  const s = await stripeApi(`/subscriptions/${encodeURIComponent(subId)}?expand[]=customer&expand[]=items.data.price&expand[]=latest_invoice`);
   const client = estObj(s.customer) ? s.customer : {};
   const ligne = estObj(s.items) && Array.isArray(s.items.data) ? s.items.data.filter(estObj)[0] ?? {} : {};
   const prix = estObj(ligne.price) ? ligne.price : {};
@@ -142,9 +142,13 @@ export async function commandeAbonnement(subId: string): Promise<{ commande: Com
   }
   paiements.sort((a, b) => String(a.paid_at).localeCompare(String(b.paid_at)));
   // Un abonnement arrêté avant terme garde l'accès jusqu'à la fin de la période payée ; seul le remboursement complet
-  // du dernier paiement le ferme tout de suite. Un abonnement impayé (unpaid, incomplete_expired) n'est pas gardé.
+  // du dernier paiement le ferme tout de suite. Un abonnement impayé (unpaid, incomplete_expired) n'est pas gardé, ni
+  // celui que Stripe arrête après des cartes refusées : sa période en cours n'a jamais été payée.
+  const derniereFacture = estObj(s.latest_invoice) ? txt(s.latest_invoice.status) : null;
+  const motif = estObj(s.cancellation_details) ? txt(s.cancellation_details.reason) : null;
+  const impaye = motif === 'payment_failed' || derniereFacture === 'open' || derniereFacture === 'uncollectible';
   const rembourseTout = paiements.at(-1)?.status === 'refunded';
-  const garde = statut === 'canceled' && !rembourseTout && Boolean(finPeriode && new Date(finPeriode) > new Date());
+  const garde = statut === 'canceled' && !rembourseTout && !impaye && Boolean(finPeriode && new Date(finPeriode) > new Date());
   if (garde) { acces = true; abo = 'canceling'; }
   if (rembourseTout) { acces = false; abo = 'expired'; }
   const dernier = paiements.filter((p) => p.amount_excl_tax !== null && p.amount_excl_tax > 0).at(-1);
