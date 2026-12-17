@@ -156,6 +156,7 @@ and e-mails them a login link. Nobody needs an account before paying.
    `refund.created`, `refund.updated`. Paste its secret in admin › Integrations › Payments.
 2. In each course, enter the Whop product (`prod_…`) or plan (`plan_…`). On the sales page, a Whop plan
    shows Whop's checkout embedded in the page.
+3. To try a purchase without real money: use an account on sandbox.whop.com and set `WHOP_SANDBOX=1`.
 
 **When a subscriber leaves** (Whop and Stripe alike): a subscriber who cancels, or whose subscription the provider
 ends before term, keeps access until the last day of the period they paid for, and still counts as a member
@@ -507,6 +508,7 @@ accès et lui envoie un lien de connexion. Personne n'a besoin de compte avant d
    `refund.created`, `refund.updated`. Collez son secret dans admin › Integrations › Payments.
 2. Dans chaque formation, notez le produit Whop (`prod_…`) ou le plan (`plan_…`). Sur la page de vente, un
    plan Whop affiche la caisse Whop dans la page.
+3. Pour essayer un achat sans argent réel : prenez un compte sur sandbox.whop.com et posez `WHOP_SANDBOX=1`.
 
 **Quand un abonné part** (Whop comme Stripe) : celui qui résilie, ou dont le moyen de paiement arrête l'abonnement
 avant terme, garde l'accès jusqu'au dernier jour de la période payée, et reste compté parmi les membres jusque-là

@@ -32,3 +32,6 @@ export function deviseParDefaut(): string {
   const d = process.env.CURRENCY?.trim().toUpperCase();
   return d && /^[A-Z]{3}$/.test(d) ? d : 'USD';
 }
+
+// La caisse Whop vise le bac à sable de Whop (WHOP_SANDBOX=1), pour essayer un achat avec une carte de test.
+export const whopEssai = () => process.env.WHOP_SANDBOX?.trim() === '1';

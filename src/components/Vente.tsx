@@ -5,7 +5,7 @@ import CaisseWhop from '@/components/CaisseWhop';
 import Galerie from '@/components/Galerie';
 import Logo from '@/components/Logo';
 import Pied from '@/components/Pied';
-import { siteUrl } from '@/lib/config';
+import { siteUrl, whopEssai } from '@/lib/config';
 import { chiffresCommunaute } from '@/lib/communaute';
 import { initiales } from '@/lib/format';
 import { createur } from '@/lib/presentation';
@@ -56,7 +56,7 @@ export default async function Vente({ v, m }: { v: Reglages; m: Marque }) {
           {v.planWhop ? (
             <div id="paiement" className="carte pad">
               <p className="securise"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /><rect x="3" y="7" width="10" height="7.5" rx="1.5" fill="currentColor" /></svg>Secure checkout</p>
-              <CaisseWhop plan={v.planWhop} retour={`${siteUrl()}/merci`} source={new URL(siteUrl()).hostname} />
+              <CaisseWhop plan={v.planWhop} retour={`${siteUrl()}/merci`} source={new URL(siteUrl()).hostname} essai={whopEssai()} />
             </div>
           ) : null}
         </div>
