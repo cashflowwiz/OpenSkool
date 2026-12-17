@@ -65,6 +65,62 @@ test('Whop, API v1 : un abonnement annuel se lit comme tel, le revenu hors taxes
   assert.equal(new Date(g.expires_at as string).toISOString(), '2027-12-01T00:00:00.000Z');
 });
 
+test('Whop, messages mesurés dans son environnement de test : adhésion avant le paiement, remboursements en deux fois', async () => {
+  await q(`insert into products (slug, title, payment_ref, published) values ('wm', 'WM', 'prod_wm', true)`);
+  const dans = (j: number) => new Date(Date.now() + j * 86_400_000).toISOString();
+  const usd = (amount: string) => ({ amount, currency: 'usd', decimals: 2, display_decimals: 2 });
+  // L'adhésion ne porte aucun e-mail.
+  const adhesion = (id: string, x: object = {}) => ({ id, status: 'active', product: { id: 'prod_wm', title: 'WM' }, product_id: 'prod_wm', variant_id: 'plan_wm', billing_period_days: 365,
+    current_period_start: dans(0), current_period_end: dans(365), renewal_price: usd('29.99'), most_recent_action: 'renewing_on', cancel_at_period_end: false, manage_url: null, member_id: 'mber_1', user_id: 'user_1', ...x });
+  const paiement = (id: string, mem: string, x: object = {}) => ({ id, membership_id: mem, product_id: 'prod_wm', variant_id: 'plan_wm', currency: 'usd', customer_email: `${mem}@example.com`.toLowerCase(),
+    total: usd('36.29'), subtotal: usd('29.99'), tax: { amount: usd('6.30') }, paid_at: dans(0), billing_reason: 'subscription_create', user: { id: 'user_1', name: null }, ...x });
+  const remboursement = (id: string, pay: string, mem: string, amount: number) => ({ id, amount, currency: 'usd', status: 'succeeded',
+    payment: { id: pay, total: 36.29, subtotal: 29.99, tax_amount: 6.3, currency: 'usd', paid_at: dans(0), membership: { id: mem, status: 'active' }, plan: { id: 'plan_wm' }, product: { id: 'prod_wm' }, user: { email: `${mem}@example.com`.toLowerCase(), name: null } } });
+
+  await recevoirWhop(whop('membership.activated', adhesion('mem_A')));
+  assert.equal(await commande('wh_mem_A'), undefined);
+  await recevoirWhop(whop('payment.succeeded', paiement('pay_A', 'mem_A')));
+  let o = await commande('wh_mem_A');
+  assert.equal(o.acces, true);
+  assert.equal(o.interval, 'year');
+  assert.ok(o.current_period_ends_at);
+  assert.equal(Number(o.amount_excl_tax), 29.99);
+  // Résiliée en fin de période, puis remboursée en partie : la résiliation et sa date de fin restent.
+  await recevoirWhop(whop('membership.cancel_at_period_end_changed', adhesion('mem_A', { cancel_at_period_end: true, most_recent_action: 'canceling_on' })));
+  const fin = String((await commande('wh_mem_A')).expires_at);
+  await recevoirWhop(whop('refund.created', remboursement('rf_1', 'pay_A', 'mem_A', 10)));
+  await recevoirWhop(whop('refund.updated', remboursement('rf_1', 'pay_A', 'mem_A', 10)));
+  o = await commande('wh_mem_A');
+  assert.equal(o.subscription_status, 'canceling');
+  assert.equal(String(o.expires_at), fin);
+  assert.equal(o.acces, true);
+  // Le reste remboursé : l'accès se ferme, et rien de ce que Whop renvoie ensuite ne le rouvre.
+  await recevoirWhop(whop('refund.created', remboursement('rf_2', 'pay_A', 'mem_A', 26.29)));
+  o = await commande('wh_mem_A');
+  assert.equal(o.acces, false);
+  assert.equal(o.subscription_status, 'expired');
+  const [p] = await q<{ status: string; r: string }>(`select status, refunded_amount_excl_tax as r from payments where uuid = 'pay_A'`);
+  assert.equal(p.status, 'refunded');
+  assert.equal(Number(p.r), 29.99);
+  for (const [t, d] of [['membership.activated', adhesion('mem_A')], ['payment.succeeded', paiement('pay_A', 'mem_A')], ['membership.deactivated', adhesion('mem_A', { status: 'canceled' })]] as const) {
+    await recevoirWhop(whop(t, d));
+    o = await commande('wh_mem_A');
+    assert.equal(o.acces, false, t);
+    assert.equal(o.subscription_status, 'expired', t);
+  }
+
+  // Arrêtée par Whop après des cartes refusées : la période en cours, jamais payée, ne se garde pas.
+  await recevoirWhop(whop('payment.succeeded', paiement('pay_B', 'mem_B', { paid_at: dans(-40) })));
+  await recevoirWhop(whop('membership.deactivated', adhesion('mem_B', { status: 'canceled', current_period_start: dans(-10), current_period_end: dans(20) })));
+  assert.equal((await commande('wh_mem_B')).acces, false);
+  // Arrêtée par le vendeur pendant une période payée : l'accès reste jusqu'au bout.
+  await recevoirWhop(whop('payment.succeeded', paiement('pay_C', 'mem_C')));
+  await recevoirWhop(whop('membership.deactivated', adhesion('mem_C', { status: 'canceled' })));
+  o = await commande('wh_mem_C');
+  assert.equal(o.acces, true);
+  assert.equal(o.subscription_status, 'canceling');
+});
+
 test('Whop : un envoi mal signé est refusé', async () => {
   const req = new Request('http://x', { method: 'POST', body: '{}', headers: { 'webhook-id': 'a', 'webhook-timestamp': ts(), 'webhook-signature': 'v1,AAAA' } });
   assert.equal((await recevoirWhop(req)).statut, 401);

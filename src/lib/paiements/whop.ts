@@ -22,7 +22,7 @@ const estObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && 
 const txt = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 const TOLERANCE_S = 5 * 60;
 
-export const EVENEMENTS_WHOP = ['membership.activated', 'membership.updated', 'membership.deactivated', 'payment.succeeded', 'refund.created', 'refund.updated'];
+export const EVENEMENTS_WHOP = ['membership.activated', 'membership.updated', 'membership.deactivated', 'membership.cancel_at_period_end_changed', 'payment.succeeded', 'refund.created', 'refund.updated'];
 const ACTIVATION = new Set(['membership.activated', 'membership.went_valid']);
 const DESACTIVATION = new Set(['membership.deactivated', 'membership.went_invalid']);
 const STATUTS_VALIDES = new Set(['active', 'trialing', 'past_due', 'completed']);
@@ -67,6 +67,40 @@ function dateIso(v: unknown): string | null {
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
+// Ce que Whop envoie vraiment (mesuré dans son environnement de test le 17/12/2026) :
+// - membership.activated arrive avant payment.succeeded et sans e-mail : l'adhésion attend ici son paiement, sinon sa
+//   durée et sa date de fin se perdent (un abonné annuel serait compté mensuel) ;
+// - un message par remboursement, avec le seul montant de celui-ci : deux remboursements partiels s'additionnent ;
+// - l'adhésion reste « active » chez Whop après un remboursement complet.
+const attente = (uuid: string) => `whop_attente:${uuid}`;
+
+async function mettreEnAttente(uuid: string, type: string, idEv: string, d: Obj, quand: string): Promise<void> {
+  const garder = ['id', 'status', 'product', 'product_id', 'plan', 'variant_id', 'billing_period_days', 'current_period_start', 'current_period_end',
+    'renewal_period_end', 'renewal_price', 'most_recent_action', 'cancel_at_period_end', 'manage_url'];
+  const data = Object.fromEntries(garder.filter((k) => d[k] !== undefined).map((k) => [k, d[k]]));
+  await q(`insert into meta (cle, valeur) values ($1, $2) on conflict (cle) do update set valeur = excluded.valeur
+           where (meta.valeur::jsonb->>'quand') <= (excluded.valeur::jsonb->>'quand')`, [attente(uuid), JSON.stringify({ type, idEv, quand, data })]);
+}
+async function reprendreAttente(uuid: string): Promise<void> {
+  const r = await one<{ valeur: string }>(`delete from meta where cle = $1 returning valeur`, [attente(uuid)]);
+  if (!r) return;
+  const a = JSON.parse(r.valeur) as { type: string; idEv: string; quand: string; data: Obj };
+  await traiterWhop(a.type, a.idEv, a.data, a.quand, true);
+}
+
+// La somme remboursée d'un paiement, remboursement par remboursement (un renvoi du même ne compte qu'une fois).
+async function cumulRembourse(paiement: string, d: Obj | null): Promise<number> {
+  const cle = `whop_rembourse:${paiement}`;
+  if (d) {
+    const statut = txt(d.status)?.toLowerCase();
+    const montant = statut === 'failed' || statut === 'canceled' ? 0 : argent(d.amount) ?? 0;
+    await q(`insert into meta (cle, valeur) values ($1, $2)
+             on conflict (cle) do update set valeur = (meta.valeur::jsonb || excluded.valeur::jsonb)::text`, [cle, JSON.stringify({ [txt(d.id) ?? 'unique']: montant })]);
+  }
+  const r = await one<{ valeur: string }>(`select valeur from meta where cle = $1`, [cle]);
+  return r ? Object.values(JSON.parse(r.valeur) as Record<string, number>).reduce((t, x) => t + x, 0) : 0;
+}
+
 export async function recevoirWhop(req: Request): Promise<{ statut: number; corps: Obj }> {
   const secret = await lireReglage('WHOP_WEBHOOK_SECRET');
   if (!secret) return { statut: 503, corps: { erreur: 'Whop secret missing: nothing is accepted' } };
@@ -82,8 +116,10 @@ export async function recevoirWhop(req: Request): Promise<{ statut: number; corp
   const idEv = req.headers.get('webhook-id') ?? txt(j.id);
   const d = estObj(j.data) ? j.data : {};
   if (!type || !idEv) return { statut: 400, corps: { erreur: 'missing type or ID' } };
-  const quand = dateIso(j.timestamp) ?? new Date().toISOString();
+  return traiterWhop(type, idEv, d, dateIso(j.timestamp) ?? new Date().toISOString());
+}
 
+async function traiterWhop(type: string, idEv: string, d: Obj, quand: string, differe = false): Promise<{ statut: number; corps: Obj }> {
   const estPaiement = type === 'payment.succeeded';
   const estRemboursement = type === 'refund.created' || type === 'refund.updated';
   // Un changement de résiliation (fin de période demandée ou annulée) change le statut, pas l'accès.
@@ -108,9 +144,11 @@ export async function recevoirWhop(req: Request): Promise<{ statut: number; corp
   const cle = adhesion ?? paiementId;
   if (!cle || !/^[A-Za-z0-9_-]{3,70}$/.test(cle)) return { statut: 200, corps: { recu: true, ignore: 'neither a membership nor a payment' } };
   const uuid = `wh_${cle}`;
-  const avant = await one<{ email: string; recu: string | null; remote_updated_at: Date | null; first_paid_at: Date | null; amount_excl_tax: string | null; currency: string | null; produit: string | null; titre: string | null; acces: boolean | null; mode: string | null; interval: string | null; abo: string | null; fin: Date | null }>(
+  const avant = await one<{ email: string; recu: string | null; remote_updated_at: Date | null; first_paid_at: Date | null; amount_excl_tax: string | null; currency: string | null; produit: string | null; titre: string | null; acces: boolean | null; mode: string | null; interval: string | null; abo: string | null; fin: Date | null; expire: Date | null; paye: Date | null; dernier: string | null }>(
     `select o.email, o.customer_order_url as recu, o.remote_updated_at, o.first_paid_at, o.amount_excl_tax, o.currency,
-            o.mode, o.interval, o.subscription_status as abo, o.current_period_ends_at as fin,
+            o.mode, o.interval, o.subscription_status as abo, o.current_period_ends_at as fin, o.expires_at as expire,
+            (select max(paid_at) from payments where order_uuid = o.uuid and status = 'succeeded') as paye,
+            (select status from payments where order_uuid = o.uuid order by paid_at desc nulls last limit 1) as dernier,
             (select product_uuid from order_items where order_uuid = o.uuid limit 1) as produit,
             (select title from order_items where order_uuid = o.uuid limit 1) as titre,
             (select is_fulfillable from order_items where order_uuid = o.uuid limit 1) as acces
@@ -122,26 +160,42 @@ export async function recevoirWhop(req: Request): Promise<{ statut: number; corp
   const relie = Boolean(produit && relies.has(produit));
   await noterDernier('whop', produitId ?? planId, relie);
 
+  if (estAdhesion && !email && !avant) {
+    if (relie) {
+      await mettreEnAttente(uuid, type, idEv, d, quand);
+      // Le paiement a pu passer entre-temps : l'adhésion s'applique alors tout de suite.
+      if (await one(`select uuid from orders where uuid = $1`, [uuid])) await reprendreAttente(uuid);
+    }
+    return { statut: 200, corps: { recu: true, gardee: false, raison: 'waiting for the payment', relie } };
+  }
+
   // L'accès : ouvert, fermé, ou inchangé (null).
   let acces: boolean | null = null;
   if (ACTIVATION.has(type) || estPaiement) acces = true;
   else if (DESACTIVATION.has(type)) acces = false;
   else if (type === 'membership.updated') { const s = txt(d.status); acces = s ? STATUTS_VALIDES.has(s) : null; }
-  if (estRemboursement) {
-    const rembourse = argent(d.amount);
-    const total = argent(p.total) ?? argent(p.subtotal) ?? (avant?.amount_excl_tax ? Number(avant.amount_excl_tax) : null);
-    const statutR = txt(d.status)?.toLowerCase();
-    if (rembourse !== null && total !== null && rembourse >= total - 0.01 && statutR !== 'failed' && statutR !== 'canceled') acces = false;
-  }
+  // Un paiement remboursé en entier, en une ou plusieurs fois, ferme l'accès si c'est le dernier paiement de l'abonné.
+  const payeA = dateIso(p.paid_at) ?? dateIso(p.created_at);
+  const cumul = paiementId ? await cumulRembourse(paiementId, estRemboursement && relie ? d : null) : 0;
+  const totalPaye = argent(p.total) ?? argent(p.subtotal) ?? (avant?.amount_excl_tax ? Number(avant.amount_excl_tax) : null);
+  const rendu = cumul > 0 && totalPaye !== null && cumul >= totalPaye - 0.01;
+  const payeDepuis = Boolean(avant?.paye && payeA && new Date(avant.paye) > new Date(payeA));
+  if (rendu) acces = payeDepuis ? null : false;
+  // Whop laisse l'adhésion « active » après un remboursement complet : seul un nouveau paiement rouvre l'accès.
+  const dejaRendu = estAdhesion && avant?.dernier === 'refunded';
+  if (dejaRendu) acces = false;
   // Un paiement plus ancien que la fermeture connue (renvoi tardif de Whop après un remboursement ou une
   // résiliation) ne rouvre pas l'accès : seul un paiement fait après la fermeture le rouvre.
   const payeLeBrut = estPaiement ? dateIso(d.paid_at) ?? dateIso(d.created_at) : null;
-  if (estPaiement && avant && avant.acces === false && avant.remote_updated_at && (!payeLeBrut || new Date(payeLeBrut) <= new Date(avant.remote_updated_at))) acces = false;
+  if (estPaiement && !rendu && avant && avant.acces === false && avant.remote_updated_at && (!payeLeBrut || new Date(payeLeBrut) <= new Date(avant.remote_updated_at))) acces = false;
   // Une résiliation ou une désactivation ne ferme l'accès qu'à la fin de la période payée ; seul un remboursement
   // complet le ferme tout de suite. La date de fin vient de Whop, sinon de ce que la base sait.
-  const rembourseTout = estRemboursement && acces === false;
-  const finPayee = dateIso(m.renewal_period_end) ?? dateIso(m.current_period_end) ?? (avant?.fin ? new Date(avant.fin).toISOString() : null);
-  const garde = acces === false && !rembourseTout && Boolean(finPayee && new Date(finPayee) > new Date());
+  const rembourseTout = (rendu && acces === false) || dejaRendu;
+  // Une période commencée après le dernier paiement n'a pas été payée (cartes refusées) : elle ne se garde pas.
+  const debut = dateIso(m.current_period_start);
+  const impaye = estAdhesion && (avant?.abo === 'past_due' || Boolean(debut && avant?.paye && new Date(avant.paye).getTime() < new Date(debut).getTime() - 86_400_000));
+  const finPayee = dateIso(m.renewal_period_end) ?? dateIso(m.current_period_end) ?? (avant?.expire ? new Date(avant.expire).toISOString() : null) ?? (avant?.fin ? new Date(avant.fin).toISOString() : null);
+  const garde = acces === false && !rembourseTout && !impaye && avant?.acces !== false && Boolean(finPayee && new Date(finPayee) > new Date());
   if (garde) acces = true;
   const ouvert = acces ?? avant?.acces ?? false;
 
@@ -155,16 +209,16 @@ export async function recevoirWhop(req: Request): Promise<{ statut: number; corp
   const paiements: PaiementNormalise[] = [];
   if (estPaiement && paiementId) {
     // Le reçu Whop du client : whop.com/billing/receipt/<pay_…>/.
-    paiements.push({ uuid: paiementId, status: 'succeeded', paid_at: payeLe, amount_excl_tax: ht, amount_incl_tax: ttc, refunded_amount_excl_tax: 0, currency: devise,
+    paiements.push({ uuid: paiementId, status: rendu ? 'refunded' : 'succeeded', paid_at: payeLe, amount_excl_tax: ht, amount_incl_tax: ttc,
+      refunded_amount_excl_tax: ttc && ht !== null ? Math.round(cumul * ht / ttc * 100) / 100 : cumul, currency: devise,
       receipt_url: /^pay_[A-Za-z0-9]+$/.test(paiementId) ? `https://whop.com/billing/receipt/${paiementId}/` : null });
   }
   if (estRemboursement && paiementId) {
     const ex = await one<{ status: string; paid_at: Date | null; amount_excl_tax: string | null; amount_incl_tax: string | null; currency: string | null }>(
       `select status, paid_at, amount_excl_tax, amount_incl_tax, currency from payments where uuid = $1`, [paiementId]);
-    const rembourse = argent(d.amount);
-    if (ex && rembourse !== null) {
-      const partHt = ex.amount_incl_tax && ex.amount_excl_tax ? rembourse * Number(ex.amount_excl_tax) / Number(ex.amount_incl_tax) : rembourse;
-      paiements.push({ uuid: paiementId, status: acces === false ? 'refunded' : (ex.status as PaiementNormalise['status']),
+    if (ex) {
+      const partHt = ex.amount_incl_tax && ex.amount_excl_tax ? cumul * Number(ex.amount_excl_tax) / Number(ex.amount_incl_tax) : cumul;
+      paiements.push({ uuid: paiementId, status: rendu ? 'refunded' : (ex.status as PaiementNormalise['status']),
         paid_at: ex.paid_at ? new Date(ex.paid_at).toISOString() : null, amount_excl_tax: ex.amount_excl_tax === null ? null : Number(ex.amount_excl_tax),
         amount_incl_tax: ex.amount_incl_tax === null ? null : Number(ex.amount_incl_tax), refunded_amount_excl_tax: Math.round(partHt * 100) / 100, currency: ex.currency });
     }
@@ -187,12 +241,13 @@ export async function recevoirWhop(req: Request): Promise<{ statut: number; corp
     : jours >= 360 ? 'year' : jours >= 175 ? 'semester' : jours >= 85 ? 'trimester' : jours >= 25 ? 'month' : 'biweekly';
   const statutM = txt(m.status);
   let abo: StatutAbonnement | null = (avant?.abo as StatutAbonnement | null) ?? null;
-  if (statutM === 'active' || statutM === 'trialing') abo = m.cancel_at_period_end === true ? 'canceling' : 'active';
+  if (statutM === 'active' || statutM === 'trialing') abo = m.cancel_at_period_end === true || (m.cancel_at_period_end === undefined && avant?.abo === 'canceling') ? 'canceling' : 'active';
   else if (statutM === 'past_due' || statutM === 'unresolved') abo = 'past_due';
   else if (statutM === 'canceled' || statutM === 'expired' || statutM === 'completed') abo = 'expired';
   if (garde) abo = 'canceling';
   else if (DESACTIVATION.has(type) || rembourseTout) abo = 'expired';
   else if (!abo) abo = ouvert ? 'active' : 'expired';
+  if (!ouvert && (abo === 'active' || abo === 'canceling')) abo = 'expired';
 
   // Un paiement ou un remboursement n'apporte que des montants : il passe même s'il arrive après un état plus récent.
   const monnaie = estPaiement || estRemboursement;
@@ -220,19 +275,20 @@ export async function recevoirWhop(req: Request): Promise<{ statut: number; corp
     // La page Whop où le client change de carte ou résilie : manage_url de l'adhésion.
     manage_url: txt(m.manage_url),
     created_at: avant ? null : quand,
-    updated_at: monnaie && avant?.remote_updated_at && new Date(avant.remote_updated_at) > new Date(quand) ? new Date(avant.remote_updated_at).toISOString() : quand,
+    updated_at: (monnaie || differe) && avant?.remote_updated_at && new Date(avant.remote_updated_at) > new Date(quand) ? new Date(avant.remote_updated_at).toISOString() : quand,
   };
 
   const idTrace = createHash('sha256').update(`whop:${idEv}`).digest('hex');
   if (!(await reserverEvenement(idTrace, `whop:${type}`, uuid))) return { statut: 200, corps: { recu: true, doublon: true } };
   let a: Awaited<ReturnType<typeof appliquerCommande>>;
   try {
-    a = await appliquerCommande(commande, monnaie);
+    a = await appliquerCommande(commande, monnaie || differe);
     await accueillir(a, ouvert);
   } catch (e) {
     await libererEvenement(idTrace);
     throw e;
   }
   await noterEvenement(idTrace, `whop:${type}`, uuid, a.gardee);
+  if (estPaiement && a.gardee) await reprendreAttente(uuid);
   return { statut: 200, corps: { recu: true, gardee: a.gardee, raison: a.raison ?? null, relie } };
 }
