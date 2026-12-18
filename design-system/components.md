@@ -105,6 +105,8 @@ title and gallery, then the card, then the text.
 
 - The gallery (`galerie-vente`) shows one view at 16:9, the video first. Thumbnails appear from two items; the one
   shown is ringed. An image is never cropped in the large view: the sides are filled with `fill`.
+- Every embedded player carries `color-scheme: light`: in dark mode, the browser otherwise paints the bars around a
+  video wider than 16:9 in white.
 - Nothing empty: no video, no image, no creator or no price, and the block is gone.
 - One primary action: the button of the card. With a Whop checkout in the page, it leads to it.
 
