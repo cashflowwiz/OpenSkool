@@ -16,7 +16,7 @@ from **Stripe** or **Whop**. The interface is in English.
 | For your members | For you (admin) |
 | --- | --- |
 | Courses › sections › lessons, video from YouTube, Vimeo, Wistia, Loom and more | Figures: MRR, ARR, revenue per day, revenue per subscriber |
-| Progress, "mark as done", thumbs up | Subscribers, churn (who left and when), gift an access; for each member, the lessons opened and finished and the share of each video watched |
+| Lesson text with tables, questions that unfold and one tab per part; progress, "mark as done", thumbs up | Subscribers, churn (who left and when), gift an access; for each member, the lessons opened and finished and the share of each video watched |
 | Comments under every lesson, notifications | Moderate comments and community posts |
 | Community: categories, polls, GIFs, attachments (you approve posts with links or files) | Content: courses, sections, lessons, drafts |
 | "My account": purchases, receipts, manage the subscription | Announcements by e-mail, call-to-action cards, tracking pixels |
@@ -363,7 +363,7 @@ It is a list of landmarks: not everything has to be built, least of all at the s
 | Pour vos membres | Pour vous (admin) |
 | --- | --- |
 | Formations › sections › leçons, vidéo YouTube, Vimeo, Wistia, Loom et d'autres | Chiffres : MRR, ARR, revenus par jour, revenu par abonné |
-| Progression, « fait », pouces | Abonnés, départs (qui est parti et quand), offrir un accès ; pour chaque membre, les leçons ouvertes et terminées et la part de chaque vidéo regardée |
+| Texte des leçons avec tableaux, questions à dérouler et un onglet par partie ; progression, « fait », pouces | Abonnés, départs (qui est parti et quand), offrir un accès ; pour chaque membre, les leçons ouvertes et terminées et la part de chaque vidéo regardée |
 | Commentaires sous chaque leçon, notifications | Modérer commentaires et publications |
 | Communauté : catégories, sondages, GIF, pièces jointes (vous validez les publications avec lien ou fichier) | Contenu : formations, sections, leçons, brouillons |
 | « My account » : achats, reçus, gérer son abonnement | Annonces par e-mail, encarts d'appel à l'action, pixels de suivi |

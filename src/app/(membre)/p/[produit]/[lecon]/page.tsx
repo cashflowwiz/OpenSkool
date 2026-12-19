@@ -4,10 +4,11 @@ import { exigerUtilisateur } from '@/lib/auth';
 import { q, one } from '@/lib/db';
 import { ctasActifs, leconPourMembre, ouvrable, produitParSlug, programme } from '@/lib/contenu';
 import { lireVideo } from '@/lib/video';
-import { markdownVersHtml } from '@/lib/markdown';
+import { markdownVersHtml, parties } from '@/lib/markdown';
 import { ilYa, initiales } from '@/lib/format';
 import { estAdmin } from '@/lib/config';
 import Nav from '@/components/Nav';
+import NavOnglets from '@/components/NavOnglets';
 import Programme from '@/components/Programme';
 import BoutonEnvoi from '@/components/BoutonEnvoi';
 import FormCommentaire from '@/components/FormCommentaire';
@@ -66,8 +67,13 @@ export default async function PageLecon({ params, searchParams }: { params: Prom
   const reponses = (id: string) => commentaires.filter((c) => c.parent_id === id);
 
   const video = l.lecon ? lireVideo(l.lecon.video_url) : null;
-  const texte = l.lecon?.body_md?.trim() ? markdownVersHtml(l.lecon.body_md) : '';
-  const ongletActif = onglet === 'commentaires' || !texte ? 'commentaires' : 'notes';
+  // Un texte en plusieurs parties (titres « # ») : un onglet par partie. Sinon, un seul onglet de notes.
+  const corps = l.lecon?.body_md?.trim() ? l.lecon.body_md : '';
+  const decoupe = parties(corps);
+  const notes = decoupe.length ? decoupe : corps ? [{ cle: 'notes', titre: 'Lesson notes', texte: corps }] : [];
+  const note = onglet === 'commentaires' ? undefined : notes.find((x) => x.cle === onglet) ?? notes[0];
+  const texte = note ? markdownVersHtml(note.texte) : '';
+  const ongletActif = note?.cle ?? 'commentaires';
   const chemin = `/p/${p.slug}/${slugLecon}`;
 
   const nomAffiche = (c: Commentaire) => (estAdmin(c.email) ? (c.name || 'Creator') : (c.name?.trim() || 'Member'));
@@ -198,14 +204,14 @@ export default async function PageLecon({ params, searchParams }: { params: Prom
                     </div>
                   </div>
 
-                  <nav className="onglets" role="tablist" style={{ marginBottom: 18 }}>
-                    {texte ? <Link href={`${chemin}`} scroll={false} role="tab" aria-selected={ongletActif === 'notes'}>Lesson notes</Link> : null}
+                  <NavOnglets actif={ongletActif} style={{ marginBottom: 18 }}>
+                    {notes.map((n, k) => <Link key={n.cle} href={k ? `${chemin}?onglet=${n.cle}` : chemin} scroll={false} role="tab" aria-selected={ongletActif === n.cle}>{n.titre}</Link>)}
                     <Link href={`${chemin}?onglet=commentaires`} scroll={false} role="tab" aria-selected={ongletActif === 'commentaires'}>
                       Comments{commentaires.length ? <span className="compte">{commentaires.length}</span> : null}
                     </Link>
-                  </nav>
+                  </NavOnglets>
 
-                  {ongletActif === 'notes' ? (
+                  {note ? (
                     <div className="prose" dangerouslySetInnerHTML={{ __html: texte }} />
                   ) : p.acces ? (
                     <div>

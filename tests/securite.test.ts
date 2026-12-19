@@ -6,7 +6,7 @@ import { q } from '../src/lib/db';
 import { appliquerCommande } from '../src/lib/paiements/commandes';
 import { signerWhop, verifierWhop } from '../src/lib/paiements/whop';
 import { signerStripe, verifierStripe } from '../src/lib/paiements/stripe';
-import { markdownVersHtml } from '../src/lib/markdown';
+import { markdownVersHtml, parties } from '../src/lib/markdown';
 import { lireVideo } from '../src/lib/video';
 import { cheminSur, normaliserEmail, urlSure } from '../src/lib/securite';
 import { chiffres } from '../src/lib/metriques';
@@ -177,4 +177,21 @@ test('commentaires : les liens sont reconnus, le texte ordinaire passe', async (
   const { contientLien } = await import('../src/lib/securite');
   for (const t of ['voir https://exemple.com', 'www.site.fr', 'mon canal t.me/truc', 'exemple.com', 'http://a.b']) assert.equal(contientLien(t), true, t);
   for (const t of ['Merci, super leçon.', 'On fait 3.5 % de marge', 'Fin de la phrase.Puis la suite', 'etc. et voilà']) assert.equal(contientLien(t), false, t);
+});
+
+test('une question à dérouler et un tableau restent sûrs', () => {
+  const q = markdownVersHtml('+++ Une <b>question</b> ?\nSa **réponse**.\n\n| a | b |\n|---|---|\n| 1 | 2 |\n+++\n\n+++ Une autre\nOui.\n+++');
+  assert.equal(q.match(/<details class="derouler">/g)?.length, 2);
+  assert.match(q, /<summary>Une &lt;b&gt;question&lt;\/b&gt; \?<\/summary>/);
+  assert.match(q, /<div class="tableau-boite"><table>[\s\S]*<\/table><\/div>/);
+});
+
+test('un texte se découpe en onglets à partir de deux titres', () => {
+  assert.deepEqual(parties('# Résumé\nun\n\n# Règles\n## a\n```\n# pas un titre\n```'), [
+    { cle: 'resume', titre: 'Résumé', texte: 'un\n\n' },
+    { cle: 'regles', titre: 'Règles', texte: '## a\n```\n# pas un titre\n```\n' },
+  ]);
+  assert.deepEqual(parties('# Seul\ntexte'), []);
+  assert.deepEqual(parties('avant\n# a\n# b'), []);
+  assert.equal(parties('# Commentaires\n# a')[0].cle, 'partie-1');
 });

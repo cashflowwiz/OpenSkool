@@ -48,7 +48,7 @@ export default async function AdminLecon({ params }: { params: Promise<{ id: str
             <label className="champ">
               <span>Text below the video</span>
               <textarea className="textarea code" name="body_md" defaultValue={l.body_md} placeholder={'## Key takeaways\n\n- Point one\n- Point two\n\n[Download the slides](https://…)'} />
-              <small>Markdown formatting: ## heading, **bold**, - list, [text](link).</small>
+              <small>Markdown formatting: ## heading, **bold**, - list, [text](link), tables. With at least two “# ” headings, each part gets its own tab. A question that unfolds: “+++ The question”, the answer below, then “+++” alone.</small>
             </label>
             <label className="champ"><span>URL</span><input className="input" name="slug" maxLength={80} defaultValue={l.slug} pattern="[a-z0-9-]+" /><small>/p/{l.pslug}/{l.slug}</small></label>
             <label className="case"><input type="checkbox" name="is_free_preview" defaultChecked={l.is_free_preview} /><span>Free preview: visible to members who don&apos;t have the course</span></label>

@@ -62,7 +62,18 @@ stacked for scrolling (`src/components/Onglets.tsx`, class `onglets`).
 - The chosen tab: `label` text in 600 with a 2px `tint` line under it; the others in `label-2`.
 - A quiet counter may follow the name (`compte`, `label-3`).
 - Sub-tabs are allowed inside a tab (Integrations: Payments, Giphy, Pixels); the address keeps the tab open.
-- On phones the row scrolls sideways, with no visible scrollbar.
+- On phones the row scrolls sideways, with no visible scrollbar, and the open tab is always brought into view
+  (`src/components/NavOnglets.tsx`).
+- A lesson text with at least two `# ` headings gets one tab per part, before Comments.
+
+## Lesson text
+
+Class `prose`, written in Markdown by the admin (`src/lib/markdown.ts`).
+
+- Tables: 15px, headers 13px in `label-2`, hairlines between the rows only, none after the last; a table wider than
+  the screen scrolls inside its own box, never the page.
+- A question that unfolds (`derouler`): a `fill-3` block with 12px corners, the question in 600, a chevron on the
+  right that flips when open, 8px between two questions. In Markdown: `+++ The question`, the answer, `+++`.
 
 ## Top bar
 

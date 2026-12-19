@@ -275,6 +275,19 @@ a.lecon-ligne:hover { background: var(--fill-3); }
 .prose blockquote { border-left: 3px solid var(--tint); padding: 2px 0 2px 16px; color: var(--label-2); }
 .prose img { border-radius: 12px; }
 .prose hr { border: 0; border-top: .5px solid var(--sep); }
+.prose .tableau-boite > table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.5; }
+.prose th { text-align: left; font-size: 13px; font-weight: 600; color: var(--label-2); padding: 8px 14px 8px 0; border-bottom: 1px solid var(--label-4); vertical-align: bottom; }
+.prose td { padding: 9px 14px 9px 0; border-bottom: .5px solid var(--sep); vertical-align: top; }
+.prose tr > :last-child { padding-right: 0; }
+.prose tbody tr:last-child td { border-bottom: 0; }
+.prose .derouler { background: var(--fill-3); border-radius: 12px; }
+.prose .derouler + .derouler { margin-top: 8px; }
+.prose .derouler summary { list-style: none; cursor: pointer; padding: 13px 44px 13px 16px; font-weight: 600; line-height: 1.45; position: relative; }
+.prose .derouler summary::-webkit-details-marker { display: none; }
+.prose .derouler summary::after { content: ''; position: absolute; right: 19px; top: 18px; width: 7px; height: 7px; border: solid var(--label-3); border-width: 0 1.75px 1.75px 0; transform: rotate(45deg); transition: transform .18s var(--ease); }
+.prose .derouler[open] summary::after { transform: translateY(4px) rotate(225deg); }
+.prose .derouler > div { padding: 0 16px 15px; }
+.prose .derouler > div > * + * { margin-top: 10px; }
 
 .verrou { position: relative; border-radius: var(--r); overflow: hidden; }
 .verrou .decor { aspect-ratio: 16 / 9; background: var(--cover); filter: blur(14px); transform: scale(1.1); }
