@@ -47,6 +47,10 @@ test('l’autorisation : PKCE, retour vérifié, accès d’une heure au plus', 
   assert.ok(!adresse.includes(l.verifieur));
   assert.equal(L.client(SITE, 'openskool').client_id, p.get('client_id'), 'le client se décrit à sa propre adresse');
   assert.ok(L.client(SITE, 'openskool').redirect_uris.includes(p.get('redirect_uri')));
+  for (const app of Object.keys(L.APPS)) {
+    const c = L.client(SITE, app);
+    for (const u of [c.client_id, c.client_uri, c.logo_uri, ...c.redirect_uris]) assert.equal(new URL(u).origin, SITE, `${app} : ExtraOrbital refuse une fiche qui cite un autre site (${u})`);
+  }
 
   const envois: URLSearchParams[] = [];
   globalThis.fetch = (async (_: unknown, i: RequestInit) => { envois.push(i.body as URLSearchParams); return Response.json({ access_token: 'SECRET', expires_in: 999_999 }); }) as typeof fetch;
