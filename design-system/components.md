@@ -48,6 +48,9 @@ A form field: the label above (`champ > span`, 13px, 600, `label-2`), the field,
 - A checkbox: `case`, the box on the left, the text on the right.
 - Fields stack with 16px between them (`form`); two side by side: `grille-2`, one column on phones.
 - A form that comes back with an error keeps everything typed (`garderSaisie`); it only clears once saved.
+- What is typed, picked or filled in by the browser before the page is ready (slow network) stays too. A field held by
+  React state and present in the first display carries `ref={reprendre(…)}`, a checkbox or a radio button
+  `ref={reprendreCoche(…)}` (`src/components/reprendre.ts`).
 
 ## Choice cards
 

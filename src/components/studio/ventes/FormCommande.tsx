@@ -8,6 +8,7 @@ import { appliquerCoupon, commander } from '@/app/paiement/actions';
 import { montant } from '@/lib/studio/argent';
 import { calculer, phraseAccord, phrasePrix, phraseSuite, texteBouton, type CouponVente, type PrixVente } from '@/lib/studio/ventes/calcul';
 import { PAYS } from '@/lib/studio/tunnels/pays';
+import { reprendre, reprendreCoche } from '@/components/reprendre';
 import ChampCarteEssai, { CARTE_VIDE, scenario } from './ChampCarteEssai';
 
 export interface PrixAffiche extends PrixVente { role: 'main' | 'bump'; titre: string | null; texte: string | null; image_url: string | null; physique: boolean; epuise: boolean }
@@ -41,8 +42,10 @@ export default function FormCommande({ etapeId, cle: cleServeur, prix, acheteur,
     if (apercu) return;
     try {
       const m = JSON.parse(sessionStorage.getItem(memoire) ?? 'null') as { saisie?: Partial<Saisie>; choisi?: string; pris?: string[] } | null;
-      if (m?.saisie) setSaisie((s) => ({ ...s, ...Object.fromEntries(Object.entries(m.saisie!).filter(([k, v]) => k in VIDE && typeof v === 'string' && v)) }));
-      if (m?.choisi && prix.some((p) => p.id === m.choisi && p.role === 'main' && !p.epuise)) setChoisi(m.choisi);
+      // Ce que le visiteur vient de taper ou de choisir passe avant ce qui était gardé.
+      const intact = (s: Saisie, k: string) => k in VIDE && s[k as keyof Saisie] === saisie[k as keyof Saisie];
+      if (m?.saisie) setSaisie((s) => ({ ...s, ...Object.fromEntries(Object.entries(m.saisie!).filter(([k, v]) => intact(s, k) && typeof v === 'string' && v)) }));
+      if (m?.choisi && prix.some((p) => p.id === m.choisi && p.role === 'main' && !p.epuise)) setChoisi((c) => (c === choisi ? m.choisi! : c));
     } catch { /* rien de gardé */ }
     // Revenu par le bouton « Précédent » du navigateur : la page reprend vie avec son bouton actif.
     const revenir = (e: PageTransitionEvent) => { if (e.persisted) setPart(false); };
@@ -61,11 +64,13 @@ export default function FormCommande({ etapeId, cle: cleServeur, prix, acheteur,
   const accord = phraseAccord(calcul, { offresSuivantes, fuseau });
   const occupe = attend || part;
 
+  const noter = (nom: keyof Saisie) => (v: string) => setSaisie((s) => ({ ...s, [nom]: v }));
+  const ajouter = (id: string) => (oui: boolean) => setPris((l) => (oui ? [...l, id] : l.filter((x) => x !== id)));
   const champ = (nom: keyof Saisie, label: string, auto: string, o: { type?: string; large?: boolean; facultatif?: boolean } = {}) => (
     <label className={`ve-champ${o.large ? ' large' : ''}`} data-faux={erreur?.champ === nom ? '' : undefined}>
       <span>{label}{o.facultatif ? <em>Optional</em> : null}</span>
-      <input name={nom} type={o.type ?? 'text'} autoComplete={auto} required={!o.facultatif} maxLength={200} value={saisie[nom]} aria-invalid={erreur?.champ === nom || undefined}
-        onChange={(e) => { const v = e.target.value; setSaisie((s) => ({ ...s, [nom]: v })); if (erreur?.champ === nom) setErreur(null); }} />
+      <input ref={reprendre(saisie[nom], noter(nom))} name={nom} type={o.type ?? 'text'} autoComplete={auto} required={!o.facultatif} maxLength={200} value={saisie[nom]} aria-invalid={erreur?.champ === nom || undefined}
+        onChange={(e) => { noter(nom)(e.target.value); if (erreur?.champ === nom) setErreur(null); }} />
     </label>
   );
 
@@ -104,7 +109,7 @@ export default function FormCommande({ etapeId, cle: cleServeur, prix, acheteur,
             <legend className="ve-partie"><h3>Choose your plan</h3></legend>
             {principaux.map((p) => (
               <label key={p.id} className="ve-option">
-                <input type="radio" name="prix" checked={p.id === choisi} disabled={p.epuise} onChange={() => setChoisi(p.id)} />
+                <input ref={reprendreCoche(p.id === choisi, () => setChoisi(p.id))} type="radio" name="prix" checked={p.id === choisi} disabled={p.epuise} onChange={() => setChoisi(p.id)} />
                 <b>{p.titre || (p.label && p.label !== p.offre ? p.label : p.offre)}</b>
                 <span className="ve-montant">{p.epuise ? 'Sold out' : p.type === 'one_time' ? phrasePrix(p) : ''}</span>
                 {p.type !== 'one_time' ? <p>{phrasePrix(p)}</p> : null}{p.texte ? <p>{p.texte}</p> : null}
@@ -132,7 +137,7 @@ export default function FormCommande({ etapeId, cle: cleServeur, prix, acheteur,
               {champ('zip', 'Postal code', 'postal-code')}
               {champ('state', 'State or region', 'address-level1', { facultatif: true })}
               <label className="ve-champ" data-faux={erreur?.champ === 'country' ? '' : undefined}><span>Country</span>
-                <select name="country" autoComplete="country" required value={saisie.country} onChange={(e) => { const v = e.target.value; setSaisie((s) => ({ ...s, country: v })); }}>
+                <select ref={reprendre(saisie.country, noter('country'))} name="country" autoComplete="country" required value={saisie.country} onChange={(e) => noter('country')(e.target.value)}>
                   <option value="">Choose</option>{PAYS.map((p) => <option key={p.code} value={p.code}>{p.nom}</option>)}
                 </select></label>
             </div>
@@ -143,7 +148,7 @@ export default function FormCommande({ etapeId, cle: cleServeur, prix, acheteur,
           <div className="ve-choix">
             {ajouts.map((p) => (
               <label key={p.id} className="ve-option ve-ajout">
-                <input type="checkbox" checked={pris.includes(p.id)} onChange={(e) => { const oui = e.target.checked; setPris((l) => (oui ? [...l, p.id] : l.filter((x) => x !== p.id))); }} />
+                <input ref={reprendreCoche(pris.includes(p.id), ajouter(p.id))} type="checkbox" checked={pris.includes(p.id)} onChange={(e) => ajouter(p.id)(e.target.checked)} />
                 <b>{p.titre || `Add ${p.offre}`}</b>
                 <span className="ve-montant">{p.type === 'one_time' ? `+${phrasePrix(p)}` : ''}</span>
                 {p.texte || p.type !== 'one_time' ? <p>{[p.type !== 'one_time' ? phrasePrix(p) : '', p.texte ?? ''].filter(Boolean).join('. ')}</p> : null}

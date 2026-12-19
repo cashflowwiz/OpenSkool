@@ -4,6 +4,7 @@
 import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { accepter, refuser, type Reponse } from '@/app/paiement/actions';
+import { reprendreCoche } from '@/components/reprendre';
 
 export interface Choix { id: string; offre: string; titre: string; prix: string; texte: string | null; description: string; aujourdhui_cents: number; suite: string; accord: string }
 
@@ -37,7 +38,7 @@ export default function FormOffre({ etapeId, choix, oui, non, apercu }: { etapeI
       {choix.length > 1 ? (
         <fieldset className="ve-choix">
           {choix.map((x) => (
-            <label key={x.id} className="ve-option"><input type="radio" name={`offre-${etapeId}`} checked={x.id === choisi} onChange={() => setChoisi(x.id)} /><b>{x.titre}</b><span />
+            <label key={x.id} className="ve-option"><input ref={reprendreCoche(x.id === choisi, () => setChoisi(x.id))} type="radio" name={`offre-${etapeId}`} checked={x.id === choisi} onChange={() => setChoisi(x.id)} /><b>{x.titre}</b><span />
               <p>{x.prix}{x.texte ? `. ${x.texte}` : ''}</p></label>
           ))}
         </fieldset>

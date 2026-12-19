@@ -2,6 +2,7 @@
 // Les réglages qui s'ouvrent selon un choix : la suite d'une inscription, la durée de l'offre, les prix d'un bon de commande.
 import { useState } from 'react';
 import Link from 'next/link';
+import { reprendre, reprendreCoche } from '@/components/reprendre';
 import type { PrixAffiche, PrixEtape } from '@/lib/studio/tunnels/etapes';
 
 type Choix = { id: string; nom: string };
@@ -11,7 +12,7 @@ export function ChampsSuite({ apres, adresse, message, suivante }: { apres: stri
   return (
     <>
       <label className="champ"><span>After sign-up</span>
-        <select className="select" name="after_optin" value={v} onChange={(e) => setV(e.target.value)}>
+        <select ref={reprendre(v, setV)} className="select" name="after_optin" value={v} onChange={(e) => setV(e.target.value)}>
           <option value="next">Open the next step{suivante ? ` (${suivante})` : ''}</option>
           <option value="url">Open an address</option>
           <option value="message">Show a message</option>
@@ -27,7 +28,7 @@ export function ChampsDelai({ actif, jours, etape, etapes }: { actif: boolean; j
   const [v, setV] = useState(actif);
   return (
     <>
-      <label className="case"><input type="checkbox" name="deadline" checked={v} onChange={(e) => setV(e.target.checked)} /><span>Close the offer for each visitor after a set time</span></label>
+      <label className="case"><input ref={reprendreCoche(v, setV)} type="checkbox" name="deadline" checked={v} onChange={(e) => setV(e.target.checked)} /><span>Close the offer for each visitor after a set time</span></label>
       {v ? (
         <div className="grille-2">
           <label className="champ"><span>Days</span><input className="input" name="days" type="number" min={1} max={365} defaultValue={jours} required />

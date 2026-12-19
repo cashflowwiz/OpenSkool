@@ -2,6 +2,7 @@
 // Répondre à un SMS, et marquer la conversation lue quand on l'ouvre.
 import { useActionState, useEffect, useRef, useState } from 'react';
 import BoutonEnvoi from '@/components/BoutonEnvoi';
+import { reprendre } from '@/components/reprendre';
 import { marquerFilLu, repondre } from '@/app/studio/sms/actions';
 import { lisser, LONGUEUR_MAX, taille } from '@/lib/studio/sms/segments';
 
@@ -27,7 +28,7 @@ export default function Reponse({ contact, cle, nom }: { contact: string; cle: s
       <input type="hidden" name="contact" value={contact} />
       <input type="hidden" name="cle" value={`${base}:${n}`} />
       <label className="sr" htmlFor="sms-reponse">Your message</label>
-      <textarea id="sms-reponse" name="corps" className="textarea" rows={1} maxLength={LONGUEUR_MAX} required placeholder={`Text ${nom}`} value={corps} onChange={(e) => setCorps(e.target.value)}
+      <textarea ref={reprendre(corps, setCorps)} id="sms-reponse" name="corps" className="textarea" rows={1} maxLength={LONGUEUR_MAX} required placeholder={`Text ${nom}`} value={corps} onChange={(e) => setCorps(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); form.current?.requestSubmit(); } }} />
       <BoutonEnvoi className="btn primaire sm" enCours="Sending…">Send</BoutonEnvoi>
       {etat.erreur ? <span className="small dm-erreur" role="alert">{etat.erreur}</span> : t.segments > 1 ? <span className="small faint" style={{ flexBasis: '100%' }}>{t.segments} segments</span> : null}

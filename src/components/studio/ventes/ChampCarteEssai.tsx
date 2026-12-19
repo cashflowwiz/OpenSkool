@@ -2,6 +2,7 @@
 // Le formulaire de carte du mode d'essai. Le numéro reste dans le navigateur : seul le scénario qu'il désigne part avec
 // la commande (acceptée, refusée, refusée au renouvellement). Aucun champ n'a de nom, rien ne s'envoie par mégarde.
 import { useState } from 'react';
+import { reprendre } from '@/components/reprendre';
 import type { CarteEssai } from '@/lib/studio/ventes/fournisseurs/types';
 
 const CARTES: { numero: string; label: string; cas: CarteEssai }[] = [
@@ -22,19 +23,22 @@ export function scenario(s: SaisieCarte): CarteEssai | null {
   return CARTES.find((c) => chiffres(c.numero) === n)?.cas ?? 'refus';
 }
 
-export default function ChampCarteEssai({ valeur, changer, erreur }: { valeur: SaisieCarte; changer: (s: SaisieCarte) => void; erreur?: string }) {
+export default function ChampCarteEssai({ valeur, changer, erreur }: { valeur: SaisieCarte; changer: (suite: (s: SaisieCarte) => SaisieCarte) => void; erreur?: string }) {
   const [touche, setTouche] = useState(false);
+  const poser = (x: Partial<SaisieCarte>) => changer((s) => ({ ...s, ...x }));
+  const numero = (v: string) => poser({ numero: grouper(v) }), cvc = (v: string) => poser({ cvc: v.replace(/\D/g, '') });
+  const expire = (v: string) => poser({ expire: v.replace(/^(\d{2})(\d)/, '$1/$2') });
   return (
     <div className="ve-essai">
       <div className="ve-essai-tete"><b>Test card</b><span>No real charge</span></div>
       <div className="ve-cartes" role="group" aria-label="Fill in a test card">
-        {CARTES.map((c) => <button key={c.numero} type="button" onClick={() => { setTouche(true); changer({ numero: c.numero, expire: '12/34', cvc: '123' }); }}>{c.label}</button>)}
+        {CARTES.map((c) => <button key={c.numero} type="button" onClick={() => { setTouche(true); poser({ numero: c.numero, expire: '12/34', cvc: '123' }); }}>{c.label}</button>)}
       </div>
       <label className="ve-champ" data-faux={erreur && !touche ? '' : undefined}><span>Card number</span>
-        <input inputMode="numeric" autoComplete="off" placeholder="4242 4242 4242 4242" value={valeur.numero} onChange={(e) => { setTouche(true); changer({ ...valeur, numero: grouper(e.target.value) }); }} /></label>
+        <input ref={reprendre(valeur.numero, numero)} inputMode="numeric" autoComplete="off" placeholder="4242 4242 4242 4242" value={valeur.numero} onChange={(e) => { setTouche(true); numero(e.target.value); }} /></label>
       <div className="ve-deux">
-        <label className="ve-champ"><span>Expires</span><input inputMode="numeric" autoComplete="off" placeholder="MM/YY" maxLength={7} value={valeur.expire} onChange={(e) => changer({ ...valeur, expire: e.target.value.replace(/^(\d{2})(\d)/, '$1/$2') })} /></label>
-        <label className="ve-champ"><span>CVC</span><input inputMode="numeric" autoComplete="off" placeholder="123" maxLength={4} value={valeur.cvc} onChange={(e) => changer({ ...valeur, cvc: e.target.value.replace(/\D/g, '') })} /></label>
+        <label className="ve-champ"><span>Expires</span><input ref={reprendre(valeur.expire, expire)} inputMode="numeric" autoComplete="off" placeholder="MM/YY" maxLength={7} value={valeur.expire} onChange={(e) => expire(e.target.value)} /></label>
+        <label className="ve-champ"><span>CVC</span><input ref={reprendre(valeur.cvc, cvc)} inputMode="numeric" autoComplete="off" placeholder="123" maxLength={4} value={valeur.cvc} onChange={(e) => cvc(e.target.value)} /></label>
       </div>
     </div>
   );

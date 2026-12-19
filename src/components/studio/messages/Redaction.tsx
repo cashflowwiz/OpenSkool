@@ -3,6 +3,7 @@
 // fonction que l'envoi.
 import { useRef, useState, useTransition, type KeyboardEvent } from 'react';
 import { apercuEmail } from '@/app/studio/emails/actions';
+import { reprendre } from '@/components/reprendre';
 import Cadre from './Cadre';
 import Variables, { type Variable } from './Variables';
 import { inserer, type ChampTexte } from './inserer';
@@ -14,6 +15,7 @@ const AJOUTS: Record<Ajouter, { titre: string; texte: string; adresse: string }>
 
 export default function Redaction({ subject, preview, body, champs }: { subject: string; preview: string; body: string; champs: Variable[] }) {
   const [v, setV] = useState({ subject, preview, body });
+  const ecrire = (x: Partial<typeof v>) => setV((s) => ({ ...s, ...x }));
   const [vue, setVue] = useState<'write' | 'light' | 'dark'>('write');
   const [rendu, setRendu] = useState<{ subject: string; html: string } | null>(null);
   const [enCours, commencer] = useTransition();
@@ -70,8 +72,8 @@ export default function Redaction({ subject, preview, body, champs }: { subject:
 
   return (
     <div className="form">
-      <label className="champ"><span>Subject</span><input className="input" name="subject" maxLength={300} value={v.subject} onFocus={noter} onChange={(e) => setV({ ...v, subject: e.target.value })} /></label>
-      <label className="champ"><span>Preview text <em>(optional)</em></span><input className="input" name="preview" maxLength={300} value={v.preview} onFocus={noter} onChange={(e) => setV({ ...v, preview: e.target.value })} /><small>Shown next to the subject in the inbox.</small></label>
+      <label className="champ"><span>Subject</span><input ref={reprendre(v.subject, (subject) => ecrire({ subject }))} className="input" name="subject" maxLength={300} value={v.subject} onFocus={noter} onChange={(e) => ecrire({ subject: e.target.value })} /></label>
+      <label className="champ"><span>Preview text <em>(optional)</em></span><input ref={reprendre(v.preview, (preview) => ecrire({ preview }))} className="input" name="preview" maxLength={300} value={v.preview} onFocus={noter} onChange={(e) => ecrire({ preview: e.target.value })} /><small>Shown next to the subject in the inbox.</small></label>
       <div className="champ">
         <div className="redac-tete">
           <span className="redac-label" id="redac-message">Message</span>
@@ -101,7 +103,7 @@ export default function Redaction({ subject, preview, body, champs }: { subject:
               <button type="button" className="btn discret sm" onClick={() => setAjout(null)}>Cancel</button>
             </div>
           ) : null}
-          <textarea ref={corps} className="textarea redac-corps" name="body_md" maxLength={100000} aria-labelledby="redac-message" value={v.body} onFocus={noter} onKeyDown={raccourcis} onChange={(e) => setV({ ...v, body: e.target.value })} />
+          <textarea ref={(e) => { corps.current = e; reprendre(v.body, (body) => ecrire({ body }))(e); }} className="textarea redac-corps" name="body_md" maxLength={100000} aria-labelledby="redac-message" value={v.body} onFocus={noter} onKeyDown={raccourcis} onChange={(e) => ecrire({ body: e.target.value })} />
         </div>
         {ecrit ? null : (
           <div className={`apercu${enCours ? ' attend' : ''}`} data-vue={vue}>
