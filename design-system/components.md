@@ -97,6 +97,7 @@ for 20px of padding).
 A course on the home page: a 16:9 cover with the title written on it, the title, a description of two lines at
 most, then progress (`carte produit`).
 
+- A title longer than 16 characters is written smaller on the cover (30px instead of 40px, class `longue`), on balanced lines.
 - With access: a progress bar (`barre`, `fill` track, `tint` fill) and the caption "3 / 8 lessons · 38 %".
 - Without access: a blurred cover with a padlock, and the link "See the program →" (`verrouille`).
 - Not published yet: a "Coming soon" badge.

@@ -31,7 +31,7 @@ export default async function PageProduit({ params }: { params: Promise<{ produi
             {p.acces ? (
               <div style={{ marginTop: 22, maxWidth: 420 }}>
                 <div className={`barre${pct === 100 ? ' vert' : ''}`}><i style={{ width: `${pct}%` }} /></div>
-                <div className="barre-legende"><span>{faites} / {lecons.length} lessons completed</span><span>{pct} %</span></div>
+                <div className="barre-legende"><span>{faites} / {lecons.length} lesson{lecons.length === 1 ? '' : 's'} completed</span><span>{pct} %</span></div>
                 {prochaine ? (
                   <Link href={`/p/${p.slug}/${prochaine.slug}`} className="btn primaire lg" style={{ marginTop: 18 }}>
                     {faites === 0 ? 'Start' : pct === 100 ? 'Start over' : 'Continue'} <Fleche size={16} />
@@ -46,7 +46,7 @@ export default async function PageProduit({ params }: { params: Promise<{ produi
             )}
           </div>
           <div className="couverture">
-            {p.cover_url ? <Couverture src={p.cover_url} prioritaire /> : null}<span className="lettre">{p.title}</span>
+            {p.cover_url ? <Couverture src={p.cover_url} prioritaire /> : null}<span className={`lettre${p.title.length > 16 ? ' longue' : ''}`}>{p.title}</span>
           </div>
         </div>
 

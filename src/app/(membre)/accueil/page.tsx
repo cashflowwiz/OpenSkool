@@ -45,7 +45,7 @@ export default async function Accueil() {
               return (
                 <Link key={p.id} href={`/p/${p.slug}`} className={`carte produit${p.acces ? '' : ' verrouille'}`}>
                   <div className="couverture">
-                    {p.cover_url ? <Couverture src={p.cover_url} prioritaire /> : null}<span className="lettre">{p.title}</span>
+                    {p.cover_url ? <Couverture src={p.cover_url} prioritaire /> : null}<span className={`lettre${p.title.length > 16 ? ' longue' : ''}`}>{p.title}</span>
                     {!p.acces ? <span className="cadenas"><span><Cadenas size={20} /></span></span> : null}
                   </div>
                   <div className="corps">
@@ -58,7 +58,7 @@ export default async function Accueil() {
                       {p.acces ? (
                         <>
                           <div className={`barre${pct === 100 ? ' vert' : ''}`}><i style={{ width: `${pct}%` }} /></div>
-                          <div className="barre-legende"><span>{p.faites} / {p.total} lessons</span><span>{pct} %</span></div>
+                          <div className="barre-legende"><span>{p.faites} / {p.total} lesson{p.total === 1 ? '' : 's'}</span><span>{pct} %</span></div>
                         </>
                       ) : (
                         <span className="lien small">See the program →</span>

@@ -175,7 +175,7 @@ img { max-width: 100%; display: block; }
 .produit:hover { transform: translateY(-2px); }
 .couverture { position: relative; aspect-ratio: 16 / 9; background: var(--cover); overflow: hidden; }
 .couverture img { width: 100%; height: 100%; object-fit: cover; }
-.couverture .lettre { position: absolute; inset: 0; display: grid; place-items: center; color: rgba(255,255,255,.92); font: 700 40px/1 var(--font-display); letter-spacing: -.03em; padding: 0 20px; text-align: center; }
+.couverture .lettre { position: absolute; inset: 0; display: grid; place-items: center; color: rgba(255,255,255,.92); font: 700 40px/1 var(--font-display); letter-spacing: -.03em; padding: 0 20px; text-align: center; text-wrap: balance; }
 /* Le titre reste écrit sur l'image de couverture. */
 .couverture img + .lettre { background: rgba(0,0,0,.30); color: #fff; text-shadow: 0 2px 18px rgba(0,0,0,.6); }
 .produit.verrouille .couverture-img, .produit.verrouille .couverture .lettre { filter: blur(6px) saturate(.7); transform: scale(1.06); }
