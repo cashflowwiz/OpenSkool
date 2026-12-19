@@ -9,7 +9,9 @@ It is the same software as [OpenFunnel](https://github.com/cashflowwiz/OpenFunne
 community. The day you want funnels, offers, emails, texts, automations and affiliates, turn them on in admin › Settings ›
 Tools: your courses, your members and your payments stay where they are.
 
-**[English](#english)** · **[Français](#français)** · **[What's new](CHANGELOG.md)**
+**[Launch with EO](https://openfunnel.org/launch/openskool)** · **[See the page and the screens](https://openskool.eo.live)** · **[What's new](CHANGELOG.md)**
+
+**[English](#english)** · **[Français](#français)**
 
 ---
 
@@ -50,7 +52,8 @@ before `npm run dev`, then log in as `admin@example.com`.
 
 The first visit opens `/installation`, four steps:
 
-1. **Account**: the setup code, then your name and e-mail. You become the trainer and administrator.
+1. **Account**: your e-mail, the setup code (the launch page fills it in; locally, the terminal prints it), then your name.
+   You become the trainer and administrator.
 2. **Brand**: the name of your school, a logo (PNG, JPEG or WebP, 1 MB max), a colour, a support e-mail
    and the links shown in the footer.
 3. **What to start with**: courses and community (already chosen), or everything; and two sample courses if you want them.
@@ -58,13 +61,22 @@ The first visit opens `/installation`, four steps:
 
 Everything set here can be changed later in the admin.
 
-If the code is lost: locally, restart `npm run dev` (a new one is printed each time). Online, either read
-the server log again, or set `SETUP_TOKEN` to a code of your choice (8 characters or more) and restart.
+Keep the setup code: online, it logs you back in until the site has an e-mail service, then it opens nothing. If it is
+lost: locally, restart `npm run dev` (a new one is printed each time); online, read the server log again, or set
+`SETUP_TOKEN` to a code of your choice (8 characters or more) and restart.
 
 ### 3. Put it online with ExtraOrbital (recommended)
 
 [ExtraOrbital](https://extraorbital.dev) hosts the site, its Postgres database and its e-mail sending,
-and fills most settings by itself from `.env.example`. Three commands:
+and fills most settings by itself from `.env.example`.
+
+**From your browser.** Open **[openfunnel.org/launch/openskool](https://openfunnel.org/launch/openskool)**, name your site and allow access to your
+ExtraOrbital account. About a minute later, the page gives you its address and its setup code, and opens the first run. No
+terminal, nothing to install. The *Update a site* tab puts the latest version on a site launched there: your content, your
+members and your settings stay. The access you give lasts an hour at most, is used for nothing else and is never stored.
+With several teams on ExtraOrbital, the site goes into your default one.
+
+**From a terminal**, in this folder:
 
 ```bash
 npx extraorbital add neon          # a Postgres database for the project
@@ -80,7 +92,9 @@ What ExtraOrbital fills for you, at every deploy:
 - `ADMIN_EMAILS`: the e-mail of the account that deploys;
 - `POSTGRES_URL`: from the `neon` database.
 
-**Your own domain and e-mails.** Login codes must be e-mailed, so the site needs a sending domain:
+**Your own domain and e-mails.** Login codes must be e-mailed, so the site needs a sending domain. In your browser: open
+your project on ExtraOrbital, connect or buy a domain in its *Domains* tab and make it the primary one, then choose
+*Update a site* on the launch page. From a terminal:
 
 ```bash
 npx extraorbital domains check myacademy        # available names and prices
@@ -217,7 +231,8 @@ gets access. *Stop link* stops new entries; *Stop and remove access* also closes
 
 - **No password.** Login by a 6-digit code or a link, single use, valid 15 minutes, stored as a hash;
   5 tries per code and 10 wrong codes per address per day; the same answer whether the address is a
-  member or not. Sessions are stored in the database and revocable, in an `__Host-` httpOnly cookie.
+  member or not. Sessions are stored in the database and revocable, in an `__Host-` httpOnly cookie. While a
+  site has no e-mail service, its administrator, and nobody else, logs in with the setup code.
 - **The first run is protected** by the setup code, so nobody can claim a fresh site before you.
 - **Payments**: every webhook is signed and checked in constant time on the raw body; Stripe state is
   read again from Stripe's API. Access comes only from the provider's confirmed state.
@@ -330,8 +345,8 @@ It is a list of landmarks: not everything has to be built, least of all at the s
 
 **Installation and updates**
 - Guided deployment on ExtraOrbital, step-by-step first run: *Done.*
-- A "Launch with EO" button on the product's site: install in one click, no terminal. *Partly: the presentation page (site/index.html, online at https://openskool.eo.live) has the button; it opens ExtraOrbital's "Add to ExtraOrbital" screen, which creates the project and its database. ExtraOrbital offers no public button yet that deploys a GitHub repository in one click (checked on 16 December 2026), so the code still goes online with `npx extraorbital deploy`.*
-- Receive product updates without losing settings: customers get the fixes. *To do.*
+- A "Launch with EO" button on the product's site: a name, an approval, and the site is online, no terminal. *Done: https://openfunnel.org/launch/openskool.*
+- Receive product updates without losing settings: customers get the fixes. *Done on ExtraOrbital, when you ask for it: the "Update a site" tab of the same page. Changes made to the code itself are replaced.*
 - Automatic backups and restore: nothing gets lost. *To do, depends on the host.*
 - Self-hosting with Docker actually tried: *to do, the files are ready but untested.*
 - An online demo site: customers try before buying. *To do.*
@@ -436,7 +451,8 @@ Pour un site déjà rempli (24 clients fictifs, revenus, commentaires) : `npm ru
 
 La première visite ouvre `/installation`, en quatre étapes :
 
-1. **Compte** : le code d'installation, puis votre nom et votre e-mail. Vous devenez formateur et administrateur.
+1. **Compte** : votre e-mail, le code d'installation (la page de lancement le remplit ; en local, le terminal l'affiche),
+   puis votre nom. Vous devenez formateur et administrateur.
 2. **Marque** : le nom de votre école, un logo (PNG, JPEG ou WebP, 1 Mo au plus), une couleur, un e-mail
    de support et les liens du pied de page.
 3. **Point de départ** : les formations et la communauté (déjà choisies), ou tout ; et deux formations d'exemple si vous les voulez.
@@ -444,13 +460,22 @@ La première visite ouvre `/installation`, en quatre étapes :
 
 Tout se modifie ensuite dans l'admin.
 
-Code perdu : en local, relancez `npm run dev` (un nouveau code s'affiche à chaque démarrage). En ligne,
-relisez le journal du serveur, ou posez `SETUP_TOKEN` (8 caractères ou plus, au choix) et redémarrez.
+Gardez le code d'installation : en ligne, il vous reconnecte tant que le site n'a pas de service d'e-mail, puis il n'ouvre
+plus rien. Code perdu : en local, relancez `npm run dev` (un nouveau code s'affiche à chaque démarrage) ; en ligne, relisez
+le journal du serveur, ou posez `SETUP_TOKEN` (8 caractères ou plus, au choix) et redémarrez.
 
 ### 3. Mettre en ligne avec ExtraOrbital (recommandé)
 
 [ExtraOrbital](https://extraorbital.dev) héberge le site, sa base Postgres et l'envoi de ses e-mails, et
-remplit seul la plupart des réglages à partir de `.env.example`. Trois commandes :
+remplit seul la plupart des réglages à partir de `.env.example`.
+
+**Depuis votre navigateur.** Ouvrez **[openfunnel.org/launch/openskool](https://openfunnel.org/launch/openskool)**, donnez un nom à votre site et autorisez l'accès à votre
+compte ExtraOrbital. Une minute plus tard environ, la page vous donne son adresse et son code d'installation, et ouvre le
+premier démarrage. Pas de terminal, rien à installer. L'onglet *Update a site* met la dernière version sur un site lancé
+de là : votre contenu, vos membres et vos réglages restent. L'accès donné dure une heure au plus, ne sert à rien d'autre et
+n'est jamais gardé. Avec plusieurs équipes chez ExtraOrbital, le site va dans celle par défaut.
+
+**Depuis un terminal**, dans ce dossier :
 
 ```bash
 npx extraorbital add neon          # une base Postgres pour le projet
@@ -467,8 +492,9 @@ Ce qu'ExtraOrbital remplit pour vous, à chaque mise en ligne :
 - `ADMIN_EMAILS` : l'e-mail du compte qui déploie ;
 - `POSTGRES_URL` : depuis la base `neon`.
 
-**Votre domaine et vos e-mails.** Les codes de connexion partent par e-mail : le site a besoin d'un
-domaine d'envoi.
+**Votre domaine et vos e-mails.** Les codes de connexion partent par e-mail : le site a besoin d'un domaine d'envoi. Dans
+votre navigateur : ouvrez votre projet chez ExtraOrbital, reliez ou achetez un domaine dans son onglet *Domains* et faites-en
+le domaine principal, puis choisissez *Update a site* sur la page de lancement. Depuis un terminal :
 
 ```bash
 npx extraorbital domains check monecole          # noms libres et prix
@@ -612,7 +638,8 @@ habituel, et c'est seulement alors que l'accès s'ouvre. « Stop link » empêch
 
 - **Pas de mot de passe.** Connexion par code à 6 chiffres ou par lien, à usage unique, valable 15 minutes,
   gardé par empreinte ; 5 essais par code et 10 codes faux par adresse et par jour ; même réponse que
-  l'adresse soit membre ou non. Sessions en base, révocables, cookie `__Host-` httpOnly.
+  l'adresse soit membre ou non. Sessions en base, révocables, cookie `__Host-` httpOnly. Tant qu'un site n'a pas
+  de service d'e-mail, son administrateur, et lui seul, se connecte avec le code d'installation.
 - **Le premier démarrage est protégé** par le code d'installation : personne ne peut prendre un site neuf
   avant vous.
 - **Paiements** : chaque webhook est signé et vérifié en temps constant sur le corps brut ; l'état Stripe
@@ -727,8 +754,8 @@ C'est une liste de repères : tout n'est pas à faire, et surtout pas au début.
 
 **Installation et mises à jour**
 - Mise en ligne guidée sur ExtraOrbital, premier démarrage pas à pas : *Fait.*
-- Un bouton « Launch with EO » sur le site du produit : installer en un clic, sans terminal. *En partie : la page de présentation (site/index.html, en ligne sur https://openskool.eo.live) porte le bouton ; il ouvre l'écran « Add to ExtraOrbital », qui crée le projet et sa base. ExtraOrbital n'offre pas encore de bouton public qui met en ligne un dépôt GitHub en un clic (vérifié le 16 décembre 2026) : le code part donc encore en ligne par `npx extraorbital deploy`.*
-- Recevoir les mises à jour du produit sans perdre ses réglages : le client profite des correctifs. *À faire.*
+- Un bouton « Launch with EO » sur le site du produit : un nom, une autorisation, et le site est en ligne, sans terminal. *Fait : https://openfunnel.org/launch/openskool.*
+- Recevoir les mises à jour du produit sans perdre ses réglages : le client profite des correctifs. *Fait chez ExtraOrbital, à votre demande : l'onglet « Update a site » de la même page. Les changements faits dans le code lui-même sont remplacés.*
 - Sauvegardes automatiques et restauration : rien ne se perd. *À faire, selon l'hébergeur.*
 - Installation sur son propre serveur essayée pour de vrai : *à faire, le fichier est prêt mais pas essayé.*
 - Site de démonstration en ligne : le client essaie avant d'acheter. *À faire.*

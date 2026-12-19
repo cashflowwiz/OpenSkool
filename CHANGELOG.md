@@ -4,6 +4,10 @@ Everything published on GitHub, the latest first. OpenFunnel and OpenSkool are t
 
 ## 2026-12-19
 
+### Launch from your browser
+- [The launch page](https://openfunnel.org/launch) puts your own site online: type a name, allow access to your ExtraOrbital account, and it's ready in about a minute. No terminal, nothing to install.
+- The same page updates your site later. Your content, your members and your settings stay.
+
 ### Bring your systeme.io account over
 - Paste a key from your account, and OpenFunnel reads it: contacts with their tags and fields, courses with their modules and their students, products, prices, coupon codes, funnels with their pages, emails and automation rules.
 - You see what comes over before anything is added. Nothing changes in systeme.io, and importing again adds nothing twice.
