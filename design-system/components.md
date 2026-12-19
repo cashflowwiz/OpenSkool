@@ -174,3 +174,24 @@ the tones differ only by grey strength: the word carries the meaning.
 ## Empty state
 
 What an empty list shows: one bold line saying what is missing, one sentence saying what to do (`vide`).
+
+## Public site
+
+The pages of `site/`: plain HTML that reads without JavaScript, in the colours and type of the product. OpenSkool has one
+page; OpenFunnel's are put together by `site/build.mjs`.
+
+- **Bar**: the name, the tabs, "Launch with EO". Under 900px wide, the tabs take their own row under it, the first one
+  aligned with the text of the page.
+- **Buttons**: "Launch with EO" never goes without "View on GitHub". A link that leaves the site opens a new tab.
+- **Feature card** (`fonction`): an icon on a `fill` square, the name, two lines. The whole card is the link, with a
+  chevron at the top right that moves 2px on hover.
+- **Comparison card** (`rival`): "OpenFunnel vs X" and where its price starts, nothing else.
+- **Updates** (`jour`, `fait`): the date on the left, what changed on the right, a hairline between two days, the latest
+  day first. The text is `CHANGELOG.md`.
+- **Article** (`article`), for a feature or a comparison: one reading column of 820px, no tabs. In this order: the way
+  back, the title, one paragraph, the two buttons, the date, then the box that sums it up (`bref`), opened by the two
+  prices on a comparison.
+- **Table of an article**: two or three columns, never more, the product first, in 500. Its header stays in view under the
+  bar while the table is read. On phones, each row gives its name, then the two answers side by side: nothing to swipe.
+- **Footer** (`pied`), on every page: the name and what the license allows, then Features, OpenFunnel vs., Project. Two
+  columns under 900px.

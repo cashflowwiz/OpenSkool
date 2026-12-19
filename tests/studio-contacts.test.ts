@@ -31,6 +31,22 @@ test('un import complète, n\'écrase pas par du vide, garde les désinscrits', 
   const tags = (await q<{ name: string }>(`select t.name from contact_tags c join tags t on t.id = c.tag_id where c.contact_id = $1 order by 1`, [lea.id])).map((t) => t.name);
   assert.deepEqual(tags, ['Import mars', 'Lead', 'VIP']);
 });
+test('un import ne réinscrit personne, quels que soient les mots de l\'outil quitté', async () => {
+  const etats = async (fichier: string) => {
+    await importerContacts(fichier, {});
+    return Promise.all(fichier.split('\n').slice(1).map(async (l) => (await contactParEmail(l.split(',')[0]))!.email_status));
+  };
+  assert.deepEqual(await etats('Email,Subscription Status\np1@example.com,Subscribed\np2@example.com,Not subscribed\np3@example.com,Unconfirmed\np4@example.com,UNSUBSCRIBED'),
+    ['active', 'unsubscribed', 'unconfirmed', 'unsubscribed']);
+  assert.deepEqual(await etats('Email,Email Marketing Status\nm1@example.com,opted_out\nm2@example.com,NEVER_SUBSCRIBED\nm3@example.com,opted in\nm4@example.com,'),
+    ['unsubscribed', 'unsubscribed', 'active', 'active']);
+  assert.deepEqual(await etats('Email,Unsubscribed\nu1@example.com,true\nu2@example.com,false\nu3@example.com,2026-03-04\nu4@example.com,'),
+    ['unsubscribed', 'active', 'unsubscribed', 'active']);
+  assert.deepEqual(await etats('Email,Unsubscribed from marketing emails,Accepts marketing\nc1@example.com,true,\nc2@example.com,false,yes\nc3@example.com,,no'),
+    ['unsubscribed', 'active', 'unsubscribed']);
+  // Quelqu'un qui reçoit déjà nos e-mails ne repasse pas en attente.
+  assert.deepEqual(await etats('Email,Status\np1@example.com,Pending'), ['active']);
+});
 test('un nouveau numéro repart sans accord SMS', async () => {
   const { contact } = await enregistrerContact({ email: 'num@example.com', phone: '+33612345678' });
   await changerStatutSms(contact.id, 'opted_in', { wording: 'ok' });

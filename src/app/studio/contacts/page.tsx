@@ -55,7 +55,7 @@ export default async function Contacts({ searchParams }: { searchParams: Promise
         <div className="carte pad" style={{ maxWidth: 620 }}>
           <FormAdmin action={importer} bouton="Import contacts" enCours="Importing…">
             <label className="champ"><span>CSV file</span><input className="input" type="file" name="fichier" accept=".csv,text/csv" required />
-              <small>The first row names the columns: Email, First name, Last name, Phone, Tags, and the names of your custom fields.</small></label>
+              <small>The first row names the columns: Email, First name, Last name, Phone, Tags, Status, and the names of your custom fields. People marked as unsubscribed stay unsubscribed.</small></label>
             <div className="grille-2">
               <label className="champ"><span>Tag to add <em>(optional)</em></span><input className="input" name="tag" maxLength={60} list="tags-import" /><datalist id="tags-import">{listeTags.map((t) => <option key={t.id} value={t.name} />)}</datalist></label>
               <label className="champ"><span>Country code <em>(optional)</em></span><input className="input" name="indicatif" inputMode="tel" placeholder="+1" maxLength={5} /><small>For phone numbers written without one.</small></label>

@@ -9,7 +9,7 @@ It is the same software as [OpenFunnel](https://github.com/cashflowwiz/OpenFunne
 community. The day you want funnels, offers, emails, texts, automations and affiliates, turn them on in admin › Settings ›
 Tools: your courses, your members and your payments stay where they are.
 
-**[English](#english)** · **[Français](#français)**
+**[English](#english)** · **[Français](#français)** · **[What's new](CHANGELOG.md)**
 
 ---
 
@@ -340,36 +340,36 @@ It is a list of landmarks: not everything has to be built, least of all at the s
 - Open a member's access from another tool (Zapier, automatic address): without going through the admin. *To do.*
 - Already there, as on Skool: custom address, support e-mail, dashboard, Meta pixel, Google Ads tracking, access opened on payment with no approval step.
 
-**Compared with Skool's two plans** (Skool's pricing page, help center and interface, read on 16 December 2026)
+**Compared with Skool's two plans** (Skool's pricing page, help center and interface, read on December 19, 2026)
 
-| | Skool Hobby | Skool Pro | OpenSkool |
+|  | OpenSkool | Skool Hobby | Skool Pro |
 | --- | --- | --- | --- |
-| Price | $9/month | $99/month | Free; you pay your host |
-| Fee on each sale | 10% + 30¢ | 2.9% + 30¢ (3.9% above $899) | None (only Stripe's or Whop's own fee) |
-| Members, courses, videos | Unlimited | Unlimited | Unlimited (videos on YouTube, Vimeo, Wistia, Loom…) |
-| Community feed | Yes | Yes | Done |
-| Private messages between members | Yes | Yes | Done |
-| Points, levels, leaderboards | Yes | Yes | Done |
-| Courses unlocked by purchase, by level or after a number of days | Yes | Yes | Partly: by purchase only |
-| Paid tiers, free trial, yearly, lifetime | Yes | Yes | Done with everything on |
-| Calendar and events | Yes | Yes | To do |
-| Live video calls | Unlimited | Unlimited | To do |
-| Your own address | No | Yes | Done |
-| Affiliates | No | Yes | Done with everything on |
-| Admins and moderators | 1 | Up to 30 | Partly: several admins, same rights |
-| Webinars | No | Yes | To do |
-| Analytics | Members, revenue, traffic, conversion | Plus revenue per member, lifetime value, retention cohorts | MRR, ARR, revenue per subscriber, churn, activity, sales page conversion |
-| "Powered by Skool" banner, other communities suggested to your members | Shown | Can be hidden | Never shown |
+| Price | Free; you pay your host | $9/month | $99/month |
+| Fee on each sale | None (only Stripe's or Whop's own fee) | 10% + 30¢ | 2.9% + 30¢ (3.9% above $899) |
+| Members, courses, videos | Unlimited (videos on YouTube, Vimeo, Wistia, Loom…) | Unlimited | Unlimited |
+| Community feed | Done | Yes | Yes |
+| Private messages between members | Done | Yes | Yes |
+| Points, levels, leaderboards | Done | Yes | Yes |
+| Courses unlocked by purchase, by level or after a number of days | Partly: by purchase only | Yes | Yes |
+| Paid tiers, free trial, yearly, lifetime | Done with everything on | Yes | Yes |
+| Calendar and events | To do | Yes | Yes |
+| Live video calls | To do | Unlimited | Unlimited |
+| Your own domain | Done | No | No, a name you choose on skool.com |
+| Affiliates | Done with everything on | No | Yes |
+| Admins and moderators | Partly: several admins, same rights | 1 | Up to 30 |
+| Webinars | To do | No | Yes |
+| Analytics | MRR, ARR, revenue per subscriber, churn, activity, sales page conversion | Members, revenue, traffic, conversion | Plus revenue per member, lifetime value, retention cohorts |
+| "Powered by Skool" banner, other communities suggested to your members | Never shown | Shown | Can be hidden |
 | **Plugins** | | | |
-| Questions asked on joining | Yes | Yes | To do |
-| Chat unlocked from a level | Yes | Yes | To do |
-| Posting unlocked from level 2 or 3 | Yes | Yes | To do |
-| Automatic message to new members | No | Yes | To do |
-| Welcome video | No | Yes | To do |
-| Video shown to someone who cancels | No | Yes | To do |
-| Zapier, webhook to open an access | No | Yes | To do |
-| Meta pixel, Google Ads tracking | No | Yes | Done (plus Google Analytics and TikTok) |
-| Useful links on the community card | No | Yes | Partly: the footer links |
+| Questions asked on joining | To do | Yes | Yes |
+| Chat unlocked from a level | To do | Yes | Yes |
+| Posting unlocked from level 2 or 3 | To do | Yes | Yes |
+| Automatic message to new members | To do | No | Yes |
+| Welcome video | To do | No | Yes |
+| Video shown to someone who cancels | To do | No | Yes |
+| Zapier, webhook to open an access | To do | No | Yes |
+| Meta pixel, Google Ads tracking | Done (plus Google Analytics and TikTok) | No | Yes |
+| Useful links on the community card | Partly: the footer links | No | Yes |
 
 **Selling it as a product**
 - Choose the model: hosted subscription service, or a template to install yourself: everything else depends on it. *Decided: free and open source, for anyone to install.*
@@ -721,36 +721,36 @@ C'est une liste de repères : tout n'est pas à faire, et surtout pas au début.
 - Ouvrir l'accès d'un membre depuis un autre outil (Zapier, adresse automatique) : sans passer par l'admin. *À faire.*
 - Déjà là, comme chez Skool : adresse personnalisée, e-mail du support, tableau de bord, pixel Meta, suivi Google Ads, accès ouvert dès le paiement sans validation.
 
-**Face aux deux forfaits de Skool** (page des prix, aide et interface de Skool, lues le 16 décembre 2026)
+**Face aux deux forfaits de Skool** (page des prix, aide et interface de Skool, lues le 19 décembre 2026)
 
-| | Skool Hobby | Skool Pro | OpenSkool |
+|  | OpenSkool | Skool Hobby | Skool Pro |
 | --- | --- | --- | --- |
-| Prix | 9 $/mois | 99 $/mois | Gratuit ; vous payez votre hébergeur |
-| Frais sur chaque vente | 10 % + 0,30 $ | 2,9 % + 0,30 $ (3,9 % au-delà de 899 $) | Aucun (seulement ceux de Stripe ou Whop) |
-| Membres, formations, vidéos | Illimités | Illimités | Illimités (vidéos sur YouTube, Vimeo, Wistia, Loom…) |
-| Fil de la communauté | Oui | Oui | Fait |
-| Messages privés entre membres | Oui | Oui | Fait |
-| Points, niveaux, classements | Oui | Oui | Fait |
-| Formations ouvertes par achat, par niveau ou après un nombre de jours | Oui | Oui | En partie : par achat seulement |
-| Paliers payants, essai gratuit, annuel, à vie | Oui | Oui | Fait avec tout ouvert |
-| Calendrier et événements | Oui | Oui | À faire |
-| Appels vidéo en direct | Illimités | Illimités | À faire |
-| Votre propre adresse | Non | Oui | Fait |
-| Affiliés | Non | Oui | Fait avec tout ouvert |
-| Administrateurs et modérateurs | 1 | Jusqu'à 30 | En partie : plusieurs administrateurs, mêmes droits |
-| Webinaires | Non | Oui | À faire |
-| Statistiques | Membres, revenus, trafic, conversion | En plus : revenu par membre, valeur sur la durée, cohortes de rétention | MRR, ARR, revenu par abonné, départs, activité, conversion de la page de vente |
-| Bandeau « Powered by Skool », autres communautés suggérées à vos membres | Affichés | Masquables | Jamais affichés |
+| Prix | Gratuit ; vous payez votre hébergeur | 9 $/mois | 99 $/mois |
+| Frais sur chaque vente | Aucun (seulement ceux de Stripe ou Whop) | 10 % + 0,30 $ | 2,9 % + 0,30 $ (3,9 % au-delà de 899 $) |
+| Membres, formations, vidéos | Illimités (vidéos sur YouTube, Vimeo, Wistia, Loom…) | Illimités | Illimités |
+| Fil de la communauté | Fait | Oui | Oui |
+| Messages privés entre membres | Fait | Oui | Oui |
+| Points, niveaux, classements | Fait | Oui | Oui |
+| Formations ouvertes par achat, par niveau ou après un nombre de jours | En partie : par achat seulement | Oui | Oui |
+| Paliers payants, essai gratuit, annuel, à vie | Fait avec tout ouvert | Oui | Oui |
+| Calendrier et événements | À faire | Oui | Oui |
+| Appels vidéo en direct | À faire | Illimités | Illimités |
+| Votre propre domaine | Fait | Non | Non, un nom de votre choix sur skool.com |
+| Affiliés | Fait avec tout ouvert | Non | Oui |
+| Administrateurs et modérateurs | En partie : plusieurs administrateurs, mêmes droits | 1 | Jusqu'à 30 |
+| Webinaires | À faire | Non | Oui |
+| Statistiques | MRR, ARR, revenu par abonné, départs, activité, conversion de la page de vente | Membres, revenus, trafic, conversion | En plus : revenu par membre, valeur sur la durée, cohortes de rétention |
+| Bandeau « Powered by Skool », autres communautés suggérées à vos membres | Jamais affichés | Affichés | Masquables |
 | **Plugins** | | | |
-| Questions posées à l'entrée | Oui | Oui | À faire |
-| Messages privés ouverts à partir d'un niveau | Oui | Oui | À faire |
-| Publication ouverte à partir du niveau 2 ou 3 | Oui | Oui | À faire |
-| Message automatique au nouveau membre | Non | Oui | À faire |
-| Vidéo d'accueil | Non | Oui | À faire |
-| Vidéo montrée à celui qui résilie | Non | Oui | À faire |
-| Zapier, webhook qui ouvre un accès | Non | Oui | À faire |
-| Pixel Meta, suivi Google Ads | Non | Oui | Fait (plus Google Analytics et TikTok) |
-| Liens utiles sur la carte de la communauté | Non | Oui | En partie : les liens du pied de page |
+| Questions posées à l'entrée | À faire | Oui | Oui |
+| Messages privés ouverts à partir d'un niveau | À faire | Oui | Oui |
+| Publication ouverte à partir du niveau 2 ou 3 | À faire | Oui | Oui |
+| Message automatique au nouveau membre | À faire | Non | Oui |
+| Vidéo d'accueil | À faire | Non | Oui |
+| Vidéo montrée à celui qui résilie | À faire | Non | Oui |
+| Zapier, webhook qui ouvre un accès | À faire | Non | Oui |
+| Pixel Meta, suivi Google Ads | Fait (plus Google Analytics et TikTok) | Non | Oui |
+| Liens utiles sur la carte de la communauté | En partie : les liens du pied de page | Non | Oui |
 
 **Le vendre comme produit**
 - Choisir le modèle : abonnement à un service hébergé, ou modèle à installer soi-même : tout le reste en dépend. *Décidé : gratuit et open source, à installer par qui veut.*

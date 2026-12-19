@@ -13,8 +13,20 @@ const COLONNES: Record<string, string[]> = {
   last_name: ['last name', 'lastname', 'last', 'surname', 'nom', 'nom de famille', 'family name'],
   name: ['name', 'full name', 'nom complet'],
   tags: ['tags', 'tag', 'étiquettes'],
-  statut: ['status', 'email status', 'subscribed', 'unsubscribed', 'statut'],
 };
+// Chaque outil a ses colonnes et ses mots pour dire qu'on n'écrit plus à quelqu'un : « Subscription status : Not subscribed »,
+// « Unsubscribed from marketing : true », « Email opt out : 1 », « Accepts marketing : no ». Une seule qui le dit suffit.
+type Accord = 'statut' | 'refus' | 'accord';
+const accordDe = (entete: string): Accord | null => /unsubscribe|opt(ed)?[ -]?out|do not (email|contact)/.test(entete) ? 'refus'
+  : /^subscribed\b|accepts .*marketing|opt(ed)?[ -]?in\b|marketing consent/.test(entete) ? 'accord'
+    : /^((e-?mail|subscription|subscriber|marketing|e-?mail marketing|e-?mail subscription) )?(status|statut)$/.test(entete) ? 'statut' : null;
+const PARTI = /un-?subscribed|(not|never)[\s_-]*subscribed|opted?[\s_-]*out|bounced|complained|spam|cleaned|suppressed|désinscrit|non inscrit/;
+const EN_ATTENTE = /un-?confirmed|not[\s_-]*confirmed|pending|non confirmé/;
+function lireAccord(type: Accord, valeur: string): 'unsubscribed' | 'unconfirmed' | null {
+  const s = valeur.toLowerCase();
+  if (PARTI.test(s) || (type === 'refus' && /^(yes|y|true|1|oui)$|\d{4}/.test(s)) || (type === 'accord' && /^(no|n|false|0|non)$/.test(s))) return 'unsubscribed';
+  return EN_ATTENTE.test(s) ? 'unconfirmed' : null;
+}
 
 const cle = (s: string) => s.trim().toLowerCase().replace(/[_\s]+/g, ' ');
 
@@ -28,7 +40,8 @@ export async function importerContacts(texte: string, o: { tag?: string; indicat
   const entetes = lignes[0].map(cle);
   const perso = await champsPersonnalises();
   const place = (k: string) => entetes.findIndex((e) => COLONNES[k].includes(e));
-  const col = { email: place('email'), phone: place('phone'), first: place('first_name'), last: place('last_name'), name: place('name'), tags: place('tags'), statut: place('statut') };
+  const col = { email: place('email'), phone: place('phone'), first: place('first_name'), last: place('last_name'), name: place('name'), tags: place('tags') };
+  const accords = entetes.flatMap((e, i) => { const type = accordDe(e); return type ? [{ type, i }] : []; });
   if (col.email < 0 && col.phone < 0) return { ...vide, erreur: 'No “Email” or “Phone” column was found in the first row.' };
   const champs = perso.map((c) => ({ c, i: entetes.findIndex((e) => e === cle(c.key) || e === cle(c.label)) })).filter((x) => x.i >= 0);
   const tag = o.tag?.trim() ? await tagParNom(o.tag) : null;
@@ -49,10 +62,10 @@ export async function importerContacts(texte: string, o: { tag?: string; indicat
     });
     if (cree) r.crees++; else r.completes++;
     // Un désinscrit du fichier le devient ici ; l'inverse n'existe pas : un fichier ne réinscrit personne.
-    const s = v(col.statut).toLowerCase();
-    const parti = entetes[col.statut] === 'unsubscribed' ? /^(yes|true|1|oui)$/.test(s)
-      : entetes[col.statut] === 'subscribed' ? /^(no|false|0|non)$/.test(s) : /unsubscribed|désinscrit|bounced|complained/.test(s);
-    if (parti && contact.email_status === 'active') await changerStatutEmail(contact.id, 'unsubscribed', { source: 'import' });
+    // Une adresse jamais confirmée attend sa confirmation, sauf si la personne reçoit déjà nos e-mails.
+    const etats = accords.map((a) => lireAccord(a.type, v(a.i)));
+    const etat = etats.includes('unsubscribed') ? 'unsubscribed' : etats.includes('unconfirmed') ? 'unconfirmed' : null;
+    if (etat && contact.email_status === 'active' && (etat === 'unsubscribed' || cree)) await changerStatutEmail(contact.id, etat, { source: 'import' });
     if (tag) await ajouterTag(contact.id, { id: tag.id });
     for (const t of v(col.tags).split(/[,;|]/).map((x) => x.trim()).filter(Boolean).slice(0, 20)) await ajouterTag(contact.id, { name: t });
   }

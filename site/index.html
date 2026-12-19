@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OpenSkool — courses and community on your own site</title>
+<title>OpenSkool: courses and community on your own site</title>
 <meta name="description" content="OpenSkool is an open-source members area: courses, a Skool-style community, private messages, leaderboards and an admin with your revenue. No monthly plan, no fee on your sales.">
+<link rel="icon" href="img/icone.svg" type="image/svg+xml">
 <style>
 :root {
   --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif;
@@ -52,6 +53,8 @@ a { color: inherit; text-decoration: none; }
 .apres-ecran { margin-top: 96px; }
 .panneau.ouvert { display: block; }
 .panneau h2 { font: 700 clamp(30px, 4vw, 44px)/1.1 var(--display); letter-spacing: -.035em; max-width: 760px; }
+.tete h1, .panneau h2, .tete p, .tete small { text-wrap: balance; }
+.chapo, .fonction p, .etape p { text-wrap: pretty; }
 .panneau .chapo { margin-top: 14px; max-width: 680px; color: var(--label-2); font-size: 18px; }
 .grille { margin-top: 44px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .fonction { background: var(--surface); border-radius: 16px; padding: 24px; box-shadow: var(--shadow); }
@@ -71,6 +74,7 @@ a { color: inherit; text-decoration: none; }
 table { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 720px; }
 th, td { text-align: left; padding: 13px 18px; vertical-align: top; }
 thead th { font-weight: 600; color: var(--label-2); font-size: 13.5px; }
+thead th.nous { color: var(--label); }
 tbody tr + tr td, tbody tr + tr th { border-top: .5px solid var(--sep); }
 tbody th { font-weight: 500; }
 td.nous { font-weight: 600; }
@@ -85,6 +89,7 @@ tr.groupe th { padding-top: 26px; font: 700 13px/1 var(--font); text-transform: 
 .etape p { margin-top: 8px; color: var(--label-2); font-size: 15px; }
 .cmd { margin-top: 10px; display: flex; align-items: flex-start; gap: 8px; padding: 10px 8px 10px 14px; border-radius: 10px; background: var(--fill); }
 .cmd code { flex: 1; min-width: 0; padding: 2px 0; overflow-wrap: normal; word-break: normal; background: none; font-size: 13.5px; color: var(--label); }
+.cmd .un { white-space: nowrap; }
 .copier { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--label-2); cursor: pointer; }
 .copier:hover { background: var(--fill); color: var(--label); }
 .copier .i-ok, .copier.fait .i-copie { display: none; }
@@ -99,7 +104,7 @@ code { overflow-wrap: anywhere; font: 500 14px/1.5 ui-monospace, SFMono-Regular,
 @media (max-width: 640px) {
   .barre .in { gap: 12px; }
   .onglets { display: none; }
-  .onglets.bas { display: flex; overflow-x: auto; scrollbar-width: none; padding: 4px 0 12px; position: sticky; top: 60px; z-index: 9; background: var(--bg); }
+  .onglets.bas { display: flex; overflow-x: auto; scrollbar-width: none; padding: 4px 10px 12px; position: sticky; top: 60px; z-index: 9; background: var(--bg); }
   .grille, .etapes { grid-template-columns: minmax(0, 1fr); }
   .tete { padding: 40px 0 36px; }
   .apres-ecran { margin-top: 56px; }
@@ -113,32 +118,32 @@ code { overflow-wrap: anywhere; font: 500 14px/1.5 ui-monospace, SFMono-Regular,
 <body>
 <header class="barre">
   <div class="in">
-    <a href="#fonctions" class="marque"><i></i>OpenSkool</a>
+    <a href="#features" class="marque"><i></i>OpenSkool</a>
     <nav class="onglets" role="tablist" aria-label="Sections">
-      <a href="#fonctions" role="tab">Features</a>
-      <a href="#ecrans" role="tab">Screens</a>
+      <a href="#features" role="tab">Features</a>
+      <a href="#screens" role="tab">Screens</a>
       <a href="#skool" role="tab">vs Skool</a>
-      <a href="#lancer" role="tab">Launch</a>
+      <a href="#launch" role="tab">Launch</a>
     </nav>
-    <a class="btn petit lancer" data-eo href="https://extraorbital.dev/connect?app_name=openskool&amp;resources=neon">Launch with EO</a>
+    <a class="btn petit lancer" data-eo href="https://extraorbital.dev/connect?app_name=openskool&amp;resources=neon" target="_blank" rel="noopener">Launch with EO</a>
   </div>
 </header>
 
 <nav class="onglets bas in" role="tablist" aria-label="Sections">
-  <a href="#fonctions" role="tab">Features</a>
-  <a href="#ecrans" role="tab">Screens</a>
+  <a href="#features" role="tab">Features</a>
+  <a href="#screens" role="tab">Screens</a>
   <a href="#skool" role="tab">vs Skool</a>
-  <a href="#lancer" role="tab">Launch</a>
+  <a href="#launch" role="tab">Launch</a>
 </nav>
 
 <main class="in">
-  <section class="panneau" id="fonctions" role="tabpanel">
+  <section class="panneau" id="features" role="tabpanel">
 <div class="tete">
     <h1>Your courses and your community, on your own site.</h1>
     <p>OpenSkool is an open-source members area: courses, a Skool-style community, private messages, leaderboards and an admin with your revenue. No monthly plan, no fee on your sales.</p>
     <div class="actions">
-      <div class="duo"><a class="btn grand" data-eo href="https://extraorbital.dev/connect?app_name=openskool&amp;resources=neon">Launch with EO</a><a class="btn grand second" href="https://github.com/cashflowwiz/OpenSkool"><svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>View on GitHub</a></div>
-      <small>Built to run on ExtraOrbital: site, database and e-mails in one place.</small>
+      <div class="duo"><a class="btn grand" data-eo href="https://extraorbital.dev/connect?app_name=openskool&amp;resources=neon" target="_blank" rel="noopener">Launch with EO</a><a class="btn grand second" href="https://github.com/cashflowwiz/OpenSkool" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>View on GitHub</a></div>
+      <small>Built to run on ExtraOrbital: site, database and emails in one place.</small>
     </div>
 </div>
 <div class="ecran"><img src="img/communaute.webp" width="2560" height="1600" alt="The community feed of an OpenSkool site"></div>
@@ -152,17 +157,17 @@ code { overflow-wrap: anywhere; font: 500 14px/1.5 ui-monospace, SFMono-Regular,
       <div class="fonction"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></span><b>Points and leaderboards</b><p>Every like received is a point. Nine levels you can name, leaderboards over 7 days, 30 days and all time.</p></div>
       <div class="fonction"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/></svg></span><b>Payments with Stripe or Whop</b><p>Access opens the moment someone pays and closes at the end of the period they paid for. No fee from OpenSkool.</p></div>
       <div class="fonction"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg></span><b>Your numbers</b><p>MRR, ARR, revenue per subscriber, churn, daily active members, sales page visitors and conversion.</p></div>
-      <div class="fonction"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg></span><b>Login without a password</b><p>A code or a link by e-mail. Sessions can be revoked from &ldquo;My account&rdquo;.</p></div>
-      <div class="fonction"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r="1" fill="currentColor"/><circle cx="17.5" cy="10.5" r="1" fill="currentColor"/><circle cx="8.5" cy="7.5" r="1" fill="currentColor"/><circle cx="6.5" cy="12.5" r="1" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.55-2.5 5.55-5.55C21.97 6.01 17.46 2 12 2z"/></svg></span><b>Your brand</b><p>Name, logo, colour, your own domain, a sales page, how you appear on Google and on social networks.</p></div>
+      <div class="fonction"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg></span><b>Login without a password</b><p>A code or a link by email. Sessions can be revoked from &ldquo;My account&rdquo;.</p></div>
+      <div class="fonction"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r="1" fill="currentColor"/><circle cx="17.5" cy="10.5" r="1" fill="currentColor"/><circle cx="8.5" cy="7.5" r="1" fill="currentColor"/><circle cx="6.5" cy="12.5" r="1" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.55-2.5 5.55-5.55C21.97 6.01 17.46 2 12 2z"/></svg></span><b>Your brand</b><p>Name, logo, color, your own domain, a sales page, how you appear on Google and on social networks.</p></div>
       <div class="fonction"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span><b>Invitation links</b><p>Open a course or the whole site for free, for a set time, to a set number of people.</p></div>
-      <div class="fonction"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></span><b>Announcements</b><p>A notification in the site and an e-mail to your members, in one step.</p></div>
+      <div class="fonction"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></span><b>Announcements</b><p>A notification in the site and an email to your members, in one step.</p></div>
       <div class="fonction"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span><b>Tracking pixels</b><p>Google Analytics, Google Ads, Meta and TikTok, set from the admin.</p></div>
       <div class="fonction"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg></span><b>Yours</b><p>Open source, on your account, with your data. Nothing to pay per member or per sale.</p></div>
       <div class="fonction large"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 3v7M14 6.5h7"/></svg></span><b>More tools the day you want them</b><p>OpenSkool is the same software as <a href="https://openfunnel.org" target="_blank" rel="noopener">OpenFunnel</a>. Turn on funnels, one-click upsells, emails, texts, automations and affiliates in the settings: your courses, your members and your payments stay where they are.</p></div>
     </div>
   </section>
 
-  <section class="panneau" id="ecrans" role="tabpanel">
+  <section class="panneau" id="screens" role="tabpanel">
     <h2>What your members and you see.</h2>
     <p class="chapo">Light and dark, on a computer and on a phone.</p>
     <div class="galerie">
@@ -177,18 +182,18 @@ code { overflow-wrap: anywhere; font: 500 14px/1.5 ui-monospace, SFMono-Regular,
 
   <section class="panneau" id="skool" role="tabpanel">
     <h2>OpenSkool and Skool&rsquo;s two plans.</h2>
-    <p class="chapo">From Skool&rsquo;s pricing page, help center and interface, read on 16 December 2026.</p>
+    <p class="chapo">From Skool&rsquo;s pricing page, help center and interface, read on December 19, 2026.</p>
     <div class="tableau">
       <table>
-        <thead><tr><th></th><th>OpenSkool</th><th>Skool Hobby</th><th>Skool Pro</th></tr></thead>
+        <thead><tr><td></td><th class="nous">OpenSkool</th><th>Skool Hobby</th><th>Skool Pro</th></tr></thead>
         <tbody>
           <tr><th>Price</th><td class="nous">Free; you pay your host</td><td>$9/month</td><td>$99/month</td></tr>
-          <tr><th>Fee on each sale</th><td class="nous">None</td><td>10% + 30¢</td><td>2.9% + 30¢</td></tr>
+          <tr><th>Fee on each sale</th><td class="nous">None</td><td>10% + 30¢</td><td>2.9% + 30¢, then 3.9% + 30¢ above $900</td></tr>
           <tr><th>Members, courses, videos</th><td class="nous">Unlimited</td><td>Unlimited</td><td>Unlimited</td></tr>
           <tr><th>Community feed</th><td class="nous">Yes</td><td>Yes</td><td>Yes</td></tr>
           <tr><th>Private messages</th><td class="nous">Yes</td><td>Yes</td><td>Yes</td></tr>
           <tr><th>Points, levels, leaderboards</th><td class="nous">Yes</td><td>Yes</td><td>Yes</td></tr>
-          <tr><th>Your own domain</th><td class="nous">Yes</td><td>No</td><td>Yes</td></tr>
+          <tr><th>Your own domain</th><td class="nous">Yes</td><td>No</td><td>No, a name you choose on skool.com</td></tr>
           <tr><th>Affiliates</th><td class="nous">Yes, once turned on</td><td>No</td><td>Yes</td></tr>
           <tr><th>Several admins</th><td class="nous">Yes</td><td>1</td><td>Up to 30</td></tr>
           <tr><th>Revenue and churn figures</th><td class="nous">MRR, ARR, churn, activity</td><td>Basic</td><td>Advanced</td></tr>
@@ -203,26 +208,28 @@ code { overflow-wrap: anywhere; font: 500 14px/1.5 ui-monospace, SFMono-Regular,
     </div>
   </section>
 
-  <section class="panneau" id="lancer" role="tabpanel">
+  <section class="panneau" id="launch" role="tabpanel">
     <h2>Online in a few minutes.</h2>
-    <p class="chapo">OpenSkool is built to run on ExtraOrbital, which hosts the site, its database and its e-mails.</p>
+    <p class="chapo">OpenSkool is built to run on ExtraOrbital, which hosts the site, its database and its emails.</p>
     <div class="etapes" id="etapes">
       <div class="etape"><a class="ouvrir" href="https://extraorbital.dev/connect?app_name=openskool&amp;resources=neon" target="_blank" rel="noopener" aria-label="Open ExtraOrbital in a new tab"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></a><b><a href="https://extraorbital.dev/connect?app_name=openskool&amp;resources=neon" target="_blank" rel="noopener">Launch with EO</a></b><p>Sign in to ExtraOrbital and approve: it creates your project and its Postgres database.</p></div>
-      <div class="etape"><b>Put it online</b><p>In a terminal, get the code:</p><div class="cmd"><code>git clone https://github.com/<wbr>cashflowwiz/OpenSkool</code><button type="button" class="copier" aria-label="Copy"><svg class="i-copie" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><svg class="i-ok" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div><p>In its folder, run the command ExtraOrbital showed you, then:</p><div class="cmd"><code>npx extraorbital deploy</code><button type="button" class="copier" aria-label="Copy"><svg class="i-copie" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><svg class="i-ok" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div><p>ExtraOrbital fills the address, the secret key and your admin e-mail by itself.</p></div>
-      <div class="etape"><b>Set it up</b><p>Open your site and enter the setup code shown by:</p><div class="cmd"><code>npx extraorbital logs --prod</code><button type="button" class="copier" aria-label="Copy"><svg class="i-copie" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><svg class="i-ok" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div><p>Then plug in Stripe or Whop and add your first course.</p></div>
+      <div class="etape"><b>Put it online</b><p>In a terminal, get the code:</p><div class="cmd"><code>git clone https://github.com/<wbr>cashflowwiz/OpenSkool</code><button type="button" class="copier" aria-label="Copy"><svg class="i-copie" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><svg class="i-ok" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div><p>In its folder, run the command ExtraOrbital showed you, then:</p><div class="cmd"><code>npx extraorbital deploy</code><button type="button" class="copier" aria-label="Copy"><svg class="i-copie" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><svg class="i-ok" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div><p>ExtraOrbital fills the address, the secret key and your admin email by itself.</p></div>
+      <div class="etape"><b>Set it up</b><p>Open your site and enter the setup code shown by:</p><div class="cmd"><code>npx extraorbital logs <span class="un">--prod</span></code><button type="button" class="copier" aria-label="Copy"><svg class="i-copie" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><svg class="i-ok" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div><p>Then plug in Stripe or Whop and add your first course.</p></div>
     </div>
     <div class="fin">
-      <a class="btn grand" data-eo href="https://extraorbital.dev/connect?app_name=openskool&amp;resources=neon">Launch with EO</a>
-      <a class="btn grand second" href="https://github.com/cashflowwiz/OpenSkool"><svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>View on GitHub</a>
+      <a class="btn grand" data-eo href="https://extraorbital.dev/connect?app_name=openskool&amp;resources=neon" target="_blank" rel="noopener">Launch with EO</a>
+      <a class="btn grand second" href="https://github.com/cashflowwiz/OpenSkool" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>View on GitHub</a>
     </div>
   </section>
 </main>
 
 <script>
 (function () {
-  var ids = ['fonctions', 'ecrans', 'skool', 'lancer'];
+  var ids = ['features', 'screens', 'skool', 'launch'];
+  var anciennes = { fonctions: 'features', ecrans: 'screens', lancer: 'launch' };
   function montrer(id) {
-    if (ids.indexOf(id) < 0) id = 'fonctions';
+    id = anciennes[id] || id;
+    if (ids.indexOf(id) < 0) id = 'features';
     ids.forEach(function (x) { document.getElementById(x).classList.toggle('ouvert', x === id); });
     document.querySelectorAll('.onglets a').forEach(function (a) { a.setAttribute('aria-selected', a.getAttribute('href') === '#' + id ? 'true' : 'false'); });
   }

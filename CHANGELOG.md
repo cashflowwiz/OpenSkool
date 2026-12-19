@@ -1,0 +1,67 @@
+# Updates
+
+Everything published on GitHub, the latest first. OpenFunnel and OpenSkool are the same software since December 19, 2026.
+
+## 2026-12-19
+
+### One tool, two starts
+- A new site opens with courses and community alone, or with everything. You change your mind whenever you like in *Settings › Tools*, and nothing is deleted either way.
+- Members are now contacts too, with their email choice and the date they joined.
+- OpenSkool and OpenFunnel share the same code. OpenSkool starts with courses and community, OpenFunnel with everything.
+- The admin tabs *Subscribers* and *Content* are now called *Members* and *Courses*.
+- Charts fit phones, and the open link stays visible in the top bar.
+
+### Nothing typed is lost on a slow connection
+- A name, an email or a plan chosen before the page has finished loading now stays in place, at the checkout and in every other form.
+
+### An import never signs anyone up again
+- A contact file made by another tool is read more widely. People marked as unsubscribed, opted out, bounced or never confirmed stay out of your newsletters, whatever words the tool uses.
+
+### Better lesson texts
+- Tables, questions that unfold, and one tab per part when the text has several parts.
+- Changing tab no longer moves the page.
+- A long course title is written smaller on its cover.
+
+### openfunnel.org
+- A page for each feature, a comparison with eleven platforms, and this list of updates.
+
+## 2026-12-18
+
+### Videos in dark mode
+- No more white bars around a video wider than 16:9.
+
+## 2026-12-17
+
+### OpenFunnel is out
+- Funnels with a drag-and-drop page editor, drafts and version history.
+- Checkout with order bumps, discount codes, one-click upsells and downsells, through Stripe or Whop.
+- One-off prices, subscriptions, payment plans, free trials and setup fees.
+- One record per contact, with tags, custom fields, notes, CSV import and export.
+- Email broadcasts and sequences, texts through Twilio with a two-way inbox.
+- Automations with waits, conditions and goals, and signed webhooks for your other tools.
+- An affiliate program, with a space for each affiliate.
+- The members area: courses, community, leaderboard and private messages.
+
+### Payments checked against Stripe's and Whop's test environments
+- Stripe: a subscription stopped after failed payments loses its access at once.
+- Whop: partial refunds add up, and a full refund made in several steps closes the access.
+- Whop: a partial refund no longer erases a pending cancellation.
+- Whop's test checkout can be used on the members' sales page.
+
+## 2026-12-16
+
+### The members area becomes OpenSkool
+- Private messages, points, levels and leaderboards.
+- Polls and images in the community feed.
+- A public sales page with a video, images, the number of members and the creator.
+- Lesson videos from YouTube, Vimeo, Wistia, Loom, Bunny Stream, Dailymotion, Google Drive, Cloudflare Stream, Mux or a video file.
+- The share of each video watched, member by member.
+- The whole interface, the emails and the demo in English, with dollars and UTC by default.
+- The design system, and an open-source license: MIT.
+
+## 2026-12-14
+
+### First version of the members area
+- Courses, sections, lessons and progress.
+- A community and comments.
+- Access opened by a payment through Stripe or Whop.
