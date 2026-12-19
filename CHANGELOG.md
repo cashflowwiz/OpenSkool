@@ -4,6 +4,9 @@ Everything published on GitHub, the latest first. OpenFunnel and OpenSkool are t
 
 ## 2026-12-19
 
+### The license is now MIT-0
+- Use it, clone it, change it, sell it, resell it. You no longer have to keep the license file in your copies.
+
 ### One tool, two starts
 - A new site opens with courses and community alone, or with everything. You change your mind whenever you like in *Settings › Tools*, and nothing is deleted either way.
 - Members are now contacts too, with their email choice and the date they joined.
@@ -16,6 +19,9 @@ Everything published on GitHub, the latest first. OpenFunnel and OpenSkool are t
 
 ### An import never signs anyone up again
 - A contact file made by another tool is read more widely. People marked as unsubscribed, opted out, bounced or never confirmed stay out of your newsletters, whatever words the tool uses.
+
+### A demo writes to no one
+- A site opened to everyone as a demo never sends a real email or text, even once a domain or a text service is connected. Visitors often type an invented address, or someone else's.
 
 ### Better lesson texts
 - Tables, questions that unfold, and one tab per part when the text has several parts.

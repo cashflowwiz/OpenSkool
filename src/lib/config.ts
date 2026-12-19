@@ -6,7 +6,8 @@ export function siteUrl(): string {
 export const EN_PROD = process.env.NODE_ENV === 'production';
 
 // Un site de démonstration ouvert à tous (DEMO_SITE) : n'importe qui paie avec les cartes d'essai, ces commandes
-// comptent dans les chiffres, et sans service d'envoi les e-mails sont notés envoyés sans partir. Jamais sur un vrai site.
+// comptent dans les chiffres, et aucun e-mail ni SMS ne part, même avec un service d'envoi réglé : ils sont seulement
+// notés envoyés. Jamais sur un vrai site.
 export const siteDemo = (): boolean => { const d = process.env.DEMO_SITE?.trim(); return Boolean(d && !d.includes('{')); };
 
 // Les administrateurs : le formateur créé à l'installation (users.is_admin, chargé de la base à chaque requête par

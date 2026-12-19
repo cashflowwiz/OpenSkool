@@ -3,7 +3,7 @@ import 'server-only';
 import { createHmac } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { EN_PROD, siteDemo, siteUrl } from '../../config';
+import { siteDemo, siteUrl } from '../../config';
 import { lireReglage } from '../../reglages';
 import { egaux } from '../../securite';
 import { boiteLocale, clesTwilio, expediteurRegle, lireExpediteurSms, type Cles } from './reglages';
@@ -29,10 +29,11 @@ export const direErreur = (code: unknown, defaut = 'The message was not delivere
 export interface Parti { ref: string | null; segments: number | null }
 
 export async function envoyerSms(to: string, body: string, messageId: string | null): Promise<Parti> {
+  // Avant toute clé, comme pour les e-mails (src/lib/mail.ts) : un site de démonstration n'écrit à personne.
+  if (siteDemo()) { console.log('[demo] text not sent'); return { ref: null, segments: null }; }
   const cles = await clesTwilio(), e = await lireExpediteurSms(), de = expediteurRegle(e);
   if (!cles) {
     if (!boiteLocale()) throw new Error('Connect your Twilio account in SMS settings.');
-    if (EN_PROD && siteDemo()) return { ref: null, segments: null };
     const dossier = join(process.cwd(), '.outbox');
     mkdirSync(dossier, { recursive: true });
     writeFileSync(join(dossier, `${Date.now()}-sms-${to.replace(/\D/g, '')}.json`), JSON.stringify({ channel: 'sms', to, from: de || null, body, message_id: messageId }, null, 2));

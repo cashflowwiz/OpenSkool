@@ -26,8 +26,8 @@ export async function clesTwilio(): Promise<Cles | null> {
   const [sid, token] = await Promise.all([lireReglage('TWILIO_ACCOUNT_SID'), lireReglage('TWILIO_AUTH_TOKEN')]);
   return sid && token ? { sid, token } : null;
 }
-// Sans clés, hors production : les SMS s'écrivent dans .outbox/, comme les e-mails. Sur un site de démonstration, ils
-// sont notés envoyés sans partir.
+// Sans clés, hors production : les SMS s'écrivent dans .outbox/, comme les e-mails. Sur un site de démonstration, avec ou
+// sans clés, ils sont notés envoyés sans partir.
 export const boiteLocale = (): boolean => !EN_PROD || Boolean(process.env.MAIL_OUTBOX) || siteDemo();
 
 // Ce qui manque pour envoyer un SMS, en une phrase ; null si tout est prêt.

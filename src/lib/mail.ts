@@ -3,6 +3,7 @@
 // - transactionnel (connexion, bienvenue, réponse à un commentaire) : Resend, repli sur SES ;
 // - annonce (nouvelle leçon, mise à jour) : Amazon SES, repli sur Resend.
 // Sans aucune clé hors production, l'e-mail est écrit dans .outbox/ pour les essais.
+// Un site de démonstration n'envoie rien, quel que soit le service réglé.
 import 'server-only';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -120,6 +121,8 @@ function versBoite(m: Mail): void {
 
 // Rend l'identifiant du message chez le service d'envoi (null s'il n'en donne pas).
 export async function envoyer(m: Mail): Promise<string | null> {
+  // Avant tout service : rattacher un domaine en règle un tout seul, et un visiteur tape souvent l'adresse d'un autre.
+  if (siteDemo()) { console.log(`[demo] email not sent: ${m.subject}`); return null; }
   if (process.env.SES_API_URL && process.env.SES_API_KEY && process.env.SES_FROM_DOMAIN) return viaExtraOrbital(m);
   const resend = Boolean(process.env.RESEND_API_KEY);
   const ses = Boolean(process.env.SES_ACCESS_KEY_ID && process.env.SES_SECRET_ACCESS_KEY);
@@ -130,7 +133,6 @@ export async function envoyer(m: Mail): Promise<string | null> {
     if (ses) return viaSes(m);
     if (resend) return viaResend(m);
   }
-  if (EN_PROD && siteDemo()) { console.log(`[demo] email not sent: ${m.subject}`); return null; }
   // MAIL_OUTBOX : essais de la version de production en local seulement.
   if (EN_PROD && !process.env.MAIL_OUTBOX) throw new Error('No email sending configured: RESEND_API_KEY or the SES keys are missing.');
   versBoite(m);

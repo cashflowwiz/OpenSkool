@@ -37,12 +37,15 @@ test('chaque page est fabriquée, lisible sans JavaScript, et dans le plan du si
       assert.ok(html.includes(`<link rel="canonical" href="https://openfunnel.org/${genre}/${nom}">`), nom);
       assert.ok(html.includes('class="bref"') && html.includes('class="pied"'), nom);
       assert.ok(html.includes('<link rel="icon" href="/img/icone.svg"'), `${nom} : pas d’icône d’onglet`);
-      assert.ok(!/<script(?! type="application\/ld\+json")/.test(html), `${nom} : un script`);
+      // Un seul script, celui du badge d'ExtraOrbital : la page se lit sans lui.
+      const scripts = html.match(/<script(?! type="application\/ld\+json")[^>]*>/g) ?? [];
+      assert.ok(scripts.length === 1 && scripts[0].includes('data-eo-badge'), `${nom} : ${scripts.join(' ')}`);
       assert.ok(plan.includes(`<loc>https://openfunnel.org/${genre}/${nom}</loc>`), nom);
     }
   }
   const accueil = readFileSync(join(lieu, 'sortie/presentation.html'), 'utf8');
   assert.ok(!/<!-- (updates|rivals|footer) -->/.test(accueil));
+  assert.ok(accueil.includes('data-eo-badge'), 'pas de badge sur l’accueil');
   const [jour] = /\d{4}-\d\d-\d\d/.exec(readFileSync('CHANGELOG.md', 'utf8').split(/^## /m)[1]) ?? [];
   assert.ok(accueil.includes(`<time datetime="${jour}">`), 'la dernière mise à jour est sur l’accueil');
 });
