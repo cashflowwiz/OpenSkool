@@ -2,17 +2,16 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { exigerAdmin } from '@/lib/auth';
 import { q, one } from '@/lib/db';
-import Nav from '@/components/Nav';
 import FormAdmin from '@/components/FormAdmin';
 import BoutonEnvoi from '@/components/BoutonEnvoi';
 import { majLecon, supprimerLecon } from '../../actions';
-import Pied from '@/components/Pied';
+import Retour from '@/components/Retour';
 
 export const metadata = { title: 'Lesson' };
 export const maxDuration = 300;
 
 export default async function AdminLecon({ params }: { params: Promise<{ id: string }> }) {
-  const u = await exigerAdmin();
+  await exigerAdmin();
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const l = await one<{ id: string; title: string; slug: string; video_url: string | null; body_md: string; is_free_preview: boolean; published: boolean; section_id: string; product_id: string; ptitle: string; pslug: string }>(
@@ -23,9 +22,8 @@ export default async function AdminLecon({ params }: { params: Promise<{ id: str
 
   return (
     <>
-      <Nav u={u} actif="admin" />
-      <main className="page" style={{ maxWidth: 860 }}>
-        <Link href={`/admin/produits/${l.product_id}`} className="small muted">← {l.ptitle}</Link>
+      <main className="page studio" style={{ maxWidth: 860 }}>
+        <Retour href={`/admin/produits/${l.product_id}`}>{l.ptitle}</Retour>
         <div className="entete-page" style={{ marginTop: 10 }}>
           <h1 className="titre-page">{l.title}</h1>
           <Link href={`/p/${l.pslug}/${l.slug}`} className="btn sm">Member view</Link>
@@ -71,7 +69,6 @@ export default async function AdminLecon({ params }: { params: Promise<{ id: str
           </form>
         </details>
       </main>
-      <Pied />
     </>
   );
 }

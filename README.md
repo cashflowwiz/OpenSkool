@@ -2,8 +2,12 @@
 
 OpenSkool is a members area to sell and teach your own online courses: courses split into sections and lessons
 (video from YouTube, Vimeo, Wistia, Loom, Bunny Stream and more, plus text), progress tracking, comments, notifications, a Skool-style community,
-passwordless login, and an admin panel with revenue (MRR, ARR), subscribers and churn. Payments come
+passwordless login, and an admin panel with revenue (MRR, ARR), members and churn. Payments come
 from **Stripe** or **Whop**. The interface is in English.
+
+It is the same software as [OpenFunnel](https://github.com/cashflowwiz/OpenFunnel), set to start with courses and
+community. The day you want funnels, offers, emails, texts, automations and affiliates, turn them on in admin › Settings ›
+Tools: your courses, your members and your payments stay where they are.
 
 **[English](#english)** · **[Français](#français)**
 
@@ -16,9 +20,9 @@ from **Stripe** or **Whop**. The interface is in English.
 | For your members | For you (admin) |
 | --- | --- |
 | Courses › sections › lessons, video from YouTube, Vimeo, Wistia, Loom and more | Figures: MRR, ARR, revenue per day, revenue per subscriber |
-| Lesson text with tables, questions that unfold and one tab per part; progress, "mark as done", thumbs up | Subscribers, churn (who left and when), gift an access; for each member, the lessons opened and finished and the share of each video watched |
+| Lesson text with tables, questions that unfold and one tab per part; progress, "mark as done", thumbs up | Members, churn (who left and when), gift an access; for each member, the lessons opened and finished and the share of each video watched |
 | Comments under every lesson, notifications | Moderate comments and community posts |
-| Community: categories, polls, GIFs, attachments (you approve posts with links or files) | Content: courses, sections, lessons, drafts |
+| Community: categories, polls, GIFs, attachments (you approve posts with links or files) | Courses: sections, lessons, drafts |
 | "My account": purchases, receipts, manage the subscription | Announcements by e-mail, call-to-action cards, tracking pixels |
 | Login by e-mail code or link, no password | Brand (name, logo, colour), sales page, payments |
 
@@ -49,7 +53,7 @@ The first visit opens `/installation`, four steps:
 1. **Account**: the setup code, then your name and e-mail. You become the trainer and administrator.
 2. **Brand**: the name of your school, a logo (PNG, JPEG or WebP, 1 MB max), a colour, a support e-mail
    and the links shown in the footer.
-3. **Content**: add two demo courses to see how it looks, or start empty.
+3. **What to start with**: courses and community (already chosen), or everything; and two sample courses if you want them.
 4. **Payment**: connect Stripe or Whop now, or later from admin › Integrations › Payments.
 
 Everything set here can be changed later in the admin.
@@ -103,7 +107,9 @@ Before deploying, `npx extraorbital deploy --check` lists any variable productio
    - `REGLAGES_CLE`: generate it with `openssl rand -hex 32`;
    - `ADMIN_EMAILS`: your e-mail, or leave it empty;
    - `MAIL_FROM`, plus `RESEND_API_KEY` or your own SES keys.
-3. Deploy, then read the setup code in the function logs (or set `SETUP_TOKEN` beforehand).
+3. On Vercel's free plan, delete `vercel.json`: it asks for a call every minute, which that plan refuses. Courses and
+   community do without it.
+4. Deploy, then read the setup code in the function logs (or set `SETUP_TOKEN` beforehand).
 
 #### Docker (your own server)
 
@@ -121,7 +127,7 @@ HTTPS-only. The image alone: `docker build -t openskool .`, with `DATABASE_URL` 
 
 Every variable is explained in [`.env.example`](.env.example). Most settings live in the admin:
 
-| Admin tab (Settings holds Identity, Google, Sales page, Levels; Integrations holds Payments, Giphy, Pixels) | What |
+| Admin tab (Settings holds Identity, Google, Sales page, Levels, Tools; Integrations holds Payments, Giphy, Pixels) | What |
 | --- | --- |
 | Payments | Stripe and Whop keys (stored encrypted), webhook addresses to copy, products that open the whole area |
 | Identity | Name, description, logo, browser-tab icon, colour, support e-mail, footer links |
@@ -129,10 +135,22 @@ Every variable is explained in [`.env.example`](.env.example). Most settings liv
 | Invites | Links that open free access, see below |
 | Activity | Members active per day, week and month, visits, visitors and conversion of the sales page |
 | Sales page | The home page for visitors, like a Skool About page: title, video, up to six images, your name and photo, the number of members, promise, bullet points, price, button, payment link or Whop checkout |
+| Tools | Courses and community alone, or everything, see below |
 | Pixels | Google Analytics, Google Ads, Meta, TikTok |
-| Content | Courses, sections, lessons; each course gets the product reference of your payment provider |
+| Courses | Sections, lessons; each course gets the product reference of your payment provider |
 
 Time zone and currency: `TIMEZONE` (default UTC) and `CURRENCY` (default USD).
+
+#### Turning everything on
+
+Choose *Everything* in admin › Settings › Tools. The admin becomes a studio with one module per tool: funnels, offers,
+sales, contacts, emails, texts, automations, affiliates. Your courses keep their own module, and your members are added to
+your contacts. You can go back to courses and community alone at any time: nothing is deleted, and what is online stays
+online. [OpenFunnel's notice](https://github.com/cashflowwiz/OpenFunnel#readme) explains each module and how to set it.
+
+Sequences, scheduled sends and renewals need a call every minute. A server that stays up (Docker, `npm start`) makes it by
+itself, and ExtraOrbital sets it for you. On another host, set `CRON_SECRET` and have a scheduler call
+`https://your-site/api/cron` every minute with the header `Authorization: Bearer <CRON_SECRET>`.
 
 ### 6. Payments
 
@@ -147,8 +165,8 @@ and e-mails them a login link. Nobody needs an account before paying.
    `checkout.session.async_payment_succeeded`, `customer.subscription.created`,
    `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`,
    `invoice.payment_failed`, `charge.refunded`. Paste its signing secret (`whsec_…`) in the admin.
-3. In each course (admin › Content), enter the Stripe product (`prod_…`) or price (`price_…`) and the
-   Payment Link (`https://buy.stripe.com/…`). A product listed under "ouvre tout l'espace" opens every course.
+3. In each course (admin › Courses), enter the Stripe product (`prod_…`) or price (`price_…`) and the
+   Payment Link (`https://buy.stripe.com/…`). A product listed under *All-access products* opens every course.
 
 **Whop**
 1. Developer › Webhooks (API v1): the address `https://your-site/api/paiements/whop`, events
@@ -168,7 +186,7 @@ function that checks the signature and turns the event into a `CommandeNormalise
 `stripe.ts` as models; register its secrets in `src/lib/reglages.ts` and add it to `FOURNISSEURS` in
 `src/lib/paiements/index.ts`. The admin and the first run then show it on their own.
 
-**Free access**: admin › Subscribers › "Give access" opens one course or the whole area to any e-mail.
+**Free access**: admin › Members › *Give access* opens one course or the whole area to any e-mail.
 
 **Invitation links** (admin › Invites): a link you share. When creating it you choose:
 - what it opens: the whole area (including courses published later) or one course; the community comes with it;
@@ -178,7 +196,7 @@ function that checks the signature and turns the event into a `CommandeNormalise
 
 What a link never gives: administrator rights, or revenue (the access is free and does not count in MRR or churn).
 The link alone logs nobody in: the person enters their e-mail, confirms it with the usual code, and only then
-gets access. "Arrêter le lien" stops new entries; "Arrêter et retirer les accès" also closes the access it gave.
+gets access. *Stop link* stops new entries; *Stop and remove access* also closes the access it gave.
 
 ### 7. Security
 
@@ -203,36 +221,42 @@ gets access. "Arrêter le lien" stops new entries; "Arrêter et retirer les acc�
 ```bash
 npm run typecheck    # TypeScript
 npm test             # tests on an in-memory database
+npm run test:pilote  # the same tests through the real Postgres driver
 npm run db:seed      # demo data
 npm run installation:code   # print a new setup code (site not installed yet)
 ```
 
-The schema is `db/schema.sql`. It is applied on every start when it changes, and is idempotent: to evolve
+The schema is in `db/*.sql`. It is applied at start-up when it changes, and every file can be replayed: to evolve
 it, add `alter table … add column if not exists …` at the end. Code and comments are in French.
+
+This repository and [OpenFunnel](https://github.com/cashflowwiz/OpenFunnel) hold the same code. Only
+`src/lib/edition.ts` differs: it says what a new site starts with. Changes are made in OpenFunnel, then copied here, so
+send your issues and pull requests there.
 
 The design system (colours, type, spacing, icons and the rule of each component) is in `design-system/`.
 
 ### 9. Roadmap: what it takes to make it a real product
 
-Each line says what it is, why it helps, and where it stands: **done**, **partly** or **to do**.
+Each line says what it is, why it helps, and where it stands: **done**, **partly** or **to do**. *With everything on*
+means once the other tools are turned on in admin › Settings › Tools.
 It is a list of landmarks: not everything has to be built, least of all at the start.
 
 **Selling**
 - Stripe as well as Whop: trainers keep the payment tool they know, and Stripe is the most common. *Done.*
-- Several prices per course (monthly, yearly, one-off, instalments): every trainer sells their own way; today a course has a single purchase link. *To do.*
+- Several prices per course (monthly, yearly, one-off, instalments): every trainer sells their own way. *Done with everything on, in Offers; with courses and community alone, a course has a single purchase link.*
 - Stripe checkout inside the page, like Whop's: buyers never leave the site, so fewer drop out. *To do.*
-- Discount codes and free trials set from the admin: launch an offer without touching code (Stripe and Whop already support them on their side). *To do.*
-- Bundles of several courses at one price: a bigger basket per customer. *Partly: one product can already open the whole area.*
-- An offer right after a purchase (the next course): more revenue without ads. *To do.*
-- Affiliates: one link per member, commission on the sales they bring: happy students become sellers. *To do; the way depends on the payment provider.* With **Whop**, affiliates are built in: the trainer sets the members' rate once (Marketing › Affiliates), Whop tracks the sale, takes the commission from it, claws it back on a refund and pays the affiliate; OpenSkool would create each member's affiliate link through Whop's API, pass it to the checkout on the sales page and show their earnings. The affiliate needs a Whop account to be paid. With **Stripe**, there is nothing built in: OpenSkool would track the referral itself (a link, then the referrer stored on the subscription) and compute commissions on every payment, and the trainer would pay affiliates directly (bank transfer, PayPal), or through Stripe Connect (identity checks for each affiliate, refunds and chargebacks borne by the trainer), or a paid tool such as Rewardful. In France, the tracking cookie needs the visitor's consent.
+- Discount codes and free trials set from the admin: launch an offer without touching code. *Done with everything on, in Offers.*
+- Bundles of several courses at one price: a bigger basket per customer. *Done with everything on: an offer opens as many courses as you like.*
+- An offer right after a purchase (the next course): more revenue without ads. *Done with everything on: upsells and downsells in one click.*
+- Affiliates: a link for each one and a commission on the sales they bring: happy students become sellers. *Done with everything on: commissions on sales and renewals, with Stripe as with Whop, held for a set number of days and lowered when you refund, and a space where affiliates follow their sales. You pay them yourself, then mark it as paid.* In France, the tracking cookie needs the visitor's consent.
 - Invoices in the trainer's name, with VAT: required by business customers. *Partly: Stripe or Whop receipts are shown.*
 
 **Catalogue and public pages**
 - A public catalogue of every course: visitors see everything on sale without an account. *To do.*
-- One sales page per course (promise, curriculum, price, reviews, FAQ, button): each course sells on its own; today there is one sales page for the whole area. *To do.*
+- One sales page per course (promise, curriculum, price, reviews, FAQ, button): each course sells on its own. *Done with everything on: a funnel for each course; with courses and community alone, there is one sales page for the whole area.*
 - Curriculum visible before buying, with one or two free lessons: a taste makes people buy. *Partly: locked lessons are blurred, but only after logging in.*
-- Student reviews and testimonials: proof sells best. *To do.*
-- Edit pages with blocks, no developer: the trainer changes their sales page alone. *To do.*
+- Student reviews and testimonials: proof sells best. *Partly, with everything on: testimonials on your funnel pages; nothing collects your students' reviews yet.*
+- Edit pages with blocks, no developer: the trainer changes their sales page alone. *Done with everything on: the drag-and-drop editor of the funnels.*
 
 **Languages and countries**
 - Choice of interface language (English, French, Spanish, German…): opens the product to creators in every country. *Partly: the interface, e-mails and demo are in English since 16 December 2026; no language switch yet.*
@@ -272,16 +296,16 @@ It is a list of landmarks: not everything has to be built, least of all at the s
 
 **E-mails**
 - Login code, welcome, announcements to all members: *Done.*
-- E-mail texts the trainer can edit: write in their own voice. *To do.*
-- Automatic sequences (multi-day welcome, abandoned-purchase reminder): sell and retain without thinking about it. *To do.*
+- E-mail texts the trainer can edit: write in their own voice. *Partly, with everything on: broadcasts and sequences; the login and welcome e-mails are fixed.*
+- Automatic sequences (multi-day welcome, abandoned-purchase reminder): sell and retain without thinking about it. *Partly, with everything on: sequences and automations; no reminder for an abandoned purchase yet.*
 - Connection to Brevo, Mailchimp or Kit: trainers keep their e-mail tool. *To do.*
 
 **Admin and figures**
 - Monthly and yearly revenue, subscribers, churn, daily revenue: *Done.*
-- Export subscribers and payments to a spreadsheet: for the accountant, or to move elsewhere. *To do.*
+- Export subscribers and payments to a spreadsheet: for the accountant, or to move elsewhere. *Partly, with everything on: contacts and funnel orders, as CSV.*
 - Each student's progress and the lessons where they drop off: know what to improve. *To do.*
 - Several administrators with different rights (assistant, moderator): get help without opening everything. *Partly: a list of administrators, all with the same rights.*
-- Connection to Zapier or Make: plug in any other tool. *To do.*
+- Connection to Zapier or Make: plug in any other tool. *Partly, with everything on: signed webhooks send any event to another tool.*
 
 **Law and trust**
 - Legal notice, terms of sale, privacy policy: required to sell in France and Europe. *To do.*
@@ -327,11 +351,11 @@ It is a list of landmarks: not everything has to be built, least of all at the s
 | Private messages between members | Yes | Yes | Done |
 | Points, levels, leaderboards | Yes | Yes | Done |
 | Courses unlocked by purchase, by level or after a number of days | Yes | Yes | Partly: by purchase only |
-| Paid tiers, free trial, yearly, lifetime | Yes | Yes | Partly: one purchase link per course |
+| Paid tiers, free trial, yearly, lifetime | Yes | Yes | Done with everything on |
 | Calendar and events | Yes | Yes | To do |
 | Live video calls | Unlimited | Unlimited | To do |
 | Your own address | No | Yes | Done |
-| Affiliates | No | Yes | To do (see Selling) |
+| Affiliates | No | Yes | Done with everything on |
 | Admins and moderators | 1 | Up to 30 | Partly: several admins, same rights |
 | Webinars | No | Yes | To do |
 | Analytics | Members, revenue, traffic, conversion | Plus revenue per member, lifetime value, retention cohorts | MRR, ARR, revenue per subscriber, churn, activity, sales page conversion |
@@ -348,7 +372,7 @@ It is a list of landmarks: not everything has to be built, least of all at the s
 | Useful links on the community card | No | Yes | Partly: the footer links |
 
 **Selling it as a product**
-- Choose the model: hosted subscription service, or a template to install yourself: everything else depends on it. *To decide.*
+- Choose the model: hosted subscription service, or a template to install yourself: everything else depends on it. *Decided: free and open source, for anyone to install.*
 - Several schools on one server: needed for a subscription service. *To do if subscription is chosen.*
 - Licence: says what anyone may do with the code. *Done: MIT, in LICENSE.*
 - Online help with short videos: customers set up without calling. *Partly: this guide.*
@@ -358,14 +382,18 @@ It is a list of landmarks: not everything has to be built, least of all at the s
 
 ## Français
 
+C'est le même logiciel qu'[OpenFunnel](https://github.com/cashflowwiz/OpenFunnel), réglé pour démarrer avec les formations et
+la communauté. Le jour où vous voulez des tunnels, des offres, des e-mails, des SMS, des automatisations et des affiliés,
+ouvrez-les dans admin › Settings › Tools : vos formations, vos membres et vos paiements restent où ils sont.
+
 ### Ce que vous obtenez
 
 | Pour vos membres | Pour vous (admin) |
 | --- | --- |
 | Formations › sections › leçons, vidéo YouTube, Vimeo, Wistia, Loom et d'autres | Chiffres : MRR, ARR, revenus par jour, revenu par abonné |
-| Texte des leçons avec tableaux, questions à dérouler et un onglet par partie ; progression, « fait », pouces | Abonnés, départs (qui est parti et quand), offrir un accès ; pour chaque membre, les leçons ouvertes et terminées et la part de chaque vidéo regardée |
+| Texte des leçons avec tableaux, questions à dérouler et un onglet par partie ; progression, « fait », pouces | Membres, départs (qui est parti et quand), offrir un accès ; pour chaque membre, les leçons ouvertes et terminées et la part de chaque vidéo regardée |
 | Commentaires sous chaque leçon, notifications | Modérer commentaires et publications |
-| Communauté : catégories, sondages, GIF, pièces jointes (vous validez les publications avec lien ou fichier) | Contenu : formations, sections, leçons, brouillons |
+| Communauté : catégories, sondages, GIF, pièces jointes (vous validez les publications avec lien ou fichier) | Formations : sections, leçons, brouillons |
 | « My account » : achats, reçus, gérer son abonnement | Annonces par e-mail, encarts d'appel à l'action, pixels de suivi |
 | Connexion par code ou lien e-mail, sans mot de passe | Identité (nom, logo, icône, description), Google, page de vente, paiements, liens d'invitation |
 
@@ -396,7 +424,7 @@ La première visite ouvre `/installation`, en quatre étapes :
 1. **Compte** : le code d'installation, puis votre nom et votre e-mail. Vous devenez formateur et administrateur.
 2. **Marque** : le nom de votre école, un logo (PNG, JPEG ou WebP, 1 Mo au plus), une couleur, un e-mail
    de support et les liens du pied de page.
-3. **Contenu** : deux formations de démonstration pour voir le rendu, ou rien.
+3. **Point de départ** : les formations et la communauté (déjà choisies), ou tout ; et deux formations d'exemple si vous les voulez.
 4. **Paiement** : brancher Stripe ou Whop tout de suite, ou plus tard dans admin › Integrations › Payments.
 
 Tout se modifie ensuite dans l'admin.
@@ -453,7 +481,9 @@ Avant de mettre en ligne, `npx extraorbital deploy --check` liste les variables 
    - `REGLAGES_CLE` : à tirer avec `openssl rand -hex 32` ;
    - `ADMIN_EMAILS` : votre e-mail, ou vide ;
    - `MAIL_FROM`, avec `RESEND_API_KEY` ou vos propres clés SES.
-3. Déployez, puis lisez le code d'installation dans les journaux des fonctions (ou posez `SETUP_TOKEN` avant).
+3. Avec la formule gratuite de Vercel, supprimez `vercel.json` : il demande un appel par minute, qu'elle refuse. Les
+   formations et la communauté s'en passent.
+4. Déployez, puis lisez le code d'installation dans les journaux des fonctions (ou posez `SETUP_TOKEN` avant).
 
 #### Docker (votre serveur)
 
@@ -472,7 +502,7 @@ vers n'importe quel Postgres.
 
 Chaque variable est expliquée dans [`.env.example`](.env.example). L'essentiel se règle dans l'admin :
 
-| Onglet de l'admin (Settings réunit Identity, Google, Sales page, Levels ; Integrations réunit Payments, Giphy, Pixels) | Contenu |
+| Onglet de l'admin (Settings réunit Identity, Google, Sales page, Levels, Tools ; Integrations réunit Payments, Giphy, Pixels) | Contenu |
 | --- | --- |
 | Payments | Clés Stripe et Whop (gardées chiffrées), adresses de webhook à copier, produits qui ouvrent tout l'espace |
 | Identity | Nom, description, logo, icône d'onglet, couleur, e-mail de support, liens du pied de page |
@@ -480,10 +510,23 @@ Chaque variable est expliquée dans [`.env.example`](.env.example). L'essentiel 
 | Invites | Des liens qui ouvrent un accès offert, voir plus bas |
 | Activity | Membres actifs par jour, semaine et mois, visites, visiteurs et conversion de la page de vente |
 | Sales page | L'accueil des visiteurs, comme la page About d'un Skool : titre, vidéo, six images au plus, votre nom et votre photo, le nombre de membres, promesse, points, prix, bouton, lien de paiement ou caisse Whop |
+| Tools | Les formations et la communauté seules, ou tout, voir plus bas |
 | Pixels | Google Analytics, Google Ads, Meta, TikTok |
-| Content | Formations, sections, leçons ; chaque formation reçoit la référence du produit chez votre moyen de paiement |
+| Courses | Sections, leçons ; chaque formation reçoit la référence du produit chez votre moyen de paiement |
 
 Fuseau horaire et devise : `TIMEZONE` (UTC par défaut) et `CURRENCY` (USD par défaut).
+
+#### Tout ouvrir
+
+Choisissez *Everything* dans admin › Settings › Tools. L'administration devient un studio avec un module par outil : tunnels,
+offres, ventes, contacts, e-mails, SMS, automatisations, affiliés. Vos formations gardent leur module, et vos membres entrent
+dans vos contacts. Vous pouvez revenir aux formations et à la communauté seules à tout moment : rien n'est effacé, et ce qui
+est en ligne le reste. La [notice d'OpenFunnel](https://github.com/cashflowwiz/OpenFunnel#français) explique chaque module et
+son réglage.
+
+Les séquences, les envois programmés et les renouvellements demandent un appel par minute. Un serveur qui reste allumé
+(Docker, `npm start`) le fait seul, et ExtraOrbital le pose pour vous. Chez un autre hébergeur, posez `CRON_SECRET` et faites
+appeler `https://votre-site/api/cron` chaque minute avec l'en-tête `Authorization: Bearer <CRON_SECRET>`.
 
 ### 6. Paiements
 
@@ -498,9 +541,9 @@ accès et lui envoie un lien de connexion. Personne n'a besoin de compte avant d
    `checkout.session.async_payment_succeeded`, `customer.subscription.created`,
    `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`,
    `invoice.payment_failed`, `charge.refunded`. Collez son secret de signature (`whsec_…`) dans l'admin.
-3. Dans chaque formation (admin › Content), notez le produit Stripe (`prod_…`) ou le prix (`price_…`) et le
-   lien de paiement (`https://buy.stripe.com/…`). Un produit noté dans « ouvre tout l'espace » ouvre toutes
-   les formations.
+3. Dans chaque formation (admin › Courses), notez le produit Stripe (`prod_…`) ou le prix (`price_…`) et le
+   lien de paiement (`https://buy.stripe.com/…`). Un produit noté dans « All-access products » ouvre
+   toutes les formations.
 
 **Whop**
 1. Développeur › Webhooks (API v1) : l'adresse `https://votre-site/api/paiements/whop`, événements
@@ -520,7 +563,7 @@ une fonction `recevoir` qui vérifie la signature et traduit l'événement en `C
 modèle de `whop.ts` et `stripe.ts` ; déclarez ses secrets dans `src/lib/reglages.ts` et ajoutez-le à
 `FOURNISSEURS` dans `src/lib/paiements/index.ts`. L'admin et le premier démarrage l'affichent alors seuls.
 
-**Accès offert** : admin › Subscribers › « Give access » ouvre une formation ou tout l'espace à n'importe
+**Accès offert** : admin › Members › « Give access » ouvre une formation ou tout l'espace à n'importe
 quelle adresse.
 
 **Liens d'invitation** (admin › Invites) : un lien que vous partagez. À sa création, vous choisissez :
@@ -531,8 +574,8 @@ quelle adresse.
 
 Ce qu'un lien ne donne jamais : les droits d'administrateur, ni un revenu (l'accès est offert, il ne compte ni dans
 le MRR ni dans le churn). Le lien seul ne connecte personne : la personne donne son e-mail, le confirme avec le code
-habituel, et c'est seulement alors que l'accès s'ouvre. « Arrêter le lien » empêche toute nouvelle entrée ;
-« Arrêter et retirer les accès » ferme aussi les accès qu'il a ouverts.
+habituel, et c'est seulement alors que l'accès s'ouvre. « Stop link » empêche toute nouvelle entrée ;
+« Stop and remove access » ferme aussi les accès qu'il a ouverts.
 
 ### 7. Sécurité
 
@@ -559,36 +602,42 @@ habituel, et c'est seulement alors que l'accès s'ouvre. « Arrêter le lien » 
 ```bash
 npm run typecheck    # TypeScript
 npm test             # tests sur une base en mémoire
+npm run test:pilote  # les mêmes tests, par le vrai pilote Postgres
 npm run db:seed      # données de démonstration
 npm run installation:code   # un nouveau code d'installation (site pas encore installé)
 ```
 
-Le schéma est `db/schema.sql`. Il s'applique à chaque démarrage quand il change et peut être rejoué sans
+Le schéma est dans `db/*.sql`. Il s'applique au démarrage quand il change, et chaque fichier peut être rejoué sans
 risque : pour le faire évoluer, ajoutez `alter table … add column if not exists …` à la fin.
+
+Ce dépôt et [OpenFunnel](https://github.com/cashflowwiz/OpenFunnel) portent le même code. Seul `src/lib/edition.ts` diffère :
+il dit ce qu'un site neuf ouvre. Les changements se font dans OpenFunnel, puis sont recopiés ici : signalez-y vos problèmes
+et proposez-y vos modifications.
 
 Le design system (couleurs, textes, espacements, icônes et la règle de chaque composant) est dans `design-system/`, en anglais.
 
 ### 9. Feuille de route : ce qu'il faut pour en faire un vrai produit
 
-Chaque ligne dit ce que c'est, pourquoi c'est utile, et où on en est : **fait**, **en partie** ou **à faire**.
+Chaque ligne dit ce que c'est, pourquoi c'est utile, et où on en est : **fait**, **en partie** ou **à faire**. *Avec tout
+ouvert* veut dire : une fois les autres outils ouverts dans admin › Settings › Tools.
 C'est une liste de repères : tout n'est pas à faire, et surtout pas au début.
 
 **Vendre**
 - Stripe en plus de Whop : le formateur garde le moyen de paiement qu'il connaît, et Stripe est le plus répandu. *Fait.*
-- Plusieurs prix par formation (au mois, à l'année, en une fois, en plusieurs fois) : chaque formateur vend à sa façon ; aujourd'hui une formation n'a qu'un lien d'achat. *À faire.*
+- Plusieurs prix par formation (au mois, à l'année, en une fois, en plusieurs fois) : chaque formateur vend à sa façon. *Fait avec tout ouvert, dans Offers ; avec les formations et la communauté seules, une formation n'a qu'un lien d'achat.*
 - Paiement Stripe dans la page, comme celui de Whop : l'acheteur ne quitte pas le site, donc moins d'abandons. *À faire.*
-- Codes promo et périodes d'essai réglés depuis l'admin : lancer une offre sans toucher au code (Stripe et Whop savent déjà le faire de leur côté). *À faire.*
-- Packs de plusieurs formations à un prix : vendre plus à chaque client. *En partie : un produit peut déjà ouvrir tout l'espace.*
-- Offre proposée juste après un achat (la formation suivante) : rapporte plus sans publicité. *À faire.*
-- Affiliation : un lien par membre et une commission sur les ventes qu'il apporte : les élèves contents deviennent vendeurs. *À faire ; la façon dépend du moyen de paiement.* Avec **Whop**, l'affiliation est intégrée : le formateur règle une fois le taux des membres (Marketing › Affiliés), Whop suit la vente, en prélève la commission, la reprend en cas de remboursement et paie l'affilié ; OpenSkool créerait le lien de chaque membre par l'API de Whop, le passerait au paiement de la page de vente et afficherait ses gains. L'affilié doit avoir un compte Whop pour être payé. Avec **Stripe**, rien n'est intégré : OpenSkool suivrait lui-même le parrainage (un lien, puis le parrain gardé sur l'abonnement) et calculerait la commission à chaque paiement ; le formateur paierait ses affiliés lui-même (virement, PayPal), ou par Stripe Connect (vérification d'identité de chaque affilié, remboursements et contestations à sa charge), ou par un outil payant comme Rewardful. En France, le cookie de suivi demande le consentement du visiteur.
+- Codes promo et périodes d'essai réglés depuis l'admin : lancer une offre sans toucher au code. *Fait avec tout ouvert, dans Offers.*
+- Packs de plusieurs formations à un prix : vendre plus à chaque client. *Fait avec tout ouvert : une offre ouvre autant de formations que vous voulez.*
+- Offre proposée juste après un achat (la formation suivante) : rapporte plus sans publicité. *Fait avec tout ouvert : upsells et downsells en un clic.*
+- Affiliation : un lien par affilié et une commission sur les ventes qu'il apporte : les élèves contents deviennent vendeurs. *Fait avec tout ouvert : commissions sur les ventes et les renouvellements, avec Stripe comme avec Whop, gardées un nombre de jours choisi et baissées en cas de remboursement, et un espace où l'affilié suit ses ventes. Vous le payez vous-même, puis vous le notez.* En France, le cookie de suivi demande le consentement du visiteur.
 - Factures au nom du formateur, avec la TVA : obligatoires pour les clients professionnels. *En partie : les reçus de Stripe ou Whop sont montrés.*
 
 **Catalogue et pages publiques**
 - Une page catalogue publique de toutes les formations : le visiteur voit tout ce qui est en vente, sans compte. *À faire.*
-- Une page de vente par formation (promesse, programme, prix, avis, questions fréquentes, bouton) : chaque formation se vend seule ; aujourd'hui il n'y a qu'une page de vente pour tout l'espace. *À faire.*
+- Une page de vente par formation (promesse, programme, prix, avis, questions fréquentes, bouton) : chaque formation se vend seule. *Fait avec tout ouvert : un tunnel par formation ; avec les formations et la communauté seules, il y a une page de vente pour tout l'espace.*
 - Programme visible avant l'achat, avec une ou deux leçons offertes : goûter donne envie d'acheter. *En partie : les leçons verrouillées sont floutées, mais seulement après connexion.*
-- Avis et témoignages d'élèves : la preuve que ça marche est ce qui vend le mieux. *À faire.*
-- Modifier ses pages par blocs, sans développeur : le formateur change sa page de vente seul. *À faire.*
+- Avis et témoignages d'élèves : la preuve que ça marche est ce qui vend le mieux. *En partie, avec tout ouvert : des témoignages sur les pages de vos tunnels ; rien ne recueille encore les avis de vos élèves.*
+- Modifier ses pages par blocs, sans développeur : le formateur change sa page de vente seul. *Fait avec tout ouvert : l'éditeur en glisser-déposer des tunnels.*
 
 **Langues et pays**
 - Choix de la langue de l'interface (anglais, français, espagnol, allemand…) : ouvre le produit aux formateurs du monde entier. *En partie : l'interface, les e-mails et la démo sont en anglais depuis le 16 décembre 2026 ; pas encore de choix de langue.*
@@ -628,16 +677,16 @@ C'est une liste de repères : tout n'est pas à faire, et surtout pas au début.
 
 **E-mails**
 - Code de connexion, bienvenue, annonces à tous les membres : *Fait.*
-- Textes des e-mails modifiables par le formateur : écrire avec sa propre voix. *À faire.*
-- Suites d'e-mails automatiques (bienvenue en plusieurs jours, relance d'un achat abandonné) : vendre et fidéliser sans y penser. *À faire.*
+- Textes des e-mails modifiables par le formateur : écrire avec sa propre voix. *En partie, avec tout ouvert : les envois et les séquences ; les e-mails de connexion et de bienvenue sont fixes.*
+- Suites d'e-mails automatiques (bienvenue en plusieurs jours, relance d'un achat abandonné) : vendre et fidéliser sans y penser. *En partie, avec tout ouvert : séquences et automatisations ; pas encore de relance d'un achat abandonné.*
 - Liaison avec Brevo, Mailchimp ou Kit : le formateur garde son outil d'e-mailing. *À faire.*
 
 **Admin et chiffres**
 - Revenus mensuels et annuels, abonnés, départs, revenus par jour : *Fait.*
-- Export des abonnés et des paiements en tableur : pour le comptable, ou pour partir ailleurs. *À faire.*
+- Export des abonnés et des paiements en tableur : pour le comptable, ou pour partir ailleurs. *En partie, avec tout ouvert : les contacts et les commandes des tunnels, en CSV.*
 - Progression de chaque élève et leçons où ils décrochent : savoir quoi améliorer. *À faire.*
 - Plusieurs administrateurs avec des droits différents (assistant, modérateur) : le formateur se fait aider sans tout ouvrir. *En partie : une liste d'administrateurs, tous avec les mêmes droits.*
-- Liaison avec Zapier ou Make : brancher n'importe quel autre outil. *À faire.*
+- Liaison avec Zapier ou Make : brancher n'importe quel autre outil. *En partie, avec tout ouvert : des webhooks signés envoient n'importe quel événement à un autre outil.*
 
 **Lois et confiance**
 - Mentions légales, conditions de vente, politique de confidentialité : obligatoires pour vendre en France et en Europe. *À faire.*
@@ -683,11 +732,11 @@ C'est une liste de repères : tout n'est pas à faire, et surtout pas au début.
 | Messages privés entre membres | Oui | Oui | Fait |
 | Points, niveaux, classements | Oui | Oui | Fait |
 | Formations ouvertes par achat, par niveau ou après un nombre de jours | Oui | Oui | En partie : par achat seulement |
-| Paliers payants, essai gratuit, annuel, à vie | Oui | Oui | En partie : un lien d'achat par formation |
+| Paliers payants, essai gratuit, annuel, à vie | Oui | Oui | Fait avec tout ouvert |
 | Calendrier et événements | Oui | Oui | À faire |
 | Appels vidéo en direct | Illimités | Illimités | À faire |
 | Votre propre adresse | Non | Oui | Fait |
-| Affiliés | Non | Oui | À faire (voir Vendre) |
+| Affiliés | Non | Oui | Fait avec tout ouvert |
 | Administrateurs et modérateurs | 1 | Jusqu'à 30 | En partie : plusieurs administrateurs, mêmes droits |
 | Webinaires | Non | Oui | À faire |
 | Statistiques | Membres, revenus, trafic, conversion | En plus : revenu par membre, valeur sur la durée, cohortes de rétention | MRR, ARR, revenu par abonné, départs, activité, conversion de la page de vente |
@@ -704,7 +753,7 @@ C'est une liste de repères : tout n'est pas à faire, et surtout pas au début.
 | Liens utiles sur la carte de la communauté | Non | Oui | En partie : les liens du pied de page |
 
 **Le vendre comme produit**
-- Choisir le modèle : abonnement à un service hébergé, ou modèle à installer soi-même : tout le reste en dépend. *À décider.*
+- Choisir le modèle : abonnement à un service hébergé, ou modèle à installer soi-même : tout le reste en dépend. *Décidé : gratuit et open source, à installer par qui veut.*
 - Plusieurs écoles sur un même serveur : nécessaire pour un service par abonnement. *À faire si on choisit l'abonnement.*
 - Licence : dit ce que chacun a le droit de faire du code. *Fait : MIT, dans LICENSE.*
 - Aide en ligne avec des vidéos courtes : le client s'installe sans appeler. *En partie : ce guide.*

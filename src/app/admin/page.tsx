@@ -4,7 +4,6 @@ import { q } from '@/lib/db';
 import { chiffres, abonnes, revenus, type Abonne, type Periode } from '@/lib/metriques';
 import { dateCourte, euros, ilYa, initiales, pourcent } from '@/lib/format';
 import { estAdmin, adminEmails, siteUrl } from '@/lib/config';
-import Nav from '@/components/Nav';
 import Onglets from '@/components/Onglets';
 import FormAdmin from '@/components/FormAdmin';
 import BoutonEnvoi from '@/components/BoutonEnvoi';
@@ -14,9 +13,10 @@ import { nomsNiveaux, SEUILS } from '@/lib/points';
 import { PIXELS, lirePixels } from '@/lib/pixels';
 import { lireReglage } from '@/lib/reglages';
 import ReglagesPaiements from '@/components/ReglagesPaiements';
+import ReglagesOutils from '@/components/ReglagesOutils';
 import ChampsMarque from '@/components/ChampsMarque';
 import { marque, vente, merci, IMAGES_VENTE_MAX } from '@/lib/marque';
-import Pied from '@/components/Pied';
+import { studioOuvert } from '@/lib/outils';
 import ChampImage from '@/components/ChampImage';
 import ChampImages from '@/components/ChampImages';
 import Copier from '@/components/Copier';
@@ -25,47 +25,53 @@ import { listeInvitations, etat as etatInvitation, type EtatInvitation } from '@
 import { activite, serieActivite, type Serie } from '@/lib/activite';
 import Confirmer from '@/components/Confirmer';
 
-export const metadata = { title: 'Admin' };
+export const generateMetadata = async () => ({ title: (await studioOuvert()) ? 'Courses' : 'Admin' });
 export const maxDuration = 300;
 
-const ONGLETS = ['chiffres', 'activite', 'abonnes', 'partis', 'commentaires', 'contenu', 'annonces', 'encarts', 'invitations', 'reglages', 'integrations'] as const;
+const ONGLETS = ['contenu', 'abonnes', 'partis', 'commentaires', 'activite', 'annonces', 'encarts', 'invitations', 'chiffres', 'reglages', 'integrations'] as const;
 // Les réglages de l'espace d'un côté, les services branchés de l'autre, chacun avec ses sous-onglets.
-const REGLAGES = ['marque', 'seo', 'vente', 'niveaux'] as const;
+const REGLAGES = ['marque', 'seo', 'vente', 'niveaux', 'outils'] as const;
 const INTEGRATIONS = ['paiements', 'communaute', 'pixels'] as const;
 type Reglage = (typeof REGLAGES)[number] | (typeof INTEGRATIONS)[number];
 type Onglet = (typeof ONGLETS)[number];
+const LIBELLES: Record<Onglet, string> = {
+  contenu: 'Courses', abonnes: 'Members', partis: 'Churn', commentaires: 'Comments', activite: 'Activity', annonces: 'Announcements', encarts: 'Promo cards',
+  invitations: 'Invites', chiffres: 'Revenue', reglages: 'Settings', integrations: 'Integrations',
+};
+// Quand l'espace membre est seul, son admin s'ouvre sur les revenus ; sous le studio, les ventes ont leur module.
+const ONGLETS_SEUL: Onglet[] = ['chiffres', 'activite', 'abonnes', 'partis', 'commentaires', 'contenu', 'annonces', 'encarts', 'invitations', 'reglages', 'integrations'];
 
 const STATUT: Record<Abonne['statut'], [string, string]> = {
   actif: ['Active', 'vert'], resilie: ['Canceled, ends at period end', 'orange'], retard: ['Payment failed', 'rouge'], client: ['Customer', 'violet'], parti: ['Churn', ''],
 };
 
 export default async function Admin({ searchParams }: { searchParams: Promise<{ onglet?: string; r?: string; q?: string; periode?: string; serie?: string }> }) {
-  const u = await exigerAdmin();
-  const sp = await searchParams;
+  await exigerAdmin();
+  const [sp, studio] = await Promise.all([searchParams, studioOuvert()]);
   // Les anciennes adresses (?onglet=paiements…) mènent au réglage correspondant.
   const dans = (l: readonly string[], v?: string) => l.includes(v ?? '');
   const ancien = dans(REGLAGES, sp.onglet) || dans(INTEGRATIONS, sp.onglet) ? (sp.onglet as Reglage) : null;
-  const onglet: Onglet = ancien ? (dans(REGLAGES, ancien) ? 'reglages' : 'integrations') : dans(ONGLETS, sp.onglet) ? (sp.onglet as Onglet) : 'chiffres';
-  const liste = onglet === 'integrations' ? INTEGRATIONS : REGLAGES;
-  const reglage: Reglage = ancien ?? (dans(liste, sp.r) ? (sp.r as Reglage) : liste[0]);
+  const onglet: Onglet = ancien ? (dans(REGLAGES, ancien) ? 'reglages' : 'integrations') : dans(ONGLETS, sp.onglet) ? (sp.onglet as Onglet) : studio ? 'contenu' : 'chiffres';
+  // Sous le studio, le choix des outils est dans ses réglages.
+  const liste: readonly Reglage[] = onglet === 'integrations' ? INTEGRATIONS : REGLAGES.filter((x) => !studio || x !== 'outils');
+  const reglage: Reglage = dans(liste, ancien ?? sp.r) ? ((ancien ?? sp.r) as Reglage) : liste[0];
   const [{ n: sansReponse }] = await q<{ n: number }>(
     `select count(*)::int as n from comments c join users u on u.id = c.user_id where c.parent_id is null and c.deleted_at is null and c.hidden_at is null
      and not exists (select 1 from comments r join users ru on ru.id = r.user_id where r.parent_id = c.id and r.deleted_at is null and ru.email = any($1::text[]))
      and not (u.email = any($1::text[]))`, [[...adminEmails()]]);
+  // Les ventes des tunnels se lisent dans Sales ; cet onglet ne sert qu'aux paiements arrivés d'ailleurs (Whop, liens Stripe).
+  const [{ horsTunnels }] = await q<{ horsTunnels: boolean }>(`select exists(select 1 from payments) as "horsTunnels"`);
 
   return (
     <>
-      <Nav u={u} actif="admin" />
-      <main className="page">
-        <div className="entete-page"><h1 className="titre-page">Admin</h1></div>
-        <Onglets base="/admin" actif={onglet} onglets={[
-          { id: 'chiffres', label: 'Revenue' }, { id: 'activite', label: 'Activity' }, { id: 'abonnes', label: 'Subscribers' }, { id: 'partis', label: 'Churn' },
-          { id: 'commentaires', label: 'Comments', compte: Number(sansReponse) }, { id: 'contenu', label: 'Content' },
-          { id: 'annonces', label: 'Announcements' }, { id: 'encarts', label: 'Promo cards' }, { id: 'invitations', label: 'Invites' }, { id: 'reglages', label: 'Settings' }, { id: 'integrations', label: 'Integrations' },
-        ]} />
+      <main className="page studio">
+        <div className="entete-page"><h1 className="titre-page">{studio ? 'Courses' : 'Admin'}</h1></div>
+        <Onglets base="/admin" actif={onglet} onglets={(studio ? ONGLETS.filter((x) => x !== 'chiffres' || horsTunnels || onglet === 'chiffres') : ONGLETS_SEUL).map((x) => ({
+          id: x, label: studio && x === 'chiffres' ? 'Outside sales' : LIBELLES[x], compte: x === 'commentaires' ? Number(sansReponse) : undefined,
+        }))} />
         {onglet === 'reglages' ? (
           <Onglets base="/admin" extra="onglet=reglages" param="r" actif={reglage} onglets={[
-            { id: 'marque', label: 'Identity' }, { id: 'seo', label: 'Google' }, { id: 'vente', label: 'Sales page' }, { id: 'niveaux', label: 'Levels' },
+            { id: 'marque', label: 'Identity' }, { id: 'seo', label: 'Google' }, { id: 'vente', label: 'Sales page' }, { id: 'niveaux', label: 'Levels' }, ...(studio ? [] : [{ id: 'outils', label: 'Tools' }]),
           ]} />
         ) : null}
         {onglet === 'integrations' ? (
@@ -78,7 +84,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         {onglet === 'abonnes' ? <Abonnes filtre="actifs" recherche={sp.q ?? ''} /> : null}
         {onglet === 'partis' ? <Abonnes filtre="partis" recherche={sp.q ?? ''} /> : null}
         {onglet === 'commentaires' ? <Commentaires filtre={sp.q === 'tous' ? 'tous' : 'sans-reponse'} /> : null}
-        {onglet === 'contenu' ? <Contenu /> : null}
+        {onglet === 'contenu' ? <Contenu studio={studio} /> : null}
         {onglet === 'annonces' ? <Annonces /> : null}
         {onglet === 'encarts' ? <Encarts /> : null}
         {onglet === 'invitations' ? <Invitations /> : null}
@@ -87,10 +93,10 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         {onglet === 'reglages' && reglage === 'seo' ? <MarqueReglages partie="seo" /> : null}
         {onglet === 'reglages' && reglage === 'vente' ? <VenteReglages /> : null}
         {onglet === 'reglages' && reglage === 'niveaux' ? <NiveauxReglages /> : null}
+        {onglet === 'reglages' && reglage === 'outils' ? <ReglagesOutils /> : null}
         {onglet === 'integrations' && reglage === 'communaute' ? <CommunauteReglages /> : null}
         {onglet === 'integrations' && reglage === 'pixels' ? <PixelsReglages /> : null}
       </main>
-      <Pied />
     </>
   );
 }
@@ -127,7 +133,7 @@ async function Chiffres({ periode }: { periode: Periode }) {
             ))}
           </nav>
         </div>
-        <div className="colonnes" style={{ gridTemplateColumns: `repeat(${serie.length}, 1fr)` }} role="img" aria-label={`Revenue collected ${titre}`}>
+        <div className={`colonnes ${periode}`} style={{ gridTemplateColumns: `repeat(${serie.length}, 1fr)` }} role="img" aria-label={`Revenue collected ${titre}`}>
           {serie.map((m) => (
             <div key={m.debut} className="colonne" title={`${detail(m.debut)}: ${e(m.montant)}`}>
               <em>{e(m.montant)}</em>
@@ -182,7 +188,7 @@ async function OngletActivite({ serie, periode }: { serie: Serie; periode: Perio
             </nav>
           </div>
         </div>
-        <div className="colonnes" style={{ gridTemplateColumns: `repeat(${points.length}, 1fr)` }} role="img" aria-label={`${quoi} ${titre}`}>
+        <div className={`colonnes ${periode}`} style={{ gridTemplateColumns: `repeat(${points.length}, 1fr)` }} role="img" aria-label={`${quoi} ${titre}`}>
           {points.map((p) => (
             <div key={p.debut} className="colonne" title={`${detail(p.debut)}: ${nb(p.n)}`}>
               <em>{nb(p.n)}</em>
@@ -322,10 +328,11 @@ async function Commentaires({ filtre }: { filtre: 'tous' | 'sans-reponse' }) {
   );
 }
 
-async function Contenu() {
+async function Contenu({ studio }: { studio: boolean }) {
   const global = Boolean((await q(`select 1 from acces_global limit 1`)).length);
-  const produits = await q<{ id: string; title: string; slug: string; published: boolean; payment_ref: string | null; lecons: number; publiees: number; pouces_haut: number; pouces_bas: number }>(
+  const produits = await q<{ id: string; title: string; slug: string; published: boolean; payment_ref: string | null; offerte: boolean; lecons: number; publiees: number; pouces_haut: number; pouces_bas: number }>(
     `select p.id, p.title, p.slug, p.published, p.payment_ref,
+       exists (select 1 from offers o where o.archived_at is null and (o.grants->>'whole_space' = 'true' or coalesce(o.grants->'courses', '[]'::jsonb) ? p.id::text)) as offerte,
        (select count(*)::int from lessons l where l.product_id = p.id) as lecons,
        (select count(*)::int from lessons l where l.product_id = p.id and l.published) as publiees,
        (select count(*)::int from lesson_votes v join lessons l on l.id = v.lesson_id where l.product_id = p.id and v.value = 1) as pouces_haut,
@@ -347,7 +354,7 @@ async function Contenu() {
                 <b>{p.title}</b>
                 <small>{p.publiees} of {p.lecons} lesson{p.lecons === 1 ? '' : 's'} published · {p.pouces_haut} up · {p.pouces_bas} down</small>
               </div>
-              {!p.payment_ref && !global ? <span className="badge rouge">Not linked to a payment</span> : null}
+              {p.payment_ref || p.offerte || global ? null : studio ? <span className="badge">Not in any offer</span> : <span className="badge rouge">Not linked to a payment</span>}
               <span className={`badge ${p.published ? 'vert' : 'orange'}`}>{p.published ? 'Published' : 'Coming soon'}</span>
             </Link>
           ))}
@@ -500,7 +507,7 @@ async function Paiements() {
       <ReglagesPaiements />
       <div className="carte pad">
         <b style={{ fontSize: 16 }}>All-access products</b>
-        <p className="muted small" style={{ margin: '4px 0 14px' }}>A product or price that unlocks every course, including ones published later. To sell a single course, link it on its own page (Content tab).</p>
+        <p className="muted small" style={{ margin: '4px 0 14px' }}>A product or price that unlocks every course, including ones published later. To sell a single course, link it on its own page (Courses tab).</p>
         {globaux.map((g) => (
           <div key={g.product_uuid} className="ligne" style={{ justifyContent: 'space-between', padding: '8px 0' }}>
             <div><b>{g.titre}</b><div className="faint small">{g.product_uuid}{g.buy_url ? ` · ${g.buy_url}` : ''}</div></div>
@@ -530,7 +537,7 @@ async function MarqueReglages({ partie }: { partie: 'identite' | 'seo' }) {
           <div className="champ" style={{ marginBottom: 18 }}>
             <span>Your space URL</span>
             <Copier valeur={siteUrl()} />
-            <small>To change it, connect your own domain at your hosting provider, then redeploy the site. Each course URL is set on its own page (Content tab).</small>
+            <small>To change it, connect your own domain at your hosting provider, then redeploy the site. Each course URL is set on its own page (Courses tab).</small>
           </div>
         ) : null}
         <FormAdmin action={enregistrerMarque}><ChampsMarque m={m} partie={partie} /></FormAdmin>

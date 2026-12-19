@@ -1,0 +1,43 @@
+/* Les écrans Offers et Sales du studio. */
+.va-filtres { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+.va-filtres .input { height: 36px; flex: 1 1 200px; max-width: 280px; min-width: 0; }
+.va-filtres .input[type=date] { flex: 0 1 150px; }
+.va-filtres .select { height: 36px; width: auto; max-width: 220px; padding-top: 0; padding-bottom: 0; }
+.va-filtres .fin { margin-left: auto; }
+.va-filtres .segments { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.va-filtres .segments a { white-space: nowrap; flex: none; }
+.va-filtres label { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--label-2); }
+.va-haut { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.va-haut .ajout-ouvert { flex-basis: 100%; }
+.va-somme { font-size: 14px; color: var(--label-2); font-variant-numeric: tabular-nums; }
+.va-somme b { color: var(--label); }
+.va-vignette { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; background: var(--fill); flex: none; display: grid; place-items: center; font: 600 16px/1 var(--font-display); color: var(--label-3); }
+
+/* Des lignes : un titre, un détail, un geste. Un formulaire ouvert passe sous la ligne. */
+.va-ligne { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; padding: 13px 18px; border-top: .5px solid var(--sep); }
+.va-ligne:first-child { border-top: 0; }
+.va-ligne > .t { flex: 1 1 220px; min-width: 0; }
+.va-ligne > .t b { font-weight: 600; overflow-wrap: anywhere; }
+.va-ligne > .t small { display: block; color: var(--label-2); font-size: 13.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.va-ligne > .m { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.va-ligne .ajout-ouvert { flex-basis: 100%; padding: 8px 0 6px; }
+.va-ligne[data-eteint] > .t, .va-ligne[data-eteint] > .m { opacity: .6; }
+.va-etroit { max-width: 680px; }
+.va-bloc { display: grid; gap: 10px; border: 0; padding: 0; margin: 0; min-width: 0; }
+.va-bloc > b, .va-bloc > legend { font-size: 13px; font-weight: 600; color: var(--label-2); padding: 0; margin-bottom: 8px; }
+.va-bloc .case + .case { margin-top: 0; }
+.va-cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px 16px; max-height: 260px; overflow-y: auto; }
+.va-fichier { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto; gap: 8px; align-items: center; }
+.va-infos { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; color: var(--label-2); margin-top: 6px; }
+.va-infos a { color: var(--label); text-decoration: underline; text-underline-offset: 3px; }
+.va-sous { margin-top: -10px; margin-bottom: 18px; }
+.va-remb { display: grid; grid-template-columns: minmax(0, 1fr) 130px; gap: 8px 12px; align-items: center; font-size: 14.5px; }
+@media (max-width: 640px) {
+  .va-filtres .input { max-width: none; flex-basis: 100%; }
+  .va-filtres .input[type=date] { flex: 1 1 130px; }
+  .va-filtres .select { flex: 1; max-width: none; }
+  .va-filtres .fin { margin-left: 0; }
+  .va-fichier { grid-template-columns: minmax(0, 1fr) auto; }
+  .va-fichier .input:nth-child(2) { grid-row: 2; grid-column: 1 / -1; }
+  .va-ligne { padding: 12px 14px; }
+}

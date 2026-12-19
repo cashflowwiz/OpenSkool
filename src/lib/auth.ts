@@ -13,7 +13,7 @@ import { cookies, headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { after } from 'next/server';
 import { q, one } from './db';
-import { egaux, empreinte, jeton, limiter, normaliserEmail, ipDe } from './securite';
+import { cheminSur, egaux, empreinte, jeton, limiter, normaliserEmail, ipDe } from './securite';
 import { EN_PROD, estAdmin, definirAdminsBase } from './config';
 import { envoyerConnexion } from './mails';
 import { creerJetonConnexion, creerUtilisateur } from './comptes';
@@ -179,7 +179,8 @@ export async function exigerUtilisateur(suite = '/accueil'): Promise<Utilisateur
 // Une page d'administration n'existe pas pour qui n'est pas administrateur.
 export async function exigerAdmin(): Promise<Utilisateur> {
   const u = await utilisateurCourant();
-  if (!u) redirect('/connexion?suite=/admin');
+  // Après la connexion, retour à la page demandée (src/proxy.ts pose x-chemin).
+  if (!u) redirect(`/connexion?suite=${encodeURIComponent(cheminSur((await headers()).get('x-chemin'), '/studio'))}`);
   if (!u.vraiAdmin) notFound();
   // Les pages et actions d'administration gardent leurs droits, même quand la vue client est allumée.
   return { ...u, admin: true, vueClient: false };

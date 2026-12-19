@@ -1,0 +1,40 @@
+/* Les écrans Funnels du studio : liste, fiche d'un tunnel, réglages d'une étape. L'éditeur a sa feuille (editeur.css). */
+.tn-colonne { max-width: 640px; }
+.studio .titre-page .badge { vertical-align: middle; margin-left: 10px; letter-spacing: 0; }
+
+
+.tn-table .tn-nom { min-width: 190px; }
+.tn-table .tn-nom b { display: block; font-weight: 600; }
+.tn-table .tn-nom a:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.tn-table .tn-nom small { color: var(--label-3); font-size: 12.5px; }
+.tn-table .tn-nom .barre { margin-top: 8px; max-width: 240px; }
+.tn-table .tn-periode { text-align: right; text-transform: none; letter-spacing: 0; font-weight: 500; }
+.tn-gestes { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px; }
+.tn-table .tn-gestes { flex-wrap: nowrap; }
+
+.studio .tn-etapes { display: grid; gap: 10px; }
+.tn-etape { display: flex; align-items: center; gap: 14px; padding: 14px 16px; }
+.tn-etape .t { flex: 1; min-width: 0; }
+.tn-etape .tn-titre { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.tn-etape .tn-titre a { font-weight: 600; font-size: 15px; }
+.tn-etape .tn-titre a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.tn-etape small { display: block; margin-top: 2px; font-size: 13px; color: var(--label-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tn-alerte { display: inline-block; margin-top: 2px; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 1080px) {
+  .tn-etape { flex-wrap: wrap; }
+  .tn-etape .t { flex: 1 1 calc(100% - 80px); }
+  .tn-etape .tn-gestes { flex-basis: 100%; justify-content: flex-start; }
+}
+
+.tn-choix { display: flex; flex-wrap: wrap; gap: 6px; max-height: 190px; overflow-y: auto; padding: 2px; }
+.tn-choix label { cursor: pointer; }
+.tn-choix input { position: absolute; opacity: 0; pointer-events: none; }
+.tn-choix span { display: block; padding: 6px 12px; border-radius: 999px; font-size: 13.5px; line-height: 1.3; background: var(--fill-2); color: var(--label-2); }
+.tn-choix input:checked + span { background: var(--tint); color: var(--on-tint); }
+.tn-choix input:focus-visible + span { outline: 2px solid var(--tint); outline-offset: 2px; }
+.tn-choix label { position: relative; }
+
+.tn-prix { display: flex; align-items: center; gap: 8px; min-height: 40px; font-size: 14.5px; }
+.tn-prix .t { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+.tn-bump { display: grid; gap: 8px; padding: 10px 14px 14px; border: 1px solid var(--sep); border-radius: 12px; }
+.tn-archive { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-top: 20px; padding: 0 4px; font-size: 14px; color: var(--label-2); }

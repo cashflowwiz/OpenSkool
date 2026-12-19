@@ -23,6 +23,8 @@ const txt = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null
 const TOLERANCE_S = 5 * 60;
 
 export const EVENEMENTS_WHOP = ['membership.activated', 'membership.updated', 'membership.deactivated', 'membership.cancel_at_period_end_changed', 'payment.succeeded', 'refund.created', 'refund.updated'];
+// Ce que les ventes du studio ajoutent (src/lib/studio/ventes/webhook.ts).
+export const EVENEMENTS_WHOP_VENTES = ['setup_intent.succeeded', 'dispute.created', 'dispute.updated'];
 const ACTIVATION = new Set(['membership.activated', 'membership.went_valid']);
 const DESACTIVATION = new Set(['membership.deactivated', 'membership.went_invalid']);
 const STATUTS_VALIDES = new Set(['active', 'trialing', 'past_due', 'completed']);

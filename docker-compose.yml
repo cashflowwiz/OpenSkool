@@ -1,4 +1,4 @@
-# Members area + Postgres on one machine.
+# The app + Postgres on one machine.
 # 1. cp .env.example .env, then fill SITE_URL, REGLAGES_CLE and an e-mail service (see README).
 # 2. docker compose up -d
 # 3. docker compose logs app | grep -i installation   → the setup code for the first run

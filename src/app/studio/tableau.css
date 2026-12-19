@@ -1,0 +1,28 @@
+/* Le tableau de bord du studio. */
+.courbe { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; height: 190px; align-items: end; border-bottom: 1px solid var(--sep); position: relative; }
+.courbe::before { content: ''; position: absolute; inset: 0 0 auto; border-top: .5px solid var(--sep); }
+.courbe button { all: unset; box-sizing: border-box; height: 100%; display: flex; align-items: flex-end; justify-content: center; position: relative; cursor: default; }
+.courbe i { display: block; width: min(100%, 24px); border-radius: 4px 4px 0 0; background: var(--tint); transition: opacity .15s; }
+.courbe:hover i, .courbe:focus-within i { opacity: .32; }
+.courbe button:hover i, .courbe button:focus i { opacity: 1; }
+.courbe button > span { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); z-index: 3; background: var(--label); color: var(--bg); border-radius: 8px; padding: 6px 10px; font-size: 12.5px; white-space: nowrap; pointer-events: none; opacity: 0; }
+.courbe button > span b { display: block; font-weight: 600; font-variant-numeric: tabular-nums; }
+.courbe button:hover > span, .courbe button:focus > span { opacity: 1; }
+.courbe button:nth-child(-n+3) > span { left: 0; transform: none; }
+.courbe button:nth-last-child(-n+3) > span { left: auto; right: 0; transform: none; }
+.courbe-axe { display: flex; justify-content: space-between; font-size: 12px; color: var(--label-3); margin-top: 8px; font-variant-numeric: tabular-nums; }
+.courbe-max { font-size: 12px; color: var(--label-3); margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+.pas li { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-top: .5px solid var(--sep); }
+.pas li:first-child { border-top: 0; }
+.pas .rond { width: 24px; height: 24px; border-radius: 999px; border: 1.5px solid var(--sep); flex: none; display: grid; place-items: center; }
+.pas .fait .rond { background: var(--tint); border-color: var(--tint); color: var(--on-tint); }
+.pas .t { flex: 1; min-width: 0; }
+.pas b { display: block; font-weight: 600; font-size: 14.5px; }
+.pas small { color: var(--label-2); font-size: 13px; }
+.pas .fait b { color: var(--label-3); font-weight: 500; }
+.titre-bloc { font: 600 15px/1.3 var(--font); margin: 0 0 12px; }
+.recentes li { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 12px 18px; border-top: .5px solid var(--sep); }
+.recentes li:first-child { border-top: 0; }
+.recentes b { font-weight: 600; font-size: 14px; }
+.recentes small { color: var(--label-3); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recentes .cents { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 14px; text-align: right; }

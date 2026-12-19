@@ -1,0 +1,78 @@
+/* L'éditeur de page. Il prend toute la largeur : l'aperçu montre ainsi la mise en page d'un ordinateur. */
+.page.studio:has(> .ed) { max-width: none; padding: 14px 20px 20px; }
+.ed-barre { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; }
+.ed-barre .lien-retour { margin: 0; }
+.ed-barre h1 { font: 600 17px/1.3 var(--font-display); letter-spacing: -.018em; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ed-outils { margin-left: auto; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.ed .fleches button { display: grid; place-items: center; }
+.ed .fleches button:disabled { opacity: .4; cursor: default; }
+.ed-vue { display: inline-flex; padding: 2px; border-radius: 999px; background: var(--fill-2); }
+.ed-vue button { height: 28px; padding: 0 12px; border: 0; border-radius: 999px; background: none; font-size: 13px; font-weight: 500; color: var(--label-2); cursor: pointer; }
+.ed-vue button[aria-pressed="true"] { background: var(--surface); color: var(--label); box-shadow: 0 0 0 .5px rgba(0,0,0,.08); }
+.ed-etat { display: flex; align-items: center; gap: 10px; min-height: 24px; margin: 4px 0 8px; font-size: 13px; color: var(--label-3); }
+.ed-lien { border: 0; background: none; padding: 0; font-size: 13px; color: var(--label-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.ed-lien:hover { color: var(--label); }
+.ed-erreur { color: var(--red) !important; font-weight: 600; }
+.ed-retrouvee { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+
+.ed-corps { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; height: calc(100dvh - 52px - 124px); min-height: 420px; }
+.ed-scene { overflow: auto; border-radius: 14px; background: var(--fill-2); overscroll-behavior: contain; }
+.ed-cadre { position: relative; min-height: 100%; display: flex; background: var(--surface); }
+.ed-cadre .tp { min-height: 100%; }
+.ed-cadre[data-telephone] { width: 390px; max-width: 100%; margin: 16px auto; min-height: 720px; border-radius: 22px; overflow: hidden; box-shadow: var(--shadow-card); }
+.ed-vierge { margin: auto; padding: 48px 20px; text-align: center; color: var(--label-2); }
+.ed-vierge b { display: block; color: var(--label); }
+.ed-bloc { position: relative; cursor: pointer; border-radius: 4px; }
+/* Un filet garde ses marges dans sa zone de clic. */
+.tp-b-divider > .ed-bloc { display: flow-root; }
+.ed-bloc:hover:not(:has(.ed-bloc:hover)) { outline: 1.5px solid var(--label-4); outline-offset: -1px; }
+.tp .ed-bloc[data-choisi], .tp .ed-bloc:focus-visible { outline: 2px solid var(--tint); outline-offset: -1px; }
+
+/* Glisser un bloc, à la souris : la ligne dit où il tombera, l'étiquette ce qu'on tient. */
+@media (hover: hover) and (pointer: fine) { .ed-bloc, .ed-palette button { cursor: grab; } .ed-cadre { user-select: none; -webkit-user-select: none; } }
+html.ed-glisse, html.ed-glisse * { cursor: grabbing !important; user-select: none !important; -webkit-user-select: none !important; }
+html.ed-glisse .ed-bloc { outline: 0 !important; }
+.ed-bloc[data-tenu] { opacity: .35; }
+.ed-trait { position: absolute; z-index: 3; height: 4px; margin-top: -2px; border-radius: 4px; background: var(--tint); box-shadow: 0 0 0 1.5px var(--surface); pointer-events: none; }
+.ed-trait[hidden] { display: none; }
+.ed-etiquette { position: fixed; z-index: 60; left: 0; top: 0; transform: translate(-999px, -999px); display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border-radius: 10px; background: var(--tint); color: var(--on-tint); font-size: 13.5px; font-weight: 600; white-space: nowrap; box-shadow: 0 8px 24px -8px rgba(0,0,0,.35); pointer-events: none; }
+.ed-etiquette[data-sans-place] { opacity: .55; }
+
+.ed-panneau { display: flex; flex-direction: column; min-height: 0; background: var(--surface); border-radius: 14px; box-shadow: var(--shadow-card); overflow: hidden; }
+.ed-panneau .onglets { flex: none; margin: 0; padding: 0 6px; }
+.ed-reglages { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px; display: grid; gap: 16px; align-content: start; }
+.ed-reglages .grille-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ed-reglages .vide { padding: 32px 8px; }
+.ed-palette { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ed-palette button { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 8px 12px; text-align: left; font-size: 14px; font-weight: 500; line-height: 1.25; border: 1px solid var(--sep); border-radius: 12px; background: none; cursor: pointer; transition: background .15s; }
+.ed-palette button:hover { background: var(--fill-2); }
+.ed-palette svg { flex: none; color: var(--label-2); }
+.ed-tete { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; font-size: 14.5px; }
+.ed-gestes { display: inline-flex; align-items: center; gap: 4px; }
+.ed-retirer { width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--label-3); cursor: pointer; }
+.ed-retirer:hover { background: var(--fill-2); color: var(--label); }
+.ed-item { display: grid; gap: 10px; padding: 10px 12px 12px; border: 1px solid var(--sep); border-radius: 12px; }
+.ed-rangee { display: flex; flex-wrap: wrap; gap: 8px; }
+.ed-plus { justify-self: start; }
+.ed-nombre { display: flex; align-items: center; gap: 8px; }
+.ed-nombre .input { min-width: 0; }
+.ed-couleur { display: flex; align-items: center; gap: 8px; }
+.ed-couleur input[type=color] { width: 42px; height: 42px; flex: none; padding: 3px; border: 1px solid var(--sep); border-radius: 10px; background: none; cursor: pointer; }
+.ed-couleur .input { min-width: 0; }
+.ed .champ > label > span { font-size: 13px; font-weight: 600; color: var(--label-2); }
+.studio .ed-versions { display: grid; }
+.ed-versions li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: .5px solid var(--sep); font-size: 14px; }
+.ed-versions li:last-child { border-bottom: 0; }
+.ed-versions b { display: block; font-weight: 500; }
+.ed-versions small { color: var(--label-3); font-size: 12.5px; }
+.ed-attente { color: var(--label-3); font-size: 14px; }
+
+/* Au téléphone : l'aperçu en haut, les réglages dessous, la page défile. */
+@media (max-width: 900px) {
+  .page.studio:has(> .ed) { padding: 12px 12px 40px; }
+  .ed-outils { margin-left: 0; width: 100%; }
+  .ed-corps { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 0; }
+  .ed-scene { height: 52dvh; }
+  .ed-cadre[data-telephone] { margin: 0 auto; border-radius: 0; box-shadow: none; }
+  .ed-reglages { overflow: visible; }
+}

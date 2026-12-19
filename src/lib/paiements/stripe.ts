@@ -35,6 +35,8 @@ export const EVENEMENTS_STRIPE = [
   'customer.subscription.created', 'customer.subscription.updated', 'customer.subscription.deleted',
   'invoice.paid', 'invoice.payment_failed', 'charge.refunded',
 ];
+// Ceux que seules les ventes du studio traitent (src/lib/studio/ventes/webhook.ts) : à cocher aussi chez Stripe.
+export const EVENEMENTS_VENTES = ['checkout.session.expired', 'charge.dispute.created', 'charge.dispute.closed'];
 
 export function signerStripe(secret: string, ts: string, corps: string): string {
   return createHmac('sha256', secret).update(`${ts}.${corps}`, 'utf8').digest('hex');

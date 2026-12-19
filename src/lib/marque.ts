@@ -55,10 +55,11 @@ export const COULEURS: { nom: string; valeur: string }[] = [
   { nom: 'Stone', valeur: '#57534e' }, { nom: 'Ink', valeur: '#1e293b' },
 ];
 export const COULEUR_DEFAUT = '#111111';
+export const NOM_DEFAUT = 'Members area';
 
 const DEFAUTS = {
   marque: (): Marque => ({
-    nom: process.env.SITE_NAME?.trim() || 'Members area', couleur: COULEUR_DEFAUT, emailSupport: null, liens: [],
+    nom: process.env.SITE_NAME?.trim() || NOM_DEFAUT, couleur: COULEUR_DEFAUT, emailSupport: null, liens: [],
     description: '', seoTitre: '', seoDescription: '', indexer: false, logo: null, icone: null, partage: null,
   }),
   vente: (): Vente => ({ active: false, titre: '', accroche: '', points: [], prix: '', mention: '', bouton: 'Join', lien: '', planWhop: '', video: '', images: [], montrerMembres: true, montrerCreateur: true }),

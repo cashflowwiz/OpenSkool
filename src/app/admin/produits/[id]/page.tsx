@@ -2,19 +2,18 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { exigerAdmin } from '@/lib/auth';
 import { q, one } from '@/lib/db';
-import Nav from '@/components/Nav';
 import FormAdmin from '@/components/FormAdmin';
 import BoutonEnvoi from '@/components/BoutonEnvoi';
 import { Coche, PouceHaut, PouceBas, Bulle } from '@/components/icones';
 import { majProduit, supprimerProduit, creerSection, renommerSection, supprimerSection, deplacerSection, creerLecon, deplacerLecon } from '../../actions';
-import Pied from '@/components/Pied';
 import ChampImage from '@/components/ChampImage';
+import Retour from '@/components/Retour';
 
 export const metadata = { title: 'Course' };
 export const maxDuration = 300;
 
 export default async function AdminProduit({ params }: { params: Promise<{ id: string }> }) {
-  const u = await exigerAdmin();
+  await exigerAdmin();
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const p = await one<{ id: string; title: string; slug: string; description: string; cover_url: string | null; payment_ref: string | null; buy_url: string | null; published: boolean }>(
@@ -31,9 +30,8 @@ export default async function AdminProduit({ params }: { params: Promise<{ id: s
 
   return (
     <>
-      <Nav u={u} actif="admin" />
-      <main className="page" style={{ maxWidth: 980 }}>
-        <Link href="/admin?onglet=contenu" className="small muted">← Content</Link>
+      <main className="page studio" style={{ maxWidth: 980 }}>
+        <Retour href="/admin?onglet=contenu">Courses</Retour>
         <div className="entete-page" style={{ marginTop: 10 }}>
           <h1 className="titre-page">{p.title}</h1>
           <Link href={`/p/${p.slug}`} className="btn sm">Member view</Link>
@@ -128,7 +126,6 @@ export default async function AdminProduit({ params }: { params: Promise<{ id: s
           </form>
         </details>
       </main>
-      <Pied />
     </>
   );
 }

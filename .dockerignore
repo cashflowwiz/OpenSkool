@@ -9,3 +9,5 @@ node_modules
 *.tsbuildinfo
 Dockerfile
 docker-compose.yml
+etude
+.next-*

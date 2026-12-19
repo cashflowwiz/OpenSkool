@@ -7,22 +7,24 @@ import { Bulle } from './icones';
 import { ilYa } from '@/lib/format';
 import MenuNotifs from './MenuNotifs';
 import Logo from './Logo';
+import NavLiens from './NavLiens';
 import Avatar from './Avatar';
 import BoutonTheme from './BoutonTheme';
 import { basculerVueClient } from '@/app/actions';
+import { studioOuvert } from '@/lib/outils';
 
 export default async function Nav({ u, actif }: { u: Utilisateur; actif?: 'formations' | 'communaute' | 'classement' | 'messages' | 'notifications' | 'compte' | 'admin' }) {
-  const [n, notifs, m] = await Promise.all([nonLues(u.id), dernieres(u.id), messagesNonLus(u.id)]);
+  const [n, notifs, m, studio] = await Promise.all([nonLues(u.id), dernieres(u.id), messagesNonLus(u.id), u.admin && studioOuvert()]);
   return (
     <header className="nav">
       <div className="nav-in">
         <Logo href="/accueil" />
-        <nav className="nav-liens">
+        <NavLiens actif={actif}>
           <Link href="/accueil" aria-current={actif === 'formations' ? 'page' : undefined}>Courses</Link>
           <Link href="/communaute" aria-current={actif === 'communaute' ? 'page' : undefined}>Community</Link>
           <Link href="/classement" aria-current={actif === 'classement' ? 'page' : undefined}>Leaderboard</Link>
-          {u.admin ? <Link href="/admin" aria-current={actif === 'admin' ? 'page' : undefined}>Admin</Link> : null}
-        </nav>
+          {!u.admin ? null : studio ? <Link href="/studio">Studio</Link> : <Link href="/admin" aria-current={actif === 'admin' ? 'page' : undefined}>Admin</Link>}
+        </NavLiens>
         <div className="nav-droite">
           {u.vraiAdmin ? (
             <form action={basculerVueClient}>

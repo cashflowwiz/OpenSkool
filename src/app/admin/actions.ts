@@ -17,6 +17,9 @@ import { offrirAcces, accueillir } from '@/lib/paiements/commandes';
 import { REF_TOUT } from '@/lib/paiements/acces';
 import { ecrire, COULEURS, estCouleur, FICHIERS_MARQUE, IMAGES_VENTE_MAX, type FichierMarque, type Lien } from '@/lib/marque';
 import { normaliserEmail } from '@/lib/securite';
+import { ecrireOutils, estOutils, outils } from '@/lib/outils';
+import { reveiller } from '@/lib/studio/taches';
+import { reprendreMembres } from '@/lib/studio/contacts';
 import { lireChampImage, lireChampImages } from '@/lib/images';
 import { creerInvitation, arreterInvitation, reprendreInvitation } from '@/lib/invitations';
 import { PIXELS, ecrirePixel } from '@/lib/pixels';
@@ -470,6 +473,20 @@ export async function enregistrerVente(_: EtatAdmin, f: FormData): Promise<EtatA
 }
 
 // Les noms des niveaux du classement : texte libre, 30 caractères au plus, vide pour « Niveau N » seul.
+// Ouvrir tout le studio, ou garder l'espace membre seul. Après un changement, on arrive sur l'administration choisie.
+export async function enregistrerOutils(_: EtatAdmin, f: FormData): Promise<EtatAdmin> {
+  const a = await exigerAdmin();
+  const v = f.get('outils');
+  if (!estOutils(v)) return { erreur: 'Choose one of the two.' };
+  if (v === (await outils())) return { ok: 'Saved.' };
+  if (v === 'tout') await reprendreMembres();
+  await ecrireOutils(v);
+  reveiller();
+  await journal(a.id, 'reglages.outils', v);
+  revalidatePath('/', 'layout');
+  redirect(v === 'tout' ? '/studio' : '/admin');
+}
+
 export async function enregistrerNiveaux(_: EtatAdmin, f: FormData): Promise<EtatAdmin> {
   const a = await exigerAdmin();
   await enregistrerNomsNiveaux(Array.from({ length: NIVEAU_MAX }, (_, i) => String(f.get(`niveau${i + 1}`) ?? '')));

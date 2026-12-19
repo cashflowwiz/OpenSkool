@@ -8,13 +8,14 @@ import { exigerAdmin, ouvrirSession, creerUtilisateur } from '@/lib/auth';
 import { limiter, ipDe, normaliserEmail } from '@/lib/securite';
 import { codeValide, formateurCree, installationFaite, terminerInstallation } from '@/lib/installation';
 import { contenuDemo } from '@/lib/demo';
+import { accueilAdmin, ecrireOutils, estOutils } from '@/lib/outils';
 
 type Etat = { ok?: string; erreur?: string };
 const txt = (f: FormData, k: string, max = 120) => String(f.get(k) ?? '').trim().slice(0, max);
 
 export async function creerFormateur(_: Etat, f: FormData): Promise<Etat> {
   if (!(await limiter(`installation:${ipDe(await headers())}`, 10, 900))) return { erreur: 'Too many attempts. Try again in fifteen minutes.' };
-  if ((await installationFaite()) || (await formateurCree())) return { erreur: 'The creator account already exists: log in.' };
+  if ((await installationFaite()) || (await formateurCree())) return { erreur: 'The administrator account already exists: log in.' };
   if (!(await codeValide(txt(f, 'code', 40)))) return { erreur: 'Wrong setup code. You\'ll find it in the server log.' };
   const email = normaliserEmail(f.get('email'));
   if (!email) return { erreur: 'Invalid email address.' };
@@ -31,6 +32,8 @@ export async function creerFormateur(_: Etat, f: FormData): Promise<Etat> {
 
 export async function poserContenu(_: Etat, f: FormData): Promise<Etat> {
   await exigerAdmin();
+  const choix = f.get('outils');
+  if (estOutils(choix)) await ecrireOutils(choix);
   if (f.get('demo') === 'on') await contenuDemo(q);
   redirect('/installation?etape=paiement');
 }
@@ -39,5 +42,5 @@ export async function finirInstallation(): Promise<void> {
   const a = await exigerAdmin();
   await terminerInstallation();
   await q(`insert into audit_log (actor_id, action, target) values ($1, 'installation.fin', null)`, [a.id]);
-  redirect('/admin');
+  redirect(await accueilAdmin());
 }

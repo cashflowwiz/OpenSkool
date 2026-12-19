@@ -1,0 +1,95 @@
+/* Les écrans Emails et SMS du studio. */
+.travail-pied { border: 0; padding: 0; margin: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.travail-etat { margin-right: auto; min-height: 20px; }
+.choix { display: inline-flex; padding: 2px; border-radius: 999px; background: var(--fill-2); justify-self: start; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.choix button { height: 28px; padding: 0 12px; border: 0; background: none; border-radius: 999px; font-size: 13px; font-weight: 500; color: var(--label-2); cursor: pointer; white-space: nowrap; flex: none; }
+.choix button:hover { color: var(--label); }
+.choix button[aria-selected="true"], .choix button[aria-pressed="true"] { background: var(--surface); color: var(--label); box-shadow: 0 0 0 .5px var(--sep); }
+
+.redac-tete { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.redac-label { font-size: 13px; font-weight: 600; color: var(--label-2); }
+.redac { border: 1px solid var(--sep); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.redac:focus-within { border-color: var(--tint); box-shadow: 0 0 0 3px var(--tint-soft); }
+.redac-outils { display: flex; align-items: center; gap: 2px; padding: 6px; border-bottom: .5px solid var(--sep); overflow-x: auto; scrollbar-width: none; }
+.redac-outils button { height: 30px; padding: 0 10px; border: 0; background: none; border-radius: 8px; font-size: 13.5px; color: var(--label-2); cursor: pointer; white-space: nowrap; flex: none; }
+.redac-outils button:hover, .redac-outils button[aria-expanded="true"] { background: var(--fill-2); color: var(--label); }
+.select.redac-variables { width: auto; height: 30px; font-size: 13.5px; border-radius: 8px; padding-top: 0; padding-bottom: 0; flex: none; }
+.redac-outils .redac-variables { margin-left: auto; border-color: transparent; color: var(--label-2); }
+.redac-ajout { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px; background: var(--fill-3); border-bottom: .5px solid var(--sep); }
+.redac-ajout .input { height: 34px; flex: 1 1 180px; font-size: 14px; }
+.textarea.redac-corps { border: 0; border-radius: 0; min-height: 380px; padding: 16px; display: block; background: none; }
+.textarea.redac-corps:focus { box-shadow: none; }
+
+.apercu { border-radius: 12px; border: 1px solid var(--sep); overflow: hidden; background: #f5f5f7; }
+.apercu[data-vue="dark"] { background: #000; }
+.apercu-objet { background: var(--surface); padding: 12px 16px; border-bottom: .5px solid var(--sep); overflow-wrap: anywhere; }
+.apercu.attend .cadre, .attend { opacity: .5; }
+.cadre { display: block; width: 100%; border: 0; pointer-events: none; }
+
+.sms-ecrire { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 24px; align-items: start; }
+@media (max-width: 760px) { .sms-ecrire { grid-template-columns: minmax(0, 1fr); } }
+.textarea.sms-corps { min-height: 170px; }
+.sms-telephone { background: var(--fill-3); border-radius: 14px; padding: 16px; min-height: 120px; }
+.sms-bulle { background: var(--fill); border-radius: 18px; padding: 9px 13px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14.5px; width: fit-content; max-width: 100%; }
+
+.choix-tags { display: flex; flex-wrap: wrap; gap: 6px; max-height: 264px; overflow-y: auto; }
+.choix-tag { height: 32px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--sep); background: var(--surface); color: var(--label-2); font-size: 13.5px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; position: relative; }
+.choix-tag:hover { color: var(--label); }
+.choix-tag[aria-pressed="true"], .choix-tag:has(input:checked) { background: var(--tint); color: var(--on-tint); border-color: var(--tint); }
+.choix-tag input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.choix-tag:has(input:focus-visible) { box-shadow: 0 0 0 3px var(--tint-soft-2); }
+.nombre-envoi { font-size: 15px; color: var(--label-2); border-top: .5px solid var(--sep); padding-top: 16px; }
+.nombre-envoi b { font: 700 26px/1 var(--font-display); letter-spacing: -.025em; color: var(--label); margin-right: 4px; }
+
+.demander { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 14.5px; }
+.demander > span { flex: 1 1 220px; font-weight: 600; }
+.resume { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 18px; margin: 0 0 18px; }
+.resume dt { color: var(--label-3); }
+.resume dd { margin: 0; overflow-wrap: anywhere; }
+.pas-pret { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+.avance { height: 8px; border-radius: 999px; background: var(--fill); overflow: hidden; margin: 14px 0 10px; }
+.avance i { display: block; height: 100%; background: var(--tint); border-radius: 999px; transition: width .4s var(--ease); }
+.page-msg { max-width: 860px; }
+.tete-msg { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+.tete-msg h1 { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+.titre-lien b { font-weight: 600; overflow-wrap: anywhere; }
+.titre-lien:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.titre-lien small { display: block; color: var(--label-3); font-size: 12.5px; }
+.lien-clique { overflow-wrap: anywhere; min-width: 200px; }
+.tuiles.trois { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 760px) { .tuiles.trois { grid-template-columns: 1fr 1fr; } }
+
+.seq-etapes { display: grid; gap: 10px; counter-reset: etape; }
+.etape { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px 14px; padding: 14px 16px; align-items: center; }
+.etape.eteinte .etape-t > b, .etape.eteinte .etape-n { color: var(--label-3); }
+.etape-n { width: 28px; height: 28px; border-radius: 999px; background: var(--fill-2); display: grid; place-items: center; font: 600 13px/1 var(--font); }
+.etape-t { min-width: 0; }
+.etape-t > b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.etape-t small { color: var(--label-3); font-size: 12.5px; }
+.etape-c { grid-column: 2 / -1; display: flex; gap: 4px 16px; flex-wrap: wrap; font-size: 13px; color: var(--label-2); }
+.etape-g { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 640px) { .etape { grid-template-columns: auto minmax(0, 1fr); } .etape-g { grid-column: 2 / -1; justify-content: flex-start; } }
+.seq-allumer small { display: block; color: var(--red); font-size: 12.5px; max-width: 180px; margin-top: 4px; }
+.delai { display: grid; grid-template-columns: 90px 130px minmax(0, 1fr); gap: 10px; align-items: center; }
+.delai > span { color: var(--label-2); font-size: 14px; }
+@media (max-width: 480px) { .delai { grid-template-columns: 80px minmax(0, 1fr); } .delai > span { grid-column: 1 / -1; } }
+fieldset.champ.groupe { border: 0; padding: 0; margin: 0; min-width: 0; }
+fieldset.champ.groupe legend { font-size: 13px; font-weight: 600; color: var(--label-2); padding: 0; margin-bottom: 8px; }
+.sous-choix { display: grid; gap: 8px; padding: 4px 0 4px 28px; max-height: 260px; overflow-y: auto; }
+.volets { display: grid; gap: 18px; }
+.essai-sms { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.essai-sms .input { height: 36px; width: 190px; }
+
+.sms-boite.dm { margin: 0; max-width: none; height: calc(100vh - 235px); }
+.sms-boite .dm-ligne-t b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sms-boite .dm-msg .small { overflow-wrap: anywhere; }
+.sms-boite .dm-tete { justify-content: space-between; }
+.sms-clos { padding: 12px 16px 18px; color: var(--label-2); font-size: 14px; border-top: .5px solid var(--sep); }
+.heures-ligne { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-top: .5px solid var(--sep); flex-wrap: wrap; }
+.heures-ligne:first-child { border-top: 0; }
+.heures-ligne .t { flex: 1 1 200px; min-width: 0; }
+.heures-ligne .t b { display: block; font-weight: 600; }
+.heures-ligne .t small { color: var(--label-3); }
+.heures-ligne .ajout-ouvert { flex-basis: 100%; padding: 8px 0; }
+.sous-onglets { margin-bottom: 18px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.sous-onglets a { white-space: nowrap; flex: none; }

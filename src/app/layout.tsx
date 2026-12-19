@@ -30,9 +30,9 @@ export const viewport: Viewport = { width: 'device-width', initialScale: 1, them
 // Les pages ouvertes avant la fin de l'installation : l'installation elle-même et la connexion du formateur.
 const AVANT_INSTALLATION = /^\/(installation|connexion)(\/|$)/;
 // Les pages dont l'adresse peut porter un jeton (connexion et son lien, dont la suite peut être une invitation ;
-// désinscription ; invitation) : aucun pixel de mesure n'y est posé,
+// désinscription ; invitation ; espace des affiliés ; liens des e-mails ; retour de paiement) : aucun pixel de mesure n'y est posé,
 // sinon l'adresse entière, jeton compris, partirait chez Google, Meta ou TikTok.
-const PAGES_A_JETON = /^\/(connexion|desinscription|invitation)(\/|$)/;
+const PAGES_A_JETON = /^\/(connexion|desinscription|invitation|affiliation|e|paiement)(\/|$)/;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const h = await headers();

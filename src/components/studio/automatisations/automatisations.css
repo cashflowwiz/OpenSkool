@@ -1,0 +1,165 @@
+/* Les automatisations et les webhooks du studio. Jetons de src/app/globals.css. */
+
+/* ---------- La liste ---------- */
+.auto-tete { margin-bottom: 16px; }
+.auto-liste { overflow: hidden; }
+.auto-ligne { display: grid; grid-template-columns: minmax(0, 1fr) 64px 92px 92px 150px; align-items: center; gap: 16px; padding: 14px 18px; border-top: .5px solid var(--sep); }
+.auto-ligne:first-child { border-top: 0; }
+.auto-ligne.entete { padding: 10px 18px; font-size: 12.5px; font-weight: 600; color: var(--label-3); }
+.auto-ligne > .t { min-width: 0; }
+.auto-ligne > .t b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.auto-ligne > .t a:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.auto-ligne > .t small { display: block; color: var(--label-2); font-size: 13px; overflow-wrap: anywhere; }
+.auto-ligne > .n { text-align: right; font-variant-numeric: tabular-nums; }
+.auto-ligne > .n span { display: none; }
+.auto-ligne > .fin { display: flex; justify-content: flex-end; }
+.auto-interrupteur { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.auto-refus { font-size: 12.5px; color: var(--label-2); text-align: right; }
+@media (max-width: 760px) {
+  .auto-ligne { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
+  .auto-ligne.entete { display: none; }
+  .auto-ligne > .t { grid-column: 1; }
+  .auto-ligne > .etat { grid-column: 2; grid-row: 1; justify-self: end; align-self: start; }
+  .auto-ligne > .n { text-align: left; font-size: 13px; color: var(--label-2); grid-column: 1; }
+  .auto-ligne > .n span { display: inline; }
+  .auto-ligne > .fin { grid-column: 2; grid-row: 2 / span 2; align-self: end; }
+}
+.auto-modeles { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.auto-modeles label { display: flex; gap: 10px; align-items: flex-start; padding: 14px 16px; border-radius: 12px; background: var(--fill-3); cursor: pointer; }
+.auto-modeles label:has(input:checked) { box-shadow: 0 0 0 2px var(--label); background: var(--surface); }
+.auto-modeles label:has(input:focus-visible) { outline: 2px solid var(--tint); outline-offset: 2px; }
+.auto-modeles input { margin-top: 4px; accent-color: var(--tint); flex: none; }
+.auto-modeles b { display: block; font-size: 14.5px; font-weight: 600; }
+.auto-modeles small { display: block; color: var(--label-2); font-size: 13px; line-height: 1.45; margin-top: 2px; }
+
+/* ---------- L'éditeur : la barre, le fil, le panneau ---------- */
+.auto-barre { position: sticky; top: 52px; z-index: 6; display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; padding: 10px 0; margin: -14px 0 12px; background: var(--bg); }
+.auto-etat { flex: 1; min-width: 120px; font-size: 13.5px; color: var(--label-2); }
+.auto-etat .message { display: inline-block; padding: 8px 12px; }
+.auto-editeur { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; }
+.auto-toile { overflow-x: auto; padding: 4px 4px 40px; min-width: 0; }
+.auto-fil { display: flex; flex-direction: column; align-items: center; }
+.auto-fil.racine { min-width: 100%; width: max-content; }
+.auto-fil.racine > .auto-fil { width: 100%; }
+.auto-jonction { position: relative; display: flex; align-items: center; justify-content: center; min-height: 44px; width: 100%; }
+.auto-jonction::before { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: var(--label-4); }
+.auto-plus { position: relative; width: 26px; height: 26px; border: 0; border-radius: 999px; background: var(--surface); color: var(--label-2); box-shadow: 0 0 0 1px var(--label-4); display: grid; place-items: center; cursor: pointer; transition: background .15s var(--ease), color .15s; }
+/* La zone qu'on touche dépasse le rond : 44 px au doigt. */
+.auto-plus::after { content: ''; position: absolute; inset: -9px; }
+.auto-plus:hover, .auto-plus[aria-pressed="true"] { background: var(--tint); color: var(--on-tint); box-shadow: 0 0 0 1px var(--tint); }
+.auto-ici { position: relative; background: var(--surface); box-shadow: 0 0 0 1px var(--label-4); }
+.auto-carte { width: 320px; max-width: 100%; display: flex; align-items: flex-start; gap: 12px; padding: 13px 14px; border: 0; text-align: left; cursor: pointer; transition: box-shadow .15s var(--ease), opacity .15s; }
+.auto-carte:hover { box-shadow: 0 0 0 1px var(--label-4), var(--shadow-card); }
+.auto-carte[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--tint); }
+.auto-carte.deplacee { opacity: .45; }
+.auto-icone { width: 32px; height: 32px; border-radius: 9px; background: var(--fill-2); color: var(--label); display: grid; place-items: center; flex: none; }
+.auto-carte-t { flex: 1; min-width: 0; display: grid; gap: 2px; align-self: center; }
+.auto-carte-t b { font-size: 14.5px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.auto-carte-t small { color: var(--label-2); font-size: 13px; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.auto-carte-t em { font-style: normal; font-size: 12.5px; font-weight: 600; color: var(--red); background: var(--red-soft); border-radius: 6px; padding: 2px 7px; justify-self: start; margin-top: 3px; }
+.auto-bout { margin-top: -2px; }
+.auto-branches { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; width: 100%; padding-top: 20px; position: relative; }
+.auto-branches::before { content: ''; position: absolute; top: 0; left: 50%; width: 1px; height: 10px; background: var(--label-4); }
+.auto-branches > section { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 240px; padding-top: 10px; }
+/* Le trait qui part de la condition vers chaque branche, et celui qui en revient. */
+.auto-branches > section::before { content: ''; position: absolute; top: -10px; height: 20px; border-top: 1px solid var(--label-4); }
+.auto-branches > section::after { content: ''; position: absolute; bottom: 0; border-bottom: 1px solid var(--label-4); }
+.auto-branches > section:first-child::before, .auto-branches > section:first-child::after { left: 50%; right: -10px; }
+.auto-branches > section:last-child::before, .auto-branches > section:last-child::after { right: 50%; left: -10px; }
+.auto-branches > section:first-child::before { border-left: 1px solid var(--label-4); border-top-left-radius: 10px; }
+.auto-branches > section:last-child::before { border-right: 1px solid var(--label-4); border-top-right-radius: 10px; }
+.auto-branches > section > .auto-fil { width: 100%; flex: 1; }
+/* La branche la plus courte rejoint la plus longue par un trait continu. */
+.auto-branches > section > .auto-fil > .auto-jonction:last-child { flex: 1; align-items: flex-start; }
+.auto-branches > section > .auto-fil > .auto-jonction:last-child > button { margin-top: 9px; }
+.auto-branche { position: relative; z-index: 1; background: var(--tint); color: var(--on-tint); }
+
+.auto-panneau { position: sticky; top: 118px; max-height: calc(100vh - 138px); overflow-y: auto; padding: 18px; }
+.auto-panneau-tete { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.auto-panneau-tete b { font: 650 16px/1.3 var(--font-display); letter-spacing: -.015em; }
+.auto-panneau-corps { display: grid; gap: 16px; }
+.auto-bloc { position: relative; border: 0; margin: 0; padding: 14px; border-radius: 12px; background: var(--fill-3); display: grid; gap: 12px; min-width: 0; }
+.auto-retirer { width: 30px; height: 30px; border: 0; border-radius: 999px; background: none; color: var(--label-3); display: grid; place-items: center; cursor: pointer; flex: none; }
+.auto-retirer:hover { background: var(--fill); color: var(--label); }
+.auto-bloc > .auto-retirer { position: absolute; top: 6px; right: 6px; z-index: 1; }
+.auto-ajouter { justify-self: start; }
+.auto-tags { display: grid; gap: 8px; justify-items: start; }
+.auto-tags > .champ, .auto-tags > .ligne { width: 100%; }
+.auto-nombre { max-width: 110px; }
+.auto-jours { display: flex; flex-wrap: wrap; gap: 6px; }
+.auto-jours .btn[aria-pressed="true"] { background: var(--tint); color: var(--on-tint); }
+.auto-message { min-height: 220px; }
+.auto-types { display: grid; gap: 2px; }
+.auto-types > span { font-size: 12.5px; font-weight: 600; color: var(--label-3); padding: 0 8px 4px; }
+.auto-types button { display: flex; align-items: center; gap: 11px; min-height: 40px; padding: 0 8px; border: 0; border-radius: 10px; background: none; font-size: 14.5px; font-weight: 500; text-align: left; cursor: pointer; }
+.auto-types button:hover { background: var(--fill-2); }
+.auto-outils { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 14px; border-top: .5px solid var(--sep); }
+.auto-manques { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.auto-manques button, .auto-choix button { width: 100%; display: grid; gap: 1px; padding: 9px 10px; border: 0; border-radius: 10px; background: none; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.auto-manques button:hover, .auto-choix button:hover { background: var(--fill-2); }
+.auto-manques b, .auto-choix b { font-size: 14px; font-weight: 600; }
+.auto-manques small, .auto-choix small { color: var(--label-2); font-size: 13px; }
+.auto-choix { display: grid; gap: 2px; max-height: 250px; overflow-y: auto; }
+.auto-choix button[aria-selected="true"] { background: var(--fill); }
+.auto-parcours { list-style: none; margin: 0; padding: 0; display: grid; }
+.auto-parcours li { position: relative; display: grid; gap: 1px; padding: 0 0 14px 20px; overflow-wrap: anywhere; }
+.auto-parcours li::before { content: ''; position: absolute; left: 2px; top: 7px; width: 7px; height: 7px; border-radius: 999px; background: var(--label-3); }
+.auto-parcours li:not(:last-child)::after { content: ''; position: absolute; left: 5px; top: 16px; bottom: -5px; width: 1px; background: var(--label-4); }
+.auto-parcours b { font-size: 14px; font-weight: 600; }
+.auto-parcours small { color: var(--label-2); font-size: 13px; }
+
+@media (max-width: 1000px) {
+  .auto-editeur { grid-template-columns: minmax(0, 1fr); }
+  /* Le panneau monte du bas de l'écran ; fermé, il ne prend aucune place. */
+  .auto-panneau { display: none; position: fixed; z-index: 25; left: 0; right: 0; bottom: 0; top: auto; max-height: 78vh; border-radius: 18px 18px 0 0; padding: 18px 16px calc(22px + env(safe-area-inset-bottom)); box-shadow: 0 -12px 40px rgba(0,0,0,.28); overscroll-behavior: contain; }
+  .auto-panneau.ouvert { display: block; }
+  .auto-panneau-tete { position: sticky; top: -18px; z-index: 2; margin: -18px -16px 12px; padding: 14px 10px 10px 16px; background: var(--surface); }
+  .auto-editeur:has(.auto-panneau.ouvert) .auto-toile { padding-bottom: 70vh; }
+}
+@media (max-width: 760px) {
+  .auto-barre { margin-top: -18px; }
+  .auto-etat { flex-basis: 100%; }
+  .auto-toile { overflow-x: visible; padding: 0 0 32px; }
+  .auto-fil.racine { width: 100%; }
+  .auto-carte { width: 100%; }
+  /* Les branches, l'une sous l'autre, en retrait le long d'un trait. */
+  .auto-branches { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 10px 0 0 10px; }
+  .auto-branches::before { left: 0; top: 0; height: auto; bottom: 0; }
+  .auto-branches > section { min-width: 0; align-items: flex-start; padding: 0 0 0 10px; }
+  .auto-branches > section::before, .auto-branches > section::after { display: none; }
+  .auto-branches > section > .auto-fil { align-items: stretch; }
+}
+
+/* ---------- Les personnes ---------- */
+.auto-filtres { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.auto-filtres .segments { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.auto-filtres .segments a { white-space: nowrap; flex: none; }
+.auto-personne { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.5fr) minmax(0, 1fr) auto; gap: 6px 16px; align-items: center; padding: 13px 18px; border-top: .5px solid var(--sep); font-size: 14px; }
+.auto-personne:first-child { border-top: 0; }
+.auto-personne > div { min-width: 0; overflow-wrap: anywhere; }
+.auto-personne b { display: block; font-weight: 600; }
+.auto-personne small { display: block; color: var(--label-3); font-size: 12.5px; }
+.auto-personne a:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.auto-personne > .fin { display: flex; justify-content: flex-end; align-items: center; gap: 6px; flex-wrap: wrap; }
+.auto-pages { display: flex; justify-content: center; gap: 8px; margin-top: 16px; }
+.auto-chemin { margin-bottom: 16px; }
+.auto-chemin-tete { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+@media (max-width: 760px) { .auto-personne { grid-template-columns: minmax(0, 1fr); } .auto-personne > .fin { justify-content: flex-start; } }
+
+/* ---------- Les réglages et les webhooks ---------- */
+.auto-reglages { max-width: 640px; display: grid; gap: 16px; }
+.auto-bas { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.webhooks { display: grid; gap: 12px; margin-top: 16px; }
+.webhook { display: grid; gap: 12px; }
+.webhook-tete { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.webhook-tete b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.webhook-tete small { display: block; color: var(--label-2); font-size: 13px; margin-top: 2px; }
+.webhook-outils { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.webhook-evenements { border: 0; margin: 0; padding: 0; display: grid; gap: 14px; }
+.webhook-evenements > legend { font-size: 13px; font-weight: 600; color: var(--label-2); margin-bottom: 8px; }
+.webhook-evenements > div > span { display: block; font-size: 12.5px; font-weight: 600; color: var(--label-3); margin-bottom: 6px; }
+.webhook-evenements > div > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px 14px; }
+.webhook details summary { cursor: pointer; font-size: 13.5px; font-weight: 500; color: var(--label-2); }
+.webhook .webhook-livraisons { list-style: none; margin: 10px 0 0; padding: 0; display: grid; }
+.webhook-livraisons li { display: flex; justify-content: space-between; gap: 2px 14px; flex-wrap: wrap; padding: 8px 0; border-top: .5px solid var(--sep); font-size: 13.5px; }
+.webhook-livraisons small { color: var(--label-2); font-size: 13px; overflow-wrap: anywhere; }

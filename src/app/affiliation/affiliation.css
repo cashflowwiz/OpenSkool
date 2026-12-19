@@ -1,0 +1,16 @@
+/* L'espace des affiliés, côté public. */
+.aff { max-width: 860px; margin: 0 auto; padding: 28px 20px 80px; }
+.aff-tete { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 34px; }
+/* Le pied de page s'aligne sur la colonne. */
+body:has(.aff) .pied-in { max-width: 860px; }
+.aff-porte { max-width: 480px; margin: 0 auto; }
+.aff-porte h1 { font: 700 30px/1.15 var(--font-display); letter-spacing: -.028em; margin-bottom: 8px; }
+.aff-porte > p { color: var(--label-2); margin-bottom: 22px; }
+.aff-liens { display: grid; }
+.aff-lien { display: flex; align-items: center; gap: 14px; padding: 13px 18px; border-top: .5px solid var(--sep); }
+.aff-lien:first-child { border-top: 0; }
+.aff-lien .t { flex: 1; min-width: 0; }
+.aff-lien b { display: block; font-size: 14.5px; font-weight: 600; }
+.aff-lien small { display: block; color: var(--label-3); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aff-conditions { max-height: 180px; overflow: auto; padding: 12px 14px; border-radius: 10px; background: var(--fill-3); font-size: 13.5px; color: var(--label-2); white-space: pre-wrap; }
+.piege { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }

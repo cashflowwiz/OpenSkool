@@ -12,6 +12,8 @@ import { normaliserEmail } from '../securite';
 import { creerUtilisateur, creerJetonConnexion, VALIDITE_BIENVENUE_MS } from '../comptes';
 import { envoyerBienvenue } from '../mails';
 import { notifier } from '../notifications';
+import { studioOuvert } from '../outils';
+import { enregistrerContact, SOURCE_MEMBRE } from '../studio/contacts';
 import { REF_TOUT } from './acces';
 
 export type Intervalle = 'month' | 'biweekly' | 'trimester' | 'semester' | 'year';
@@ -191,6 +193,12 @@ export async function appliquerCommande(o: CommandeNormalisee, fraiche: boolean)
     // La fin d'accès d'un abonné qui part : orders.expires_at, la même date que pour un accès offert à durée limitée.
     if (o.acces_jusqu_au !== undefined) await t(`update orders set expires_at = $2 where uuid = $1`, [uuid, iso(o.acces_jusqu_au)]);
   });
+
+  // Un nouveau membre est aussi un contact du studio. Une erreur ici ne doit jamais retenir l'accès qu'il a payé.
+  if (userId && !avant && (await studioOuvert())) {
+    await enregistrerContact({ email, first_name: o.prenom, last_name: o.nom, source: SOURCE_MEMBRE })
+      .catch((e) => console.error(`[contacts] ${e instanceof Error ? e.message : e}`));
+  }
 
   const nouveaux = items
     .filter((i) => i.is_fulfillable && i.product_uuid && relies.has(i.product_uuid) && !avantAcces.has(i.product_uuid))

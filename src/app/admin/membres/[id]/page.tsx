@@ -1,11 +1,9 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { exigerAdmin } from '@/lib/auth';
 import { q, one } from '@/lib/db';
 import { dateCourte, ilYa, initiales } from '@/lib/format';
 import { lireVideo, SUIVIS } from '@/lib/video';
-import Nav from '@/components/Nav';
-import Pied from '@/components/Pied';
+import Retour from '@/components/Retour';
 
 export const metadata = { title: 'Member' };
 
@@ -46,12 +44,11 @@ export default async function AdminMembre({ params }: { params: Promise<{ id: st
 
   return (
     <>
-      <Nav u={u} actif="admin" />
-      <main className="page" style={{ maxWidth: 980 }}>
-        <Link href="/admin?onglet=abonnes" className="small muted">← Subscribers</Link>
+      <main className="page studio" style={{ maxWidth: 980 }}>
+        <Retour href="/admin?onglet=abonnes">Members</Retour>
         <div className="entete-membre">
           <span className="avatar lg">{initiales(m.name, m.email)}</span>
-          <div><h1 className="titre-page">{m.name ?? m.email}</h1><p className="sous-titre">{m.email} · last seen {m.last_seen_at ? ilYa(m.last_seen_at) : 'never'}</p></div>
+          <div><h1 className="titre-page">{m.name ?? m.email}</h1><p className="sous-titre">{m.email} · {m.last_seen_at ? `last seen ${ilYa(m.last_seen_at)}` : 'never logged in'}</p></div>
         </div>
         <div className="tuiles">
           <div className="carte tuile"><small>Lessons opened</small><b>{ouvertes}</b></div>
@@ -88,7 +85,6 @@ export default async function AdminMembre({ params }: { params: Promise<{ id: st
           </section>
         ))}
       </main>
-      <Pied />
     </>
   );
 }

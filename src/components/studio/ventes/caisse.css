@@ -1,0 +1,92 @@
+/* Le bon de commande, l'offre en un clic et les pages de paiement. Posés dans une page de tunnel, ils suivent son style
+   (--tp-*) ; ailleurs, celui du site. Les largeurs se mesurent sur le conteneur : l'aperçu « téléphone » est juste. */
+.ve { container: ve / inline-size; width: 100%; text-align: left; font-size: 16px; line-height: 1.5; }
+.ve-cadre { display: grid; gap: 28px; background: var(--surface); border-radius: var(--tp-carte, 18px); box-shadow: var(--shadow-card); padding: clamp(18px, 4cqi, 32px); }
+.ve-partie { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.ve h3 { font: 700 17px/1.3 var(--tp-titres, var(--font-display)); letter-spacing: -.016em; }
+.ve-champs { display: grid; gap: 14px; }
+.ve-champ { display: grid; gap: 6px; min-width: 0; }
+.ve-champ > span { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; font-weight: 600; line-height: 1.3; }
+.ve-champ em { font-style: normal; font-weight: 400; color: var(--label-3); }
+.ve-champ :is(input, select) { width: 100%; min-width: 0; height: 48px; padding: 0 14px; font-size: 16px; font-family: inherit; color: var(--label); background: var(--surface); border: 1px solid var(--label-4); border-radius: var(--tp-champ, 10px); transition: border-color .15s, box-shadow .15s; }
+.ve-champ :is(input, select):focus { outline: none; border-color: var(--tint); box-shadow: 0 0 0 3px var(--tint-soft-2); }
+.ve-champ[data-faux] :is(input, select) { border-color: var(--red); }
+.ve-champ small { font-size: 13.5px; color: var(--red); }
+
+/* Les choix : un prix parmi plusieurs, et les ajouts. */
+.ve-choix { display: grid; gap: 10px; border: 0; padding: 0; margin: 0; min-width: 0; }
+.ve-choix > legend { padding: 0; margin-bottom: 14px; }
+.ve-option { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 12px; align-items: start; padding: 14px 16px; border: 1px solid var(--sep); border-radius: min(var(--tp-carte, 14px), 16px); cursor: pointer; transition: border-color .15s, background .15s; }
+.ve-option:hover { border-color: var(--label-4); }
+.ve-option:has(input:checked) { border-color: var(--tint); box-shadow: inset 0 0 0 1px var(--tint); }
+.ve-option:has(input:disabled) { opacity: .55; cursor: default; }
+.ve-option input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--tint); }
+.ve-option b { font-weight: 600; }
+.ve-option .ve-montant { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.ve-option p { grid-column: 2 / -1; font-size: 14.5px; color: var(--label-2); }
+.ve-ajout { border-style: dashed; border-width: 1.5px; border-color: var(--label-4); background: var(--fill-3); }
+.ve-ajout:has(input:checked) { border-style: solid; }
+.ve-ajout img { grid-column: 2 / -1; width: 100%; max-width: 180px; border-radius: 10px; margin-top: 8px; }
+
+/* Le récapitulatif. */
+.ve-recap { display: grid; gap: 10px; font-variant-numeric: tabular-nums; }
+.ve-recap > div { display: flex; justify-content: space-between; gap: 16px; }
+.ve-recap > div > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.ve-recap > div > span:last-child { white-space: nowrap; }
+.ve-recap .ve-detail { color: var(--label-2); font-size: 14.5px; }
+.ve-recap .ve-total { padding-top: 12px; border-top: 1px solid var(--sep); font-weight: 700; font-size: 18px; }
+.ve-ensuite { font-size: 14.5px; color: var(--label-2); display: grid; gap: 4px; }
+.ve-code { display: flex; gap: 8px; align-items: end; }
+.ve-code .ve-champ { flex: 1; }
+.ve-lien { border: 0; background: none; padding: 0; font: inherit; font-size: 14.5px; color: var(--label-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; justify-self: start; }
+.ve-lien:hover { color: var(--label); }
+
+.ve-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 11px 22px; border: 0; border-radius: var(--tp-bouton, 999px); background: var(--tint); color: var(--on-tint); font: 600 17px/1.25 var(--tp-corps, var(--font)); letter-spacing: -.01em; text-align: center; text-decoration: none; cursor: pointer; transition: filter .15s, transform 90ms; }
+.ve-btn.plein { width: 100%; min-height: 54px; }
+.ve-btn.doux { background: var(--fill-2); color: var(--label); font-size: 15px; }
+.ve-btn:hover { filter: brightness(1.12); }
+.ve-btn:active { transform: scale(.985); }
+.ve-btn:disabled { opacity: .6; cursor: default; transform: none; filter: none; }
+.ve-accord { font-size: 13px; line-height: 1.5; color: var(--label-2); }
+.ve-erreur { font-size: 15px; line-height: 1.45; color: var(--red); background: var(--red-soft); padding: 11px 14px; border-radius: 12px; }
+.ve-note { font-size: 15px; background: var(--fill-2); padding: 12px 14px; border-radius: 12px; }
+.ve-note a { text-decoration: underline; text-underline-offset: 3px; }
+.ve-vide { text-align: center; display: grid; gap: 12px; justify-items: center; padding: 28px 16px; }
+
+/* La carte d'essai. */
+.ve-essai { display: grid; gap: 12px; padding: 14px 16px 16px; border-radius: min(var(--tp-carte, 14px), 16px); background: var(--fill-2); }
+.ve-essai-tete { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; font-size: 14px; }
+.ve-cartes { display: flex; flex-wrap: wrap; gap: 6px; }
+.ve-cartes button { border: 1px solid var(--sep); background: var(--surface); color: var(--label); border-radius: 999px; min-height: 32px; padding: 0 12px; font: 500 13px/1 var(--tp-corps, var(--font)); cursor: pointer; }
+.ve-cartes button:hover { border-color: var(--label-4); }
+.ve-deux { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+
+/* L'offre en un clic. */
+.ve-offre { display: grid; gap: 14px; justify-items: stretch; max-width: 480px; margin-inline: auto; text-align: center; }
+.ve-offre .ve-choix, .ve-offre .ve-erreur { text-align: left; }
+.ve-offre .ve-prix { font: 700 30px/1.15 var(--tp-titres, var(--font-display)); letter-spacing: -.03em; }
+.ve-offre-tete { display: grid; gap: 6px; }
+.ve-offre-tete > b { font: 600 20px/1.3 var(--tp-corps, var(--font)); overflow-wrap: anywhere; }
+.ve-offre-tete > p { color: var(--label-2); overflow-wrap: anywhere; }
+.ve-offre .ve-offre-tete > .ve-prix { color: var(--label); margin-top: 4px; }
+.ve-offre .ve-lien { justify-self: center; font-size: 15.5px; padding: 6px; }
+
+@container ve (min-width: 520px) { .ve-champs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ve-champs .large { grid-column: 1 / -1; } }
+@container ve (min-width: 860px) {
+  .ve-cadre { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 44px; padding: 36px; }
+  .ve-cadre > .ve-payer { border-left: 1px solid var(--sep); padding-left: 44px; }
+}
+
+/* La commande payée, sur la page de remerciement. */
+.ve-recu { display: grid; gap: 18px; text-align: left; }
+.ve-recu > .ve-cadre { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: clamp(20px, 5vw, 30px); }
+.ve-recu ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+
+/* Les pages de paiement du site (retour, merci, abonnement). */
+.ve-page { min-height: 100dvh; display: grid; place-items: start center; padding: clamp(28px, 8vh, 84px) 16px 64px; }
+.ve-page > div { width: 100%; max-width: 560px; display: grid; gap: 22px; }
+.ve-page h1 { font: 700 28px/1.15 var(--font-display); letter-spacing: -.028em; }
+.ve-page h1 + p { color: var(--label-2); margin-top: 8px; }
+.ve-page .ve-cadre { padding: clamp(20px, 5vw, 30px); grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.ve-page ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ve-page .ve-gestes { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }

@@ -1,5 +1,5 @@
 'use client';
-// Un formulaire d'ajout replié derrière son bouton « Ajouter … » : il ne s'ouvre qu'au clic,
+// Un formulaire replié derrière son bouton : il ne s'ouvre qu'au clic (« + » pour un ajout, `geste` pour modifier),
 // se referme par « Annuler » ou une fois l'ajout réussi (FormAdmin le prévient par le contexte).
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { Plus } from './icones';
@@ -7,10 +7,10 @@ import { Plus } from './icones';
 const Fermer = createContext<(() => void) | null>(null);
 export const useFermerAjout = () => useContext(Fermer);
 
-export default function Ajout({ label, titre, children, carte = true }: { label: string; titre?: string; children: ReactNode; carte?: boolean }) {
+export default function Ajout({ label, titre, children, carte = true, geste = false }: { label: string; titre?: string; children: ReactNode; carte?: boolean; geste?: boolean }) {
   const [ouvert, setOuvert] = useState(false);
   if (!ouvert) {
-    return <button type="button" className="btn ajout-ouvrir" onClick={() => setOuvert(true)}><Plus size={16} />{label}</button>;
+    return <button type="button" className={geste ? 'btn sm' : 'btn ajout-ouvrir'} onClick={() => setOuvert(true)}>{geste ? null : <Plus size={16} />}{label}</button>;
   }
   return (
     <Fermer.Provider value={() => setOuvert(false)}>

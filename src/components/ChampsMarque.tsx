@@ -1,5 +1,5 @@
 // Les champs de l'identité de l'espace, partagés par l'installation et l'admin (onglets Identité et Google).
-import { COULEURS, type Marque } from '@/lib/marque';
+import { COULEURS, NOM_DEFAUT, type Marque } from '@/lib/marque';
 
 function ChampFichier({ nom, label, aide, version, m }: { nom: 'logo' | 'icone' | 'partage'; label: string; aide: string; version: string | null; m: Marque }) {
   const apercu = version ? `/api/marque/${nom}?v=${version}` : null;
@@ -23,7 +23,7 @@ export default function ChampsMarque({ m, partie }: { m: Marque; partie: 'instal
         <label className="champ">
           <span>Title on Google</span>
           <input className="input" name="seo_titre" maxLength={60} defaultValue={m.seoTitre} placeholder={m.nom} />
-          <small>60 characters max. Empty: your space name.</small>
+          <small>60 characters max. Empty: your brand name.</small>
         </label>
         <label className="champ">
           <span>Description on Google</span>
@@ -43,7 +43,7 @@ export default function ChampsMarque({ m, partie }: { m: Marque; partie: 'instal
   const autre = !COULEURS.some((c) => c.valeur === m.couleur);
   return (
     <>
-      <label className="champ"><span>Space name</span><input className="input" name="nom" required maxLength={60} defaultValue={m.nom} placeholder="My school" /></label>
+      <label className="champ"><span>Brand name</span><input className="input" name="nom" required maxLength={60} defaultValue={m.nom === NOM_DEFAUT ? '' : m.nom} placeholder="My brand" /></label>
       <label className="champ">
         <span>Description</span>
         <textarea className="textarea" name="description" maxLength={150} rows={2} defaultValue={m.description} placeholder="What your students will learn, in one sentence." />

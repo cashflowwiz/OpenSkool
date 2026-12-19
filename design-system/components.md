@@ -49,6 +49,15 @@ A form field: the label above (`champ > span`, 13px, 600, `label-2`), the field,
 - Fields stack with 16px between them (`form`); two side by side: `grille-2`, one column on phones.
 - A form that comes back with an error keeps everything typed (`garderSaisie`); it only clears once saved.
 
+## Choice cards
+
+`choix-cartes`: one choice among a few that each need a sentence.
+
+- A radio button, a title in 600 and one sentence in `label-2`, in a card with a `sep` border; the chosen one has a
+  `tint` border. The whole card can be clicked.
+- 220px at least each, side by side when there is room, one under the other on phones.
+- Examples: the goal of a funnel, what a site opens at setup and in its settings.
+
 ## Message
 
 The answer of a form, under or above it: `message ok` (`green-soft`), `message erreur` (`red-soft`), `message info`
@@ -150,6 +159,14 @@ background and `on-tint` text, to spot the creator at a glance (`src/components/
 One or two words of state next to a name: `badge` (`fill`), and its tones `violet` (creator, free preview), `vert` (active),
 `orange` (late), `rouge` (gone). A tone means something, never decoration. While the interface is black and white
 the tones differ only by grey strength: the word carries the meaning.
+
+## Chart
+
+`graph`: one value per day, week or month, as bars in `tint`.
+
+- The date is under each bar, its value on top when the bar is pointed at; the last bar always shows its value.
+- On phones every bar stays inside the card: one date in five by day, one in three by week, and the value of a bar
+  when it is touched.
 
 ## Empty state
 

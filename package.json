@@ -4,15 +4,17 @@
   "private": true,
   "license": "MIT",
   "scripts": {
-    "dev": "next dev -p 3210",
+    "dev": "next dev -p ${PORT:-3210}",
     "build": "next build",
     "start": "next start",
     "db:migrate": "tsx --conditions=react-server scripts/migrate.ts",
     "db:seed": "tsx --conditions=react-server scripts/seed.ts",
     "test": "PGLITE_DIR=:memory: tsx --conditions=react-server --test tests/*.test.ts",
+    "test:pilote": "NODE_OPTIONS='--import ./tests/pont-postgres.mjs' tsx --conditions=react-server --test --test-force-exit tests/*.test.ts",
     "installation:code": "tsx --conditions=react-server scripts/code-installation.ts",
     "deploy": "npx extraorbital deploy --no-git",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "dev:session": "tsx --conditions=react-server scripts/session-dev.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.6.3",

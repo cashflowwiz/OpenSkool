@@ -20,7 +20,7 @@
     --shadow: 0 0 0 .5px rgba(255,255,255,.08); color-scheme: dark; }
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html { background: var(--bg); }
+html { background: var(--bg); scrollbar-gutter: stable; }
 body { color: var(--label); font: 400 16px/1.55 var(--font); -webkit-font-smoothing: antialiased; letter-spacing: -.01em; }
 a { color: inherit; text-decoration: none; }
 .in { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
@@ -59,6 +59,9 @@ a { color: inherit; text-decoration: none; }
 .fonction .ico svg { width: 22px; height: 22px; }
 .fonction b { display: block; font: 600 17px/1.3 var(--display); letter-spacing: -.015em; }
 .fonction p { margin-top: 8px; color: var(--label-2); font-size: 15px; }
+.fonction p a { color: var(--label); text-decoration: underline; text-underline-offset: 3px; }
+.fonction.large { grid-column: 1 / -1; }
+.fonction.large p { max-width: 680px; }
 .galerie { margin-top: 44px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 20px; }
 .galerie figure { display: flex; flex-direction: column; gap: 12px; }
 .galerie .ecran { max-width: none; border-radius: 14px; }
@@ -102,6 +105,7 @@ code { overflow-wrap: anywhere; font: 500 14px/1.5 ui-monospace, SFMono-Regular,
   .apres-ecran { margin-top: 56px; }
   .tete p { font-size: 17px; }
   .panneau { padding: 40px 0 72px; }
+  table { min-width: 540px; } .tableau tbody th { width: 128px; } .tableau th, .tableau td { padding: 12px 14px; }
 }
 @media (min-width: 641px) { .onglets.bas { display: none; } }
 </style>
@@ -154,6 +158,7 @@ code { overflow-wrap: anywhere; font: 500 14px/1.5 ui-monospace, SFMono-Regular,
       <div class="fonction"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></span><b>Announcements</b><p>A notification in the site and an e-mail to your members, in one step.</p></div>
       <div class="fonction"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span><b>Tracking pixels</b><p>Google Analytics, Google Ads, Meta and TikTok, set from the admin.</p></div>
       <div class="fonction"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg></span><b>Yours</b><p>Open source, on your account, with your data. Nothing to pay per member or per sale.</p></div>
+      <div class="fonction large"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 3v7M14 6.5h7"/></svg></span><b>More tools the day you want them</b><p>OpenSkool is the same software as <a href="https://openfunnel.org" target="_blank" rel="noopener">OpenFunnel</a>. Turn on funnels, one-click upsells, emails, texts, automations and affiliates in the settings: your courses, your members and your payments stay where they are.</p></div>
     </div>
   </section>
 
@@ -175,24 +180,24 @@ code { overflow-wrap: anywhere; font: 500 14px/1.5 ui-monospace, SFMono-Regular,
     <p class="chapo">From Skool&rsquo;s pricing page, help center and interface, read on 16 December 2026.</p>
     <div class="tableau">
       <table>
-        <thead><tr><th></th><th>Skool Hobby</th><th>Skool Pro</th><th>OpenSkool</th></tr></thead>
+        <thead><tr><th></th><th>OpenSkool</th><th>Skool Hobby</th><th>Skool Pro</th></tr></thead>
         <tbody>
-          <tr><th>Price</th><td>$9/month</td><td>$99/month</td><td class="nous">Free; you pay your host</td></tr>
-          <tr><th>Fee on each sale</th><td>10% + 30¢</td><td>2.9% + 30¢</td><td class="nous">None</td></tr>
-          <tr><th>Members, courses, videos</th><td>Unlimited</td><td>Unlimited</td><td class="nous">Unlimited</td></tr>
-          <tr><th>Community feed</th><td>Yes</td><td>Yes</td><td class="nous">Yes</td></tr>
-          <tr><th>Private messages</th><td>Yes</td><td>Yes</td><td class="nous">Yes</td></tr>
-          <tr><th>Points, levels, leaderboards</th><td>Yes</td><td>Yes</td><td class="nous">Yes</td></tr>
-          <tr><th>Your own domain</th><td>No</td><td>Yes</td><td class="nous">Yes</td></tr>
-          <tr><th>Several admins</th><td>1</td><td>Up to 30</td><td class="nous">Yes</td></tr>
-          <tr><th>Revenue and churn figures</th><td>Basic</td><td>Advanced</td><td class="nous">MRR, ARR, churn, activity</td></tr>
-          <tr><th>Meta pixel, Google Ads</th><td>No</td><td>Yes</td><td class="nous">Yes, plus Analytics and TikTok</td></tr>
-          <tr><th>&ldquo;Powered by&rdquo; banner, other communities suggested</th><td>Shown</td><td>Can be hidden</td><td class="nous">Never</td></tr>
-          <tr><th>Your data</th><td>On Skool</td><td>On Skool</td><td class="nous">On your account</td></tr>
+          <tr><th>Price</th><td class="nous">Free; you pay your host</td><td>$9/month</td><td>$99/month</td></tr>
+          <tr><th>Fee on each sale</th><td class="nous">None</td><td>10% + 30¢</td><td>2.9% + 30¢</td></tr>
+          <tr><th>Members, courses, videos</th><td class="nous">Unlimited</td><td>Unlimited</td><td>Unlimited</td></tr>
+          <tr><th>Community feed</th><td class="nous">Yes</td><td>Yes</td><td>Yes</td></tr>
+          <tr><th>Private messages</th><td class="nous">Yes</td><td>Yes</td><td>Yes</td></tr>
+          <tr><th>Points, levels, leaderboards</th><td class="nous">Yes</td><td>Yes</td><td>Yes</td></tr>
+          <tr><th>Your own domain</th><td class="nous">Yes</td><td>No</td><td>Yes</td></tr>
+          <tr><th>Affiliates</th><td class="nous">Yes, once turned on</td><td>No</td><td>Yes</td></tr>
+          <tr><th>Several admins</th><td class="nous">Yes</td><td>1</td><td>Up to 30</td></tr>
+          <tr><th>Revenue and churn figures</th><td class="nous">MRR, ARR, churn, activity</td><td>Basic</td><td>Advanced</td></tr>
+          <tr><th>Meta pixel, Google Ads</th><td class="nous">Yes, plus Analytics and TikTok</td><td>No</td><td>Yes</td></tr>
+          <tr><th>&ldquo;Powered by&rdquo; banner, other communities suggested</th><td class="nous">Never</td><td>Shown</td><td>Can be hidden</td></tr>
+          <tr><th>Your data</th><td class="nous">On your account</td><td>On Skool</td><td>On Skool</td></tr>
           <tr class="groupe"><th colspan="4">Not yet in OpenSkool</th></tr>
-          <tr><th>Live calls, calendar, webinars</th><td>Calls, calendar</td><td>Yes</td><td class="nous">Coming</td></tr>
-          <tr><th>Affiliates</th><td>No</td><td>Yes</td><td class="nous">Coming</td></tr>
-          <tr><th>Courses unlocked by level or by date</th><td>Yes</td><td>Yes</td><td class="nous">Coming</td></tr>
+          <tr><th>Live calls, calendar, webinars</th><td class="nous">Coming</td><td>Calls, calendar</td><td>Yes</td></tr>
+          <tr><th>Courses unlocked by level or by date</th><td class="nous">Coming</td><td>Yes</td><td>Yes</td></tr>
         </tbody>
       </table>
     </div>

@@ -8,6 +8,8 @@ import { exigerUtilisateur, fermerToutesLesSessions, type Utilisateur } from '@/
 import { produitsAccessibles } from '@/lib/contenu';
 import { limiter, contientLien } from '@/lib/securite';
 import { notifier } from '@/lib/notifications';
+import { emettre } from '@/lib/studio/evenements';
+import { accueilAdmin } from '@/lib/outils';
 import { lireLiens, lireLieux, lirePhoto } from '@/lib/profil';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -28,7 +30,10 @@ export async function marquerLecon(f: FormData): Promise<void> {
   const l = await leconAutorisee(u, id(f.get('lesson')));
   if (!l || (!l.acces && !l.is_free_preview)) return;
   if (f.get('fait') === '1') {
-    await q(`insert into progress (user_id, lesson_id) values ($1, $2) on conflict do nothing`, [u.id, l.id]);
+    const neuve = await q(`insert into progress (user_id, lesson_id) values ($1, $2) on conflict do nothing returning lesson_id`, [u.id, l.id]);
+    // Le studio le sait aussi (automatisations, fiche), si ce membre y est un contact.
+    const contact = neuve.length ? await one<{ id: string }>(`select id from contacts where email = $1 and deleted_at is null`, [u.email]) : null;
+    if (contact) await emettre(contact.id, 'lesson.completed', { lesson_id: l.id, course_id: l.product_id });
   } else {
     await q(`delete from progress where user_id = $1 and lesson_id = $2`, [u.id, l.id]);
   }
@@ -157,5 +162,5 @@ export async function basculerVueClient(form: FormData): Promise<void> {
   if (allumer) jar.set(COOKIE_VUE_CLIENT, '1', { httpOnly: true, secure: EN_PROD, sameSite: 'lax', path: '/', maxAge: 30 * 86400 });
   else jar.delete(COOKIE_VUE_CLIENT);
   revalidatePath('/', 'layout');
-  redirect(allumer ? '/accueil' : '/admin');
+  redirect(allumer ? '/accueil' : await accueilAdmin());
 }
