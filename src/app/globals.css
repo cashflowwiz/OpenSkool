@@ -114,6 +114,8 @@ img { max-width: 100%; display: block; }
 .onglets [aria-selected="true"] { color: var(--label); font-weight: 600; }
 .onglets [aria-selected="true"]::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: -.5px; height: 2px; border-radius: 2px; background: var(--tint); }
 .onglets .compte { margin-left: 4px; color: var(--label-3); font-weight: 500; }
+/* La place de la barre de défilement reste réservée : quand elle est toujours visible (Windows, souris), un onglet court la ferait disparaître et la page glisserait de côté. */
+html:has(a[role="tab"]) { scrollbar-gutter: stable; }
 
 /* ---------- Boutons et champs ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 36px; padding: 0 16px; border-radius: 999px; border: 0; font: 600 14px/1 var(--font); cursor: pointer; white-space: nowrap; transition: transform 90ms var(--ease), background .18s var(--ease), opacity .15s; background: var(--fill); color: var(--label); }
@@ -217,7 +219,8 @@ a.lecon-ligne:hover { background: var(--fill-3); }
 .lecon-ligne[aria-current="page"] .t { font-weight: 600; color: var(--label); }
 
 /* ---------- Leçon ---------- */
-.lecon-page { max-width: 1320px; margin: 0 auto; display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 0; }
+/* Largeur imposée : dans le corps de page en colonne, un bloc centré prend sinon la largeur de son texte, et la page bouge d'un onglet à l'autre. */
+.lecon-page { width: 100%; max-width: 1320px; margin: 0 auto; display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 0; }
 .cote { position: sticky; top: 52px; height: calc(100vh - 52px); overflow-y: auto; border-right: .5px solid var(--sep); padding: 20px 12px 40px; }
 .cote .retour { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--label-2); padding: 4px 8px; border-radius: 8px; }
 .cote .retour:hover { background: var(--fill-2); color: var(--label); }

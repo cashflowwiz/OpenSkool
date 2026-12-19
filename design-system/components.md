@@ -61,6 +61,9 @@ stacked for scrolling (`src/components/Onglets.tsx`, class `onglets`).
 
 - The chosen tab: `label` text in 600 with a 2px `tint` line under it; the others in `label-2`.
 - A quiet counter may follow the name (`compte`, `label-3`).
+- Changing tab changes the tab's content and nothing else: columns, video, title and tab bar keep the same place and the
+  same width. A page's main block has its width set, never taken from its text, and a page with tabs keeps the
+  scrollbar's room (`scrollbar-gutter`), so a short tab does not shift it sideways.
 - Sub-tabs are allowed inside a tab (Integrations: Payments, Giphy, Pixels); the address keeps the tab open.
 - On phones the row scrolls sideways, with no visible scrollbar, and the open tab is always brought into view
   (`src/components/NavOnglets.tsx`).
