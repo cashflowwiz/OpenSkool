@@ -17,6 +17,7 @@ const BRANCHEMENTS: [string, string, string][] = [
   ['Payments', 'Connect Stripe or Whop, or try orders with test cards.', '/studio/ventes?onglet=payments'],
   ['SMS', 'Connect Twilio and set the sending hours.', '/studio/sms?onglet=settings'],
   ['Webhooks', 'Tell your other tools when something happens.', '/studio/automatisations?onglet=webhooks'],
+  ['systeme.io', 'Bring over your contacts, courses, products and funnels.', '/studio/reprise'],
   ['Brand', 'Name, logo and colour of your site.', '/admin?onglet=reglages&r=marque'],
   ['Tracking pixels', 'Google, Meta and TikTok.', '/admin?onglet=integrations&r=pixels'],
 ];

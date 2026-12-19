@@ -8,6 +8,7 @@ import { utilisateurCourant } from '@/lib/auth';
 import { formateurCree, installationFaite } from '@/lib/installation';
 import { marque } from '@/lib/marque';
 import { FOURNISSEURS } from '@/lib/paiements';
+import { envoiPossible } from '@/lib/mail';
 import { accueilAdmin, outils } from '@/lib/outils';
 import Logo from '@/components/Logo';
 import FormAdmin from '@/components/FormAdmin';
@@ -18,6 +19,7 @@ import ChoixOutils from '@/components/ChoixOutils';
 import ReglagesPaiements from '@/components/ReglagesPaiements';
 import { enregistrerMarque } from '@/app/admin/actions';
 import { creerFormateur, poserContenu, finirInstallation } from './actions';
+import ChampsCompte from './ChampsCompte';
 
 export const metadata: Metadata = { title: 'Setup', robots: { index: false, follow: false } };
 
@@ -58,12 +60,7 @@ export default async function Installation({ searchParams }: { searchParams: Pro
             <h1>Your account</h1>
             <p className="muted" style={{ marginBottom: 18 }}>The administrator account, which runs the whole site.</p>
             <FormAdmin action={creerFormateur} bouton="Create my account" enCours="Creating…">
-              <label className="champ">
-                <span>Setup code</span>
-                <input className="input" name="code" required autoComplete="off" spellCheck={false} placeholder="XXXX-XXXX" style={{ textTransform: 'uppercase', letterSpacing: '.1em' }} />
-                <small>Printed in the server log on first start, or the value of SETUP_TOKEN.</small>
-              </label>
-              <label className="champ"><span>Email address</span><input className="input" name="email" type="email" required autoComplete="email" /></label>
+              <ChampsCompte garder={!envoiPossible()} />
               <div className="grille-2">
                 <label className="champ"><span>First name</span><input className="input" name="prenom" required maxLength={60} autoComplete="given-name" /></label>
                 <label className="champ"><span>Last name</span><input className="input" name="nom" maxLength={60} autoComplete="family-name" /></label>

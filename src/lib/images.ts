@@ -4,7 +4,7 @@
 import 'server-only';
 import { one } from './db';
 
-const OCTETS_MAX = 3_000_000;
+export const OCTETS_MAX = 3_000_000;
 
 function typeReel(b: Buffer): string | null {
   if (b.length > 12 && b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP') return 'image/webp';
@@ -34,16 +34,21 @@ export async function lireChampImages(f: FormData, nom: string, max: number): Pr
   return { urls };
 }
 
+/** Garde une image dont on tient les octets (envoyée, ou copiée d'un autre outil), après avoir vérifié son vrai type. */
+export async function enregistrerOctets(b: Buffer): Promise<{ id: string; type: string } | { erreur: string }> {
+  if (b.length > OCTETS_MAX) return { erreur: 'This image is too large (3 MB max).' };
+  const type = typeReel(b);
+  if (!type) return { erreur: 'Only JPEG, PNG or WebP images are accepted.' };
+  const r = await one<{ id: string }>(`insert into images (contenu, type) values ($1, $2) returning id`, [b, type]);
+  return { id: r!.id, type };
+}
+
 async function garderImage(donnee: string, garde: string): Promise<{ url: string | null } | { erreur: string }> {
   if (donnee) {
     const m = donnee.match(/^data:image\/(webp|jpeg|png);base64,([A-Za-z0-9+/=]+)$/);
     if (!m) return { erreur: 'This image can\'t be read.' };
-    const b = Buffer.from(m[2], 'base64');
-    if (b.length > OCTETS_MAX) return { erreur: 'This image is too large (3 MB max).' };
-    const type = typeReel(b);
-    if (!type) return { erreur: 'Only JPEG, PNG or WebP images are accepted.' };
-    const r = await one<{ id: string }>(`insert into images (contenu, type) values ($1, $2) returning id`, [b, type]);
-    return { url: `/api/image/${r!.id}` };
+    const r = await enregistrerOctets(Buffer.from(m[2], 'base64'));
+    return 'erreur' in r ? r : { url: `/api/image/${r.id}` };
   }
   if (!garde) return { url: null };
   // L'adresse gardée telle quelle : une image du site, une image envoyée, ou une adresse https (seul l'admin écrit ce champ).

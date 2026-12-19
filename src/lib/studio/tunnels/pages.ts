@@ -82,7 +82,7 @@ export const LIMITES = { octets: 400_000, blocs: 300, texte: 20_000, titre: 300,
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ID_BLOC = /^[a-z0-9]{4,24}$/;
 const HEX = /^#[0-9a-f]{6}$/i;
-const IMAGE_SITE = /^\/f\/media\/[0-9a-f-]{36}\.(webp|jpg|png)$/i;
+export const IMAGE_SITE = /^\/f\/media\/[0-9a-f-]{36}\.(webp|jpg|png)$/i;
 const CHAMP = /^(email|first_name|last_name|phone|custom:[a-z][a-z0-9_]{0,39})$/;
 export const estUuid = (v: unknown): v is string => typeof v === 'string' && UUID.test(v);
 export const estCouleur = (v: unknown): v is string => typeof v === 'string' && HEX.test(v);

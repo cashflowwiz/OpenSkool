@@ -26,6 +26,7 @@ const MODULES: Record<string, () => Promise<Module>> = {
   automatisations: () => import('./automatisations/taches'),
   webhooks: () => import('./webhooks/taches'),
   affiliation: () => import('./affiliation/taches'),
+  reprise: () => import('./reprise/taches'),
 };
 
 // Les délais avant chaque nouvel essai ; après le dernier, la tâche est abandonnée (done_at posé, error gardée).
@@ -64,6 +65,14 @@ export async function passage(dureeMaxMs?: number): Promise<Bilan> {
   return b;
 }
 export function reveiller(): void { g.__tachesRepos = 0; }
+
+/** Le secret de /api/cron ; un modèle laissé tel quel n'en est pas un. */
+export function secretCron(): string | undefined {
+  const s = process.env.CRON_SECRET?.trim();
+  return s && !s.includes('{') ? s : undefined;
+}
+/** Vrai quand les tâches passent sans visiteur : le serveur reste allumé (les mêmes conditions que src/instrumentation.ts), ou l'hébergeur appelle /api/cron. */
+export const passentSeules = (): boolean => Boolean(secretCron()) || !(process.env.STUDIO_TACHES === 'off' || process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
 
 // Lance l'exécutant juste après la réponse, quand on est dans une requête ; ailleurs (tâche, script), le tour suivant
 // de l'exécutant s'en charge.

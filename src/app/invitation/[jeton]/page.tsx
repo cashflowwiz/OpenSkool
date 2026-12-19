@@ -4,6 +4,7 @@ import Logo from '@/components/Logo';
 import Pied from '@/components/Pied';
 import BoutonEnvoi from '@/components/BoutonEnvoi';
 import FormConnexion from '@/app/connexion/FormConnexion';
+import { envoiPossible } from '@/lib/mail';
 import { utilisateurCourant } from '@/lib/auth';
 import { one } from '@/lib/db';
 import { marque } from '@/lib/marque';
@@ -46,7 +47,7 @@ export default async function PageInvitation({ params }: { params: Promise<{ jet
                   </form>
                 )
               ) : (
-                <FormConnexion suite={`/invitation/${jeton}`} invitation={jeton} />
+                envoiPossible() ? <FormConnexion suite={`/invitation/${jeton}`} invitation={jeton} /> : <p className="message info">This site can&apos;t send emails yet, so it can&apos;t confirm your address. Try again later.</p>
               )}
             </>
           )}

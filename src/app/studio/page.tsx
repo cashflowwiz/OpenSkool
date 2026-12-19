@@ -36,7 +36,8 @@ export default async function Tableau({ searchParams }: { searchParams: Promise<
           <ul className="carte recentes">{recentes.map((v) => <li key={v.id}><Link href={`/studio/ventes/${v.id}`}><b>{v.nom}</b></Link><span className="cents">{montant(v.cents, v.currency)}</span><small>{v.titres}</small><small style={{ textAlign: 'right' }}>{ilYa(v.created_at)}</small></li>)}</ul>
         )
       ) : (
-        <ol className="carte pas">{pas.map((x) => <li key={x.id} className={x.fait ? 'fait' : undefined}><span className="rond">{x.fait ? <Coche size={14} /> : null}</span><div className="t"><b>{x.titre}</b>{x.fait ? null : <small>{x.texte}</small>}</div>{x.fait ? null : <Link className="btn sm" href={x.href}>{x.bouton}</Link>}</li>)}</ol>
+        <><ol className="carte pas">{pas.map((x) => <li key={x.id} className={x.fait ? 'fait' : undefined}><span className="rond">{x.fait ? <Coche size={14} /> : null}</span><div className="t"><b>{x.titre}</b>{x.fait ? null : <small>{x.texte}</small>}</div>{x.fait ? null : x.href.startsWith('https://') ? <a className="btn sm" href={x.href} target="_blank" rel="noopener">{x.bouton}</a> : <Link className="btn sm" href={x.href}>{x.bouton}</Link>}</li>)}</ol>
+          <p className="small muted" style={{ marginTop: 14 }}>Coming from systeme.io? <Link className="lien" href="/studio/reprise">Bring your account over</Link></p></>
       )}
     </>
   );

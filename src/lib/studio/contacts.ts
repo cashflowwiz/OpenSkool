@@ -251,6 +251,12 @@ export async function changerStatutSms(contactId: string, statut: 'opted_in' | '
 // Efface une personne. Sans achat, la ligne et tout ce qui s'y rattache disparaissent ; avec un achat, la commande doit
 // rester (comptabilité) : le contact devient anonyme, son historique et ses messages sont effacés.
 export async function effacerContact(id: string): Promise<void> {
+  // La reprise d'un compte (studio/reprise) ne garde d'elle que le lien : c'est lui qui empêche un passage suivant, ou celui
+  // qui est en train de se faire, de la ramener.
+  await q(
+    `update import_items i set name = '', data = null, local_id = case when i.kind = 'contact' then c.id else i.local_id end, state = case when i.state = 'read' then 'skipped' else i.state end,
+       notes = case when i.kind = 'contact' and i.state = 'read' then '[{"c":"contact_efface"}]'::jsonb else '[]'::jsonb end
+     from contacts c where c.id = $1 and ((i.kind = 'contact' and i.local_id = c.id) or (i.kind in ('contact','enrollment') and i.name <> '' and i.name = c.email))`, [id]);
   const achete = await one(`select 1 from sales where contact_id = $1 limit 1`, [id]);
   if (!achete) { await q(`delete from contacts where id = $1`, [id]); return; }
   await tx(async (t) => {

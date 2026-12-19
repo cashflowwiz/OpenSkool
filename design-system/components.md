@@ -66,6 +66,8 @@ A form field: the label above (`champ > span`, 13px, 600, `label-2`), the field,
 The answer of a form, under or above it: `message ok` (`green-soft`), `message erreur` (`red-soft`), `message info`
 (`tint-soft`). One sentence that says what happened and, for an error, what to do.
 
+`message info manque`: what the site still lacks, at the top of the admin, with the one button that fixes it on the right.
+
 ## Tabs
 
 Every page with several sections puts them in tabs at the top: a click shows that tab, and only it; never sections
@@ -171,6 +173,17 @@ the tones differ only by grey strength: the word carries the meaning.
 - On phones every bar stays inside the card: one date in five by day, one in three by week, and the value of a bar
   when it is touched.
 
+## Long task
+
+Work that goes on after the click, such as reading an account to import: one card, 620px wide at most (`reprise-route`), with
+what it is doing, how far it is, and "You can close this page, it keeps going." (or, on a host that sleeps with no scheduler,
+"Keep this page open until it's done.").
+
+- The end isn't known yet: numbers that grow, no bar. It is known: "120 of 340" and a bar (`fill` track, `tint` fill, 6px).
+- The button that stops it is quiet, at the bottom right, and asks to confirm in place.
+- It ends on a report in tabs: what is here, what to check, what stayed behind. Each thing to check says what to do, and links
+  to the place to do it.
+
 ## Empty state
 
 What an empty list shows: one bold line saying what is missing, one sentence saying what to do (`vide`).
@@ -193,6 +206,9 @@ page; OpenFunnel's are put together by `site/build.mjs`.
   prices on a comparison.
 - **Table of an article**: two or three columns, never more, the product first, in 500. Its header stays in view under the
   bar while the table is read. On phones, each row gives its name, then the two answers side by side: nothing to swipe.
+- **Launch page** (`site/launch/`): one narrow column, one card, one screen at a time: the form, the steps (`pas`: done,
+  running, to come), then the address and the setup code, each with its copy button. An error shows under the step that
+  failed, with *Try again*. No script from elsewhere and no badge on it: it shows a code.
 - **Footer** (`pied`), on every page: the name, what the license allows and the maker's X account, then Features,
   OpenFunnel vs., and Project with "Also check out" under it. Two columns under 900px.
 - **ExtraOrbital badge**, on every page, bottom right. The last line of the footer stays clear of it.

@@ -4,6 +4,17 @@ Everything published on GitHub, the latest first. OpenFunnel and OpenSkool are t
 
 ## 2026-12-19
 
+### Bring your systeme.io account over
+- Paste a key from your account, and OpenFunnel reads it: contacts with their tags and fields, courses with their modules and their students, products, prices, coupon codes, funnels with their pages, emails and automation rules.
+- You see what comes over before anything is added. Nothing changes in systeme.io, and importing again adds nothing twice.
+- Everything arrives offline or turned off, nobody gets an email, and people who unsubscribed stay unsubscribed.
+- A report lists what's left for you, such as the video and the text of each lesson, which systeme.io doesn't share.
+- With courses and community alone, the import brings your courses and the people who have access to them.
+
+### Log in before your site can send emails
+- The setup code now logs the administrator back in, until the site has an email service. From then on, the code opens nothing.
+- *Get started* begins with your emails: what is missing, and a button to the right place.
+
 ### The license is now MIT-0
 - Use it, clone it, change it, sell it, resell it. You no longer have to keep the license file in your copies.
 

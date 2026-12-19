@@ -6,7 +6,7 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:
 import { q } from './db';
 
 export type NomReglage = 'WHOP_API_KEY' | 'WHOP_WEBHOOK_SECRET' | 'STRIPE_SECRET_KEY' | 'STRIPE_WEBHOOK_SECRET' | 'GIPHY_API_KEY'
-  | 'TWILIO_ACCOUNT_SID' | 'TWILIO_AUTH_TOKEN';
+  | 'TWILIO_ACCOUNT_SID' | 'TWILIO_AUTH_TOKEN' | 'SYSTEME_IO_API_KEY';
 
 // En local seulement (jamais en production), une clé de développement fixe évite d'avoir à en poser une pour essayer.
 const CLE_LOCALE = 'cle-de-developpement-locale-a-ne-jamais-utiliser-en-ligne';

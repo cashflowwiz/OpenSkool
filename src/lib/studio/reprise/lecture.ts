@@ -1,0 +1,281 @@
+// La lecture d'un compte systeme.io : ses listes, page par page, puis le détail de chaque élément. Chaque pas fait une
+// demande ou deux, et laisse ce qu'il a lu déjà traduit pour nos tables : l'aperçu montre exactement ce qui sera écrit.
+import 'server-only';
+import { q } from '../../db';
+import { adresseSure, tousLesBlocs, type Bloc, type StylePage } from '../tunnels/pages';
+import { champsPersonnalises } from '../contacts-outils/champs';
+import { A_LIRE, champsDuCompte, poser, prochains, type Contexte, type Element, type Ligne, type Phase, type Sorte } from './base';
+import { ErreurSysteme, essayerCle, estObj, ident, introuvable, lire, lireLot, lireTout, lireUn, objets, passagere, texte, type Obj } from './api';
+import { etatDeLaPage, traduirePage, type ReglagesPage } from './page';
+import { Carnet, type Note } from './phrases';
+import { oublierSupprimes, prevoir } from './prevoir';
+import {
+  CHAMPS_OFFICE, cleDeChamp, couper, genreEtape, messageDe, personnel, traduireAcces, traduireAction, traduireCode, traduireContact, traduireCours, traduireDeclencheurs, traduireMail,
+  traduireModules, traduireNumerique, traduirePhysique, traduireRythme, type ActionLue, type Champs, type RegleLue,
+} from './traduire';
+
+const nom = (v: unknown, max = 200): string => couper((texte(v) ?? '').replace(/\s+/g, ' '), max);
+
+// Une page d'une liste ; chaque élément garde son rang. Vrai quand la liste est finie.
+async function liste(x: Contexte, chemin: string, faire: (o: Obj, id: string, rang: number) => Element[], params: Record<string, string> = {}): Promise<boolean> {
+  const l = await lireLot(x.cle, chemin, x.c.apres ?? null, params);
+  const depart = x.c.rang ?? 0;
+  await poser(x.id, l.elements.flatMap((o, i) => { const id = ident(o.id); return id ? faire(o, id, depart + i) : []; }));
+  x.c.rang = depart + l.elements.length;
+  x.c.apres = l.suite;
+  return l.suite === null;
+}
+
+// Le détail du prochain élément d'une sorte. Vrai quand il n'en reste plus.
+async function detail(x: Contexte, kind: Sorte, faire: (id: string, l: Ligne<Obj>) => Promise<void>): Promise<boolean> {
+  const [l] = await prochains<Obj>(x.id, kind, 1, A_LIRE);
+  if (!l) return true;
+  try { await faire(l.remote_id, l); } catch (e) {
+    if (!(e instanceof ErreurSysteme)) throw e;
+    // Effacé du compte entre la liste et son détail : il n'y a rien à reprendre.
+    if (introuvable(e)) await laisser(kind, l.remote_id, false);
+    // Le compte répond, sauf pour celui-là : il est signalé, et on passe au suivant.
+    else if (passagere(e) ? (x.c.echecs ?? 0) >= 3 && (await essayerCle(x.cle)) === 'ok' : ![401, 403, 429].includes(e.statut)) await laisser(kind, l.remote_id, true);
+    else throw e;
+  }
+  return false;
+}
+async function laisser(kind: Sorte, id: string, dire: boolean): Promise<void> {
+  await q(`update import_items set state = 'skipped', data = null, notes = $3::jsonb where kind = $1 and remote_id = $2`, [kind, id, JSON.stringify(dire ? [{ c: 'illisible' }] : [])]);
+}
+/** La lecture finie : ce dont le détail n'a pas pu être lu n'est pas repris, et c'est dit. */
+async function finir(x: Contexte): Promise<boolean> {
+  await q(`update import_items set state = 'skipped', data = null, notes = '[{"c":"illisible"}]'::jsonb where import_id = $1 and state = 'read' and ${A_LIRE}`, [x.id]);
+  await prevoir(x);
+  return true;
+}
+
+// ── Contacts ────────────────────────────────────────────────────────────────────────────────────────────────
+const etiquettes = (x: Contexte) => liste(x, '/tags', (o, id, position) => { const name = nom(o.name); return [{ kind: 'tag', id, position, name, data: {}, notes: name.length > 60 && x.choix.chapters.includes('contacts') ? [{ c: 'etiquette_longue' }] : [] }]; });
+
+async function champs(x: Contexte): Promise<boolean> {
+  const o = await lire(x.cle, '/contact_fields');
+  const ici = await champsPersonnalises();
+  const prises = new Set<string>();
+  const lus: Element[] = [];
+  for (const [position, f] of objets(Array.isArray(o) ? o : estObj(o) ? o.items : []).entries()) {
+    const slug = texte(f.slug)?.slice(0, 100), label = nom(f.fieldName, 80) || slug || '';
+    if (!slug || ['first_name', 'surname', 'last_name', 'email', 'phone_number'].includes(slug)) continue;
+    // Le même champ existe peut-être déjà ici, sous cette clé ou sous ce nom.
+    const meme = ici.find((c) => !prises.has(c.key) && (c.key === cleDeChamp(slug) || c.label.trim().toLowerCase() === label.toLowerCase()));
+    let cle = meme?.key ?? cleDeChamp(slug);
+    for (let n = 2; prises.has(cle); n++) cle = `${cleDeChamp(slug).slice(0, 37)}_${n}`;
+    prises.add(cle);
+    lus.push({ kind: 'field', id: slug, position, name: label, data: { cle, office: CHAMPS_OFFICE.has(slug) } });
+  }
+  await poser(x.id, lus);
+  return true;
+}
+
+async function contacts(x: Contexte): Promise<boolean> {
+  const c = await champsDuCompte(x.id);
+  return liste(x, '/contacts', (o, id, position) => {
+    const r = traduireContact(o, c);
+    return [{ kind: 'contact', id, position, name: r.nom, data: r.data, notes: r.notes, state: r.data ? 'read' : 'skipped' }];
+  });
+}
+
+// ── Formations ──────────────────────────────────────────────────────────────────────────────────────────────
+const aLire = (kind: Sorte, prefixe = '') => (o: Obj, id: string, position: number): Element[] => [{ kind, id: `${prefixe}${id}`, position, name: nom(o.name), data: { a_lire: true } }];
+
+const unCours = (x: Contexte) => detail(x, 'course', async (id, l) => {
+  const { data, notes } = traduireCours(await lireUn(x.cle, `/school/courses/${id}`));
+  // Le programme arrive par pages de modules : on s'arrête dès qu'une page n'apporte rien de neuf.
+  const modules = new Map<string, ReturnType<typeof traduireModules>[number]>();
+  for (let apres: string | null = null, n = 0; n < 50; n++) {
+    const p: unknown = await lire(x.cle, `/school/courses/${id}/modules-with-lectures`, { limit: 100, order: 'asc', ...(apres ? { startingAfter: apres } : {}) });
+    const lus = traduireModules(objets(estObj(p) ? p.items ?? [p] : p).flatMap((i) => (Array.isArray(i.modules) ? i.modules : [i]))).filter((m) => !modules.has(m.id));
+    for (const m of lus) modules.set(m.id, m);
+    if (!lus.length || !estObj(p) || p.hasMore !== true) break;
+    apres = lus[lus.length - 1].id;
+  }
+  const tous = [...modules.values()].sort((a, b) => a.position - b.position);
+  const delais = tous.flatMap((m) => m.lecons).filter((c) => c.delai).length;
+  await poser(x.id, tous.flatMap((m, i): Element[] => [
+    { kind: 'module', id: m.id, parent: id, position: i, name: m.title, data: { title: m.title } },
+    ...m.lecons.map((c, j): Element => ({ kind: 'lesson', id: c.id, parent: m.id, position: j, name: c.title, data: { title: c.title, course: id } })),
+  ]));
+  if (data.image) await garder(x, l, [data.image]);
+  await poser(x.id, [{ kind: 'course', id, position: l.position, name: data.title, data, notes: [...notes, ...(delais ? [{ c: 'lecon_delai', n: delais } as Note] : [])] }]);
+});
+
+const inscriptions = (x: Contexte) => liste(x, '/school/enrollments', (o, id, position) => {
+  const a = traduireAcces(o);
+  return a ? [{ kind: 'enrollment', id, parent: a.data?.cours ?? null, position, name: a.nom, data: a.data, notes: a.notes, state: a.ouvrir ? 'read' : 'skipped' }] : [];
+});
+
+// Les fichiers déposés dans les formations et les produits : leur adresse est la seule chose que l'API dise d'eux.
+const DE_FORMATION = new Set(['membership', 'text_editor', 'digital_product_resource', 'product', 'digital_store', 'file_manager']);
+const fichiers = (x: Contexte) => liste(x, '/files', (o, id, position) => {
+  const url = adresseSure(o.url), source = texte(o.source) ?? '';
+  return url && DE_FORMATION.has(source) ? [{ kind: 'file', id, position, name: nom(o.name) || 'File', data: { url, type: texte(o.type), source }, state: 'skipped' }] : [];
+}, { types: 'video,audio,document,image_other' });
+
+// ── Produits ────────────────────────────────────────────────────────────────────────────────────────────────
+const unProduit = (x: Contexte) => detail(x, 'product', async (id, l) => {
+  const numerique = id.startsWith('d');
+  const o = await lireUn(x.cle, `/payment/${numerique ? 'digital' : 'physical'}-products/${id.slice(1)}`);
+  const dossiers = numerique ? await q<{ remote_id: string; name: string; data: { url: string } }>(`select remote_id, name, data from import_items where import_id = $1 and kind = 'file' and data ? 'url'`, [x.id]) : [];
+  const r = numerique ? traduireNumerique(o, id, new Map(dossiers.map((f) => [f.remote_id, { name: couper(f.name, 120), url: f.data.url }]))) : traduirePhysique(o, id);
+  // Une offre de marque blanche vend des comptes systeme.io : il n'y a rien à en faire ici.
+  if (o.source === 'Whitelabel') return laisser('product', id, false);
+  await poser(x.id, r.prix.map((p, i) => ({ kind: 'price', id: p.id, parent: id, position: i, name: p.nom, data: { ...p.data, plan: p.plan }, notes: p.notes, state: p.data ? 'read' : 'skipped' })));
+  await poser(x.id, [{ kind: 'product', id, position: l.position, name: r.data.name, data: r.data, notes: r.notes }]);
+});
+
+// Un prix que ne porte aucun produit n'est en vente nulle part : il n'est que signalé.
+const prixSeuls = async (x: Contexte): Promise<boolean> => {
+  const connus = new Set((await q<{ plan: string }>(`select data->>'plan' as plan from import_items where import_id = $1 and kind = 'price'`, [x.id])).map((r) => r.plan));
+  return liste(x, '/payment/price-plans', (o, id, position) => (connus.has(id) || o.category === 'whitelabel' ? [] : [{
+    kind: 'price', id: `seul-${id}`, position, name: nom(o.name) || nom(o.innerName), data: {}, state: 'skipped', notes: [{ c: 'prix_detache', v: nom(o.name) || nom(o.innerName) }],
+  }]));
+};
+
+const codes = (x: Contexte) => liste(x, '/payment/coupons', (o, id, position) => {
+  const r = traduireCode(o);
+  return [{ kind: 'coupon', id, position, name: r.nom, data: r.data, notes: r.notes, state: r.data ? 'read' : 'skipped' }];
+});
+
+// ── Tunnels ─────────────────────────────────────────────────────────────────────────────────────────────────
+export interface EtapeLue {
+  type: string; url: string | null; blocks: Bloc[] | null; style: StylePage | null; reglages: ReglagesPage | null;
+  /** Le produit vendu, les prix montrés sur le bon de commande, les produits ajoutés en option, les codes acceptés. */
+  produit: string | null; prix: string[]; options: string[]; codes: string[];
+}
+const unTunnel = (x: Contexte) => detail(x, 'funnel', async (id, l) => {
+  const etapes = (await lireTout(x.cle, `/funnels/${id}/steps`)).sort((a, b) => Number(a.position ?? 0) - Number(b.position ?? 0));
+  await poser(x.id, etapes.flatMap((e, i) => {
+    const eid = ident(e.id);
+    return eid ? [{ kind: 'step' as const, id: eid, parent: id, position: i, name: nom(e.name, 120) || 'Untitled step', data: { a_lire: true, type: texte(e.type) ?? 'unknown', url: texte(e.url), offre: ident(e.offerId) } }] : [];
+  }));
+  await poser(x.id, [{ kind: 'funnel', id, position: l.position, name: nom(l.name, 120) || 'Untitled funnel', data: { types: etapes.map((e) => texte(e.type) ?? 'unknown') } }]);
+});
+
+const produitDe = (o: Obj): string | null => { const n = ident(o.digitalProductId), p = ident(o.physicalProductId); return n ? `d${n}` : p ? `p${p}` : null; };
+
+const uneEtape = (x: Contexte) => detail(x, 'step', async (id, l) => {
+  const d = l.data as { type: string; url: string | null; offre: string | null };
+  const carnet = new Carnet(), genre = genreEtape(d.type);
+  if (d.type === 'webinar_session') carnet.noter('page_type');
+  const e: EtapeLue = { type: d.type, url: d.url, blocks: null, style: null, reglages: null, produit: null, prix: [], options: [], codes: [] };
+
+  // Ce que l'étape vend. Une offre effacée laisse l'étape sans prix.
+  const offre = d.offre ? await lireUn(x.cle, `/payment/offers/${d.offre}`).catch((err: unknown) => { if (introuvable(err)) return null; throw err; }) : null;
+  if (offre) {
+    e.produit = produitDe(offre);
+    e.codes = (Array.isArray(offre.coupons) ? offre.coupons : []).map(ident).filter((v): v is string => v !== null);
+    if (typeof offre.saleLimit === 'number' && offre.saleLimit > 0) carnet.noter('limite_vente', String(offre.saleLimit));
+    for (const b of (Array.isArray(offre.bumps) ? offre.bumps : []).map(ident).filter(Boolean).slice(0, 10)) {
+      const p = await lireUn(x.cle, `/payment/offers/${b}`).then(produitDe, (err: unknown) => { if (introuvable(err)) return null; throw err; });
+      if (p) e.options.push(p); else carnet.noter('ajout_perdu');
+    }
+  }
+
+  // Sa page, telle que la voit un visiteur.
+  const adresse = adresseSure(d.url?.replace(/^http:\/\//i, 'https://'));
+  const html = adresse && d.type !== 'webinar_session' ? await x.env.page(adresse) : null;
+  const etat = html ? etatDeLaPage(html) : null;
+  if (etat) {
+    const c = await champsDuCompte(x.id);
+    const p = traduirePage(etat, { genre, champs: new Map([...c].map(([slug, v]) => [slug, `custom:${v.cle}`])), personnel: (t) => personnel(t, c) });
+    carnet.ajouter(p.notes);
+    Object.assign(e, { blocks: p.blocks, style: p.style, reglages: p.reglages, prix: p.prix });
+    await garder(x, l, imagesDe(p.blocks));
+  } else if (d.type !== 'webinar_session') carnet.noter('page_illisible', d.url ?? undefined);
+  await poser(x.id, [{ kind: 'step', id, parent: l.parent_id, position: l.position, name: l.name, data: e, notes: carnet.notes() }]);
+});
+
+/** Les images à copier pour un élément, s'il n'est pas déjà ici ; la même, montrée dix fois, n'est copiée qu'une fois. */
+async function garder(x: Contexte, l: Ligne<Obj>, urls: string[]): Promise<void> {
+  if (!l.local_id || l.kind === 'step') await poser(x.id, urls.map((url) => ({ kind: 'image', id: url, name: url, data: {} })));
+}
+function imagesDe(blocs: Bloc[]): string[] {
+  const s = new Set<string>();
+  for (const b of tousLesBlocs(blocs)) {
+    if (b.type === 'image' && b.url) s.add(b.url);
+    if (b.type === 'text') imagesDuTexte(b.md).forEach((u) => s.add(u));
+    if (b.type === 'faq') b.items.forEach((i) => imagesDuTexte(i.a).forEach((u) => s.add(u)));
+  }
+  return [...s].filter((u) => u.startsWith('https://'));
+}
+const imagesDuTexte = (md: string): string[] => [...md.matchAll(/!\[[^\]]*\]\((https:\/\/[^\s)]+)\)/g)].map((m) => m[1]);
+
+// ── E-mails ─────────────────────────────────────────────────────────────────────────────────────────────────
+const uneCampagne = (x: Contexte) => detail(x, 'campaign', async (id, l) => {
+  // Cette liste-là n'a ni pages ni ordre à demander.
+  const o = await lire(x.cle, `/mailing/campaigns/${id}/steps`);
+  const etapes = objets(Array.isArray(o) ? o : estObj(o) ? o.items : []);
+  await poser(x.id, etapes.flatMap((e, i) => {
+    const eid = ident(e.id), s = estObj(e.state) ? e.state : {};
+    return eid ? [{ kind: 'mail' as const, id: eid, parent: id, position: typeof s.position === 'number' ? s.position : i, name: estObj(e.content) ? nom(e.content.subject) : '', data: { a_lire: true } }] : [];
+  }));
+  await poser(x.id, [{ kind: 'campaign', id, position: l.position, name: nom(l.name, 120) || 'Untitled campaign', data: {} }]);
+});
+
+const unMail = (x: Contexte) => detail(x, 'mail', async (id, l) => {
+  const o = await lireUn(x.cle, `/mailing/campaign-steps/${id}`);
+  const m = traduireMail(o.content, await champsDuCompte(x.id)), s = estObj(o.state) ? o.state : {};
+  await garder(x, l, imagesDuTexte(m.data.body_md));
+  // Une étape éteinte là-bas, vide, ou dont un champ n'existe pas ici naît éteinte.
+  await poser(x.id, [{ kind: 'mail', id, parent: l.parent_id, position: typeof s.position === 'number' ? s.position : l.position, name: m.data.subject, notes: m.notes, data: { ...m.data, ...traduireRythme(o.activation), active: s.isActive !== false && m.pret, apres: estObj(o.activation) ? ident(o.activation.afterStepId) : null } }]);
+});
+
+const lettres = (x: Contexte) => liste(x, '/mailing/newsletters', (o, id, position) => {
+  const sujet = estObj(o.content) ? nom(o.content.subject) : '';
+  return estObj(o.state) && o.state.isSent === true ? [{ kind: 'newsletter', id, position, name: sujet, data: {}, state: 'skipped', notes: [{ c: 'mail_envoye' }] }] : [{ kind: 'newsletter', id, position, name: sujet, data: { a_lire: true } }];
+});
+const uneLettre = (x: Contexte) => detail(x, 'newsletter', async (id, l) => {
+  const o = await lireUn(x.cle, `/mailing/newsletters/${id}`);
+  const m = traduireMail(o.content, await champsDuCompte(x.id));
+  const vers = async (quoi: string) => (await lireTout(x.cle, `/mailing/newsletters/${id}/${quoi}-tags`)).map((t) => ident(t.id)).filter(Boolean);
+  const data = { ...m.data, inclure: await vers('included'), exclure: await vers('excluded') };
+  await garder(x, l, imagesDuTexte(m.data.body_md));
+  await poser(x.id, [{ kind: 'newsletter', id, position: l.position, name: m.data.subject, data, notes: m.notes }]);
+});
+
+// ── Règles ──────────────────────────────────────────────────────────────────────────────────────────────────
+const uneRegle = (x: Contexte) => detail(x, 'rule', async (id, l) => {
+  const o = await lireUn(x.cle, `/automation/rules/${id}`);
+  const carnet = new Carnet(), c: Champs = await champsDuCompte(x.id);
+  const actions: ActionLue[] = [];
+  for (const a of objets(o.actions)) {
+    const ou = messageDe(a);
+    const message = ou ? await lireUn(x.cle, ou).catch((e: unknown) => { if (introuvable(e)) return null; throw e; }) : null;
+    const lue = traduireAction(a, message, c, carnet);
+    if (lue) { actions.push(lue); if (lue.type === 'send_email') await garder(x, l, imagesDuTexte(lue.body_md)); }
+  }
+  const data: RegleLue = { declencheurs: traduireDeclencheurs(o.triggers, carnet), actions, active: estObj(o.state) && o.state.isActive === true };
+  await poser(x.id, [{ kind: 'rule', id, position: l.position, name: '', data, notes: carnet.notes() }]);
+});
+
+// ── L'ordre ─────────────────────────────────────────────────────────────────────────────────────────────────
+export const LECTURE: Phase[] = [
+  { nom: 'tags', pour: ['contacts', 'products', 'funnels', 'emails', 'rules'], pas: etiquettes },
+  { nom: 'fields', pour: ['contacts', 'funnels', 'emails', 'rules'], pas: champs },
+  { nom: 'contacts', pour: ['contacts'], pas: contacts },
+  { nom: 'courses', pour: ['courses'], pas: (x) => liste(x, '/school/courses', aLire('course')) },
+  { nom: 'courses', pour: ['courses'], pas: unCours },
+  { nom: 'enrollments', pour: ['courses'], pas: inscriptions },
+  { nom: 'files', pour: ['courses', 'products'], pas: fichiers },
+  { nom: 'products', pour: ['products'], pas: (x) => liste(x, '/payment/digital-products', aLire('product', 'd')) },
+  { nom: 'products', pour: ['products'], pas: (x) => liste(x, '/payment/physical-products', aLire('product', 'p')) },
+  { nom: 'products', pour: ['products'], pas: unProduit },
+  { nom: 'products', pour: ['products'], pas: prixSeuls },
+  { nom: 'coupons', pour: ['products'], pas: codes },
+  { nom: 'funnels', pour: ['funnels'], pas: (x) => liste(x, '/funnels', aLire('funnel')) },
+  { nom: 'funnels', pour: ['funnels'], pas: unTunnel },
+  { nom: 'pages', pour: ['funnels'], pas: uneEtape },
+  { nom: 'campaigns', pour: ['emails'], pas: (x) => liste(x, '/mailing/campaigns', aLire('campaign')) },
+  { nom: 'campaigns', pour: ['emails'], pas: uneCampagne },
+  { nom: 'campaigns', pour: ['emails'], pas: unMail },
+  { nom: 'newsletters', pour: ['emails'], pas: lettres },
+  { nom: 'newsletters', pour: ['emails'], pas: uneLettre },
+  { nom: 'rules', pour: ['rules'], pas: (x) => liste(x, '/automation/rules', aLire('rule')) },
+  { nom: 'rules', pour: ['rules'], pas: uneRegle },
+  { nom: 'end', pour: null, pas: finir },
+];

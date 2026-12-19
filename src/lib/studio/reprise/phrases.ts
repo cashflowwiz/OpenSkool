@@ -1,0 +1,149 @@
+// Ce que la reprise dit à la personne : les chapitres, et chaque chose qui n'a pas suivi avec ce qu'il reste à faire. Le
+// bilan et l'aperçu ne montrent que ces phrases ; en base, une note n'est qu'un code et un détail.
+// Sans import serveur : les conversions (page.ts, traduire.ts) et l'écran s'en servent.
+
+export const CHAPITRES = {
+  contacts: { nom: 'Contacts', detail: 'People, tags, fields and unsubscribes' },
+  courses: { nom: 'Courses', detail: 'Modules, lesson titles and who has access' },
+  products: { nom: 'Products', detail: 'Prices, coupon codes and what each product opens' },
+  funnels: { nom: 'Funnels', detail: 'Steps, pages and order forms' },
+  emails: { nom: 'Emails', detail: 'Campaigns and unsent newsletters' },
+  rules: { nom: 'Automations', detail: 'Your automation rules' },
+} as const;
+export type Chapitre = keyof typeof CHAPITRES;
+export const LISTE_CHAPITRES = Object.keys(CHAPITRES) as Chapitre[];
+
+export interface Phrase { chapitre: Chapitre; titre: string; aide: string }
+// Au présent : la même phrase se lit dans l'aperçu, avant le oui, puis dans le bilan.
+
+const PHRASES = {
+  // Tout élément : le chapitre est celui de l'élément (bilan.ts)
+  illisible: { chapitre: 'contacts', titre: 'Items systeme.io couldn’t show', aide: 'Run the import again later to bring them over.' },
+  echec: { chapitre: 'contacts', titre: 'Items that couldn’t be created here', aide: 'Run the import again to retry. Nothing will be added twice.' },
+
+  // Contacts
+  contact_sans_email: { chapitre: 'contacts', titre: 'Contacts without a valid email address', aide: 'A contact is recognized by their email address, so these people are left out.' },
+  contact_telephone: { chapitre: 'contacts', titre: 'Phone numbers without a country code', aide: 'They’re kept as they were, in the field “Phone (systeme.io)”. Add the country code before you send a text.' },
+  contact_efface: { chapitre: 'contacts', titre: 'Contacts you deleted here', aide: 'They aren’t added again.' },
+  contact_valeur: { chapitre: 'contacts', titre: 'Field values that don’t fit the field you have here', aide: 'A field with the same name already exists here with another type. These values aren’t copied.' },
+  etiquette_longue: { chapitre: 'contacts', titre: 'Tag names over 60 characters', aide: 'The end of the name is cut.' },
+
+  // Formations
+  lecon_delai: { chapitre: 'courses', titre: 'Lessons that opened some days after the one before', aide: 'Here, a lesson opens as soon as you publish it.' },
+  cours_image: { chapitre: 'courses', titre: 'Course images that couldn’t be copied', aide: 'Add the image again in the course.' },
+  cours_texte: { chapitre: 'courses', titre: 'Course descriptions over 600 characters', aide: 'The end of the text is cut.' },
+  acces_partiel: { chapitre: 'courses', titre: 'People who had part of a course', aide: 'systeme.io doesn’t say which modules they had, so nothing opens for them. Give them access from Admin › Members.' },
+  acces_progressif: { chapitre: 'courses', titre: 'People who received a course little by little', aide: 'Here, they get every lesson you publish.' },
+  acces_ferme: { chapitre: 'courses', titre: 'Enrollments that were turned off', aide: 'Nothing opens for these people.' },
+  acces_sans_cours: { chapitre: 'courses', titre: 'Enrollments in a course that isn’t here', aide: 'Nothing opens for these people.' },
+
+  // Produits
+  produit_sans_prix: { chapitre: 'products', titre: 'Products without a price', aide: 'Add a price before you sell them.' },
+  prix_devise: { chapitre: 'products', titre: 'Prices in a currency you can’t sell in here', aide: 'Create these prices again in another currency.' },
+  prix_montant: { chapitre: 'products', titre: 'Prices below 0.50 or above 999,999.99', aide: 'These prices are left out.' },
+  prix_rythme: { chapitre: 'products', titre: 'Payment schedules that don’t exist here', aide: 'Two payments can be one year apart at most, and a payment plan has 2 to 60 payments. Create these prices again.' },
+  prix_essai: { chapitre: 'products', titre: 'Free trials over two years', aide: 'Here, they last 730 days.' },
+  prix_taxe: { chapitre: 'products', titre: 'Prices that didn’t include tax', aide: 'Here, the customer pays the price you see and nothing is added. Raise it if it has to cover the tax.' },
+  produit_cours: { chapitre: 'products', titre: 'Products that opened a course that isn’t here', aide: 'Import the course or create it, then choose it in the offer.' },
+  produit_partiel: { chapitre: 'products', titre: 'Products that opened part of a course', aide: 'The course isn’t attached to the offer, because the buyer would get all of it.' },
+  produit_progressif: { chapitre: 'products', titre: 'Products that opened a course little by little', aide: 'Here, the buyer gets the whole course at once.' },
+  produit_fin: { chapitre: 'products', titre: 'Access that started or ended on a date', aide: 'Here, access starts with the purchase and doesn’t end on its own.' },
+  produit_pack: { chapitre: 'products', titre: 'Products that opened a course bundle', aide: 'systeme.io doesn’t say which courses were in it. Choose them in the offer.' },
+  produit_communaute: { chapitre: 'products', titre: 'Products that opened a community', aide: 'Here, the community opens with any course. Attach a course to the offer.' },
+  produit_rendezvous: { chapitre: 'products', titre: 'Products that included a booking', aide: 'There’s no booking calendar here. Put your booking link on the thank-you page.' },
+  produit_fichier: { chapitre: 'products', titre: 'Files still stored at systeme.io', aide: 'Buyers can download them while your systeme.io account is open. Store them elsewhere, then change the link in the offer.' },
+  produit_fichier_absent: { chapitre: 'products', titre: 'Files that couldn’t be found', aide: 'Add the link of the file in the offer.' },
+  produit_stock: { chapitre: 'products', titre: 'Stock and shipping fees', aide: 'The order form asks for the shipping address, but doesn’t count the stock or add shipping fees.' },
+  produit_image: { chapitre: 'products', titre: 'Product images', aide: 'systeme.io gives their number, not the images. Add them to your pages.' },
+  code_forme: { chapitre: 'products', titre: 'Codes with characters that aren’t allowed here', aide: 'A code has 2 to 40 letters, numbers, hyphens or underscores. Create these again.' },
+  code_valeur: { chapitre: 'products', titre: 'Codes whose discount can’t be used here', aide: 'The discount is empty, over 100%, or in a currency you can’t sell in here.' },
+  code_deja: { chapitre: 'products', titre: 'Codes that already exist here', aide: 'The one you have here stays as it is.' },
+  code_detache: { chapitre: 'products', titre: 'Codes that weren’t linked to an order page', aide: 'They come over turned off. Choose the offers they work with, then turn them on.' },
+  prix_detache: { chapitre: 'products', titre: 'Prices that weren’t linked to a product', aide: 'They weren’t for sale, so they’re left out.' },
+
+  // Tunnels
+  page_illisible: { chapitre: 'funnels', titre: 'Pages that couldn’t be read', aide: 'They’re offline or protected. The step comes with a starter page.' },
+  page_type: { chapitre: 'funnels', titre: 'Webinar rooms', aide: 'The step comes as a simple page, without the room.' },
+  page_mobile: { chapitre: 'funnels', titre: 'Elements shown only on phones', aide: 'They usually repeat what computers show, so they’re left out.' },
+  page_coupee: { chapitre: 'funnels', titre: 'Pages that are too long', aide: 'The end of the page is cut.' },
+  element: { chapitre: 'funnels', titre: 'Elements that don’t exist here', aide: 'They’re left out.' },
+  code: { chapitre: 'funnels', titre: 'Custom code', aide: 'Code isn’t copied. If it shows some text, the text comes over.' },
+  fond_image: { chapitre: 'funnels', titre: 'Background images', aide: 'The section keeps its color, not its image.' },
+  image_absente: { chapitre: 'funnels', titre: 'Images that couldn’t be found', aide: 'Add them again on the page.' },
+  image_distante: { chapitre: 'funnels', titre: 'Images still stored at systeme.io', aide: 'Animated images, drawings and images over 3 MB aren’t copied. They show while your systeme.io account is open.' },
+  video_hebergee: { chapitre: 'funnels', titre: 'Videos still stored at systeme.io', aide: 'They play while your systeme.io account is open. Put them on YouTube, Vimeo or another host, then change the link.' },
+  video_absente: { chapitre: 'funnels', titre: 'Videos from a player we can’t show', aide: 'Put the video on YouTube, Vimeo or another host, then add its link.' },
+  lien_http: { chapitre: 'funnels', titre: 'Links that start with http://', aide: 'Here, they start with https://. Check that they open.' },
+  bouton_ancre: { chapitre: 'funnels', titre: 'Buttons that scroll down the page', aide: 'Here, they open the next step.' },
+  bouton_lien: { chapitre: 'funnels', titre: 'Buttons without a valid link', aide: 'Here, they open the next step.' },
+  fenetre: { chapitre: 'funnels', titre: 'Pop-ups', aide: 'What the pop-up shows goes in the page, in place of the button that opens it.' },
+  fenetre_perdue: { chapitre: 'funnels', titre: 'Pop-ups that open on their own', aide: 'They’re left out.' },
+  case_a_cocher: { chapitre: 'funnels', titre: 'Boxes to tick in a form', aide: 'Their text goes under the button.' },
+  champ_formulaire: { chapitre: 'funnels', titre: 'Form questions that don’t exist here', aide: 'Create the field in Settings › Custom fields, then add it to the form.' },
+  champ_commande: { chapitre: 'funnels', titre: 'Extra questions on an order form', aide: 'The order form asks for the name, the email address and, for a physical product, the shipping address.' },
+  rebours: { chapitre: 'funnels', titre: 'Countdowns that don’t exist here', aide: 'Here, each visitor gets their own countdown, from their first visit.' },
+  rebours_fin: { chapitre: 'funnels', titre: 'Countdowns that open another page at the end', aide: 'Here, they stop at zero. Choose the step to open in the countdown.' },
+  commande_prix: { chapitre: 'funnels', titre: 'Order pages without a price', aide: 'Choose the price in the step’s settings before you publish it.' },
+  commande_devises: { chapitre: 'funnels', titre: 'Order pages with more than one currency', aide: 'An order form here sells in one currency. Only the first one is kept.' },
+  ajout_perdu: { chapitre: 'funnels', titre: 'Add-ons that couldn’t be attached', aide: 'Add them again in the step’s settings.' },
+  limite_vente: { chapitre: 'funnels', titre: 'Order pages with a sales limit', aide: 'Set the limit in the offer.' },
+
+  // E-mails
+  mail_visuel: { chapitre: 'emails', titre: 'Emails made with the visual editor', aide: 'The text, links and images come over, without the layout. Read them before you send.' },
+  mail_vide: { chapitre: 'emails', titre: 'Emails without any text', aide: 'Their subject comes over. Write the message before you turn them on.' },
+  mail_envoye: { chapitre: 'emails', titre: 'Newsletters already sent', aide: 'They stay at systeme.io.' },
+  mail_champ: { chapitre: 'emails', titre: 'Personal details that don’t exist here', aide: 'The text still shows them in curly braces. Replace them before you send.' },
+
+  // Règles
+  regle_declencheur: { chapitre: 'rules', titre: 'Triggers that don’t exist here', aide: 'The automation comes without this trigger, or is left out if it had no other.' },
+  regle_action: { chapitre: 'rules', titre: 'Actions that don’t exist here', aide: 'The automation comes without this action, or is left out if it had no other.' },
+  regle_bouton: { chapitre: 'rules', titre: 'Rules that followed one button of a form', aide: 'Here, they run for everyone who signs up on that page.' },
+  regle_vide: { chapitre: 'rules', titre: 'Rules without a trigger or an action', aide: 'They did nothing, so they’re left out.' },
+  regle_cible: { chapitre: 'rules', titre: 'Rules about something that isn’t here', aide: 'A tag, a course, a page or a campaign is missing. The automation comes without that part, or is left out if nothing remains.' },
+} as const satisfies Record<string, Phrase>;
+
+export type Code = keyof typeof PHRASES;
+export const phrase = (c: string): Phrase | null => (Object.prototype.hasOwnProperty.call(PHRASES, c) ? PHRASES[c as Code] : null);
+
+/** Une chose qui n'a pas suivi : son code, un détail à montrer (un nom, une adresse), et combien de fois. */
+export interface Note { c: Code; v?: string; n?: number }
+
+/** Les notes d'un élément, réunies quand elles se répètent. */
+export class Carnet {
+  private lignes = new Map<string, Note>();
+  noter(c: Code, v?: string): void {
+    const detail = v?.trim().slice(0, 200) || undefined;
+    const cle = `${c}|${detail ?? ''}`, deja = this.lignes.get(cle);
+    if (deja) deja.n = (deja.n ?? 1) + 1;
+    else if (this.lignes.size < 60) this.lignes.set(cle, detail ? { c, v: detail } : { c });
+  }
+  ajouter(notes: Note[]): void { for (const n of notes) this.noter(n.c, n.v); }
+  notes(): Note[] { return [...this.lignes.values()]; }
+}
+
+/** Ce qui arrête un passage ; « abandon » : la personne y a renoncé avant d'écrire. */
+export const ARRETS = {
+  cle_refusee: { titre: 'systeme.io refused the key', aide: 'It may have been deleted there. Paste a new one, then continue.' },
+  cle_absente: { titre: 'The key is missing', aide: 'Paste it again, then continue.' },
+  muet: { titre: 'systeme.io isn’t answering', aide: 'We tried for a while. Nothing is lost: continue when it’s back.' },
+  pause: { titre: 'You stopped the import', aide: 'What’s already here stays. Continue to bring over the rest.' },
+  abandon: { titre: 'You canceled the import', aide: '' },
+} as const;
+export type Arret = keyof typeof ARRETS;
+
+/** Les parties du compte, quand systeme.io n'a pas voulu les montrer avec cette clé. */
+export const PARTIES: Record<string, string> = {
+  tags: 'Tags', fields: 'Contact fields', contacts: 'Contacts', courses: 'Courses', enrollments: 'Enrollments', files: 'Files', products: 'Products and prices', coupons: 'Coupon codes',
+  funnels: 'Funnels', pages: 'Pages', campaigns: 'Campaigns', newsletters: 'Newsletters', rules: 'Automation rules',
+};
+
+// Ce que systeme.io garde pour lui, quel que soit le compte.
+export const ABSENTS: { chapitre: Chapitre | null; titre: string; aide: string }[] = [
+  { chapitre: 'courses', titre: 'What’s inside each lesson', aide: 'systeme.io doesn’t say which text or video goes with which lesson. Every lesson comes with its title: open it, then add its video and its text.' },
+  { chapitre: 'courses', titre: 'Students’ progress', aide: 'Everyone starts with no finished lesson.' },
+  { chapitre: 'products', titre: 'Past orders and invoices', aide: 'Download them from systeme.io before you close your account.' },
+  { chapitre: 'products', titre: 'Subscriptions that are running', aide: 'Customers keep paying through your systeme.io account. Ask them to subscribe again here, then cancel there.' },
+  { chapitre: 'emails', titre: 'People in the middle of a campaign', aide: 'systeme.io doesn’t say who is in it. The sequence comes with nobody in it.' },
+  { chapitre: 'rules', titre: 'Workflows', aide: 'Only simple rules can be read. Build workflows again in Automations.' },
+  { chapitre: null, titre: 'Community posts, blog articles, affiliates and bookings', aide: 'They stay at systeme.io.' },
+];

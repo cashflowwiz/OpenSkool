@@ -119,13 +119,21 @@ function versBoite(m: Mail): void {
   console.log(`[local email] ${m.to}: ${m.subject} (.outbox/${nom})`);
 }
 
+// Les services réglés sur ce site.
+const parExtraOrbital = () => Boolean(process.env.SES_API_URL && process.env.SES_API_KEY && process.env.SES_FROM_DOMAIN);
+const parResend = () => Boolean(process.env.RESEND_API_KEY);
+const parSes = () => Boolean(process.env.SES_ACCESS_KEY_ID && process.env.SES_SECRET_ACCESS_KEY);
+
+/** Faux pour un site en ligne sans service d'envoi : aucun e-mail n'en part, pas même un code de connexion. Une
+ *  démonstration et un site en local comptent comme possibles : le message s'y écrit ailleurs (journal, .outbox/). */
+export const envoiPossible = (): boolean => !EN_PROD || siteDemo() || Boolean(process.env.MAIL_OUTBOX) || parExtraOrbital() || parResend() || parSes();
+
 // Rend l'identifiant du message chez le service d'envoi (null s'il n'en donne pas).
 export async function envoyer(m: Mail): Promise<string | null> {
   // Avant tout service : rattacher un domaine en règle un tout seul, et un visiteur tape souvent l'adresse d'un autre.
   if (siteDemo()) { console.log(`[demo] email not sent: ${m.subject}`); return null; }
-  if (process.env.SES_API_URL && process.env.SES_API_KEY && process.env.SES_FROM_DOMAIN) return viaExtraOrbital(m);
-  const resend = Boolean(process.env.RESEND_API_KEY);
-  const ses = Boolean(process.env.SES_ACCESS_KEY_ID && process.env.SES_SECRET_ACCESS_KEY);
+  if (parExtraOrbital()) return viaExtraOrbital(m);
+  const resend = parResend(), ses = parSes();
   if (m.flux === 'transactionnel') {
     if (resend) return viaResend(m);
     if (ses) return viaSes(m);

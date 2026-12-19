@@ -102,6 +102,21 @@ test('tâches : qui arrive pendant un tour attend sa fin, et sa tâche est faite
   assert.equal((await q(`select 1 from jobs where done_at is null and run_at <= now()`)).length, 0);
 });
 
+test('tâches : sur un hébergeur qui s\'endort, elles ne passent seules que si /api/cron a son secret', async () => {
+  const { passentSeules, secretCron } = await import('../src/lib/studio/taches');
+  const avant = { ...process.env };
+  const avec = (vars: Record<string, string>) => { for (const k of ['VERCEL', 'AWS_LAMBDA_FUNCTION_NAME', 'STUDIO_TACHES', 'CRON_SECRET']) delete process.env[k]; Object.assign(process.env, vars); return passentSeules(); };
+  try {
+    assert.equal(avec({}), true);
+    assert.equal(avec({ STUDIO_TACHES: 'off' }), false);
+    assert.equal(avec({ VERCEL: '1' }), false);
+    assert.equal(avec({ VERCEL: '1', CRON_SECRET: '{RANDOM_HEX_32}' }), false);
+    assert.equal(secretCron(), undefined);
+    assert.equal(avec({ VERCEL: '1', CRON_SECRET: ' un-secret ' }), true);
+    assert.equal(secretCron(), 'un-secret');
+  } finally { for (const k of ['VERCEL', 'AWS_LAMBDA_FUNCTION_NAME', 'STUDIO_TACHES', 'CRON_SECRET']) { if (avant[k] === undefined) delete process.env[k]; else process.env[k] = avant[k]; } }
+});
+
 test('base : un instant passé en texte garde ses microsecondes', async () => {
   const t = '2026-12-17 08:21:44.373456+00';
   assert.equal((await one<{ t: string }>(`select to_char($1::timestamptz at time zone 'UTC', 'HH24:MI:SS.US') as t`, [t]))!.t, '08:21:44.373456');

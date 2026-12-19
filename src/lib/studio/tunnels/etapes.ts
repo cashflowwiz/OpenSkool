@@ -40,7 +40,7 @@ export async function lireEtape(id: string): Promise<EtapeComplete | null> {
 const RESERVES = new Set(['media', 'vue']);
 export const estSlug = (s: string): boolean => /^[a-z0-9-]{1,60}$/.test(s) && !RESERVES.has(s);
 
-async function slugTunnelLibre(base: string, sauf?: string): Promise<string> {
+export async function slugTunnelLibre(base: string, sauf?: string): Promise<string> {
   for (let n = 1; n < 200; n++) {
     const s = n === 1 ? base : `${base.slice(0, 55)}-${n}`;
     if (estSlug(s) && !(await one(`select 1 from funnels where slug = $1 and id is distinct from $2::uuid`, [s, sauf ?? null]))) return s;
@@ -275,9 +275,14 @@ export async function enregistrerImage(f: FormData): Promise<{ url: string } | {
   if ('erreur' in r) return r;
   const id = r.url?.match(/^\/api\/image\/([0-9a-f-]{36})$/i)?.[1];
   if (!id) return { erreur: 'This image can’t be read.' };
+  return { url: (await montrerImage(id))! };
+}
+/** Rend publique une image déjà gardée, et donne son adresse ; null si elle n'existe plus. */
+export async function montrerImage(id: string): Promise<string | null> {
   const i = await one<{ type: string }>(`select type from images where id = $1`, [id]);
+  if (!i) return null;
   await q(`insert into funnel_images (image_id) values ($1) on conflict do nothing`, [id]);
-  return { url: `/f/media/${id}.${i!.type === 'image/png' ? 'png' : i!.type === 'image/jpeg' ? 'jpg' : 'webp'}` };
+  return `/f/media/${id}.${i.type === 'image/png' ? 'png' : i.type === 'image/jpeg' ? 'jpg' : 'webp'}`;
 }
 
 // ── Prix ────────────────────────────────────────────────────────────────────────────────────────────────────

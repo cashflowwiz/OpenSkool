@@ -1,13 +1,14 @@
 // Le texte sous une leçon, écrit en Markdown par l'administrateur. Le HTML brut est affiché comme du
 // texte (jamais interprété), les liens ne mènent qu'en http(s), mailto ou dans l'espace, les images
-// ne viennent que d'adresses https : rien ne peut glisser un script dans la page.
+// ne viennent que d'adresses https ou de celles déposées sur le site : rien ne peut glisser un script dans la page.
 import { Marked, type Tokens } from 'marked';
+import { IMAGE_SITE } from './studio/tunnels/pages';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 function lienSur(href: string, images = false): string | null {
   const h = href.trim();
-  if (!images && (h.startsWith('/') && !h.startsWith('//'))) return h;
+  if (images ? IMAGE_SITE.test(h) : h.startsWith('/') && !h.startsWith('//')) return h;
   if (!images && /^#[\w-]*$/.test(h)) return h;
   try {
     const u = new URL(h);

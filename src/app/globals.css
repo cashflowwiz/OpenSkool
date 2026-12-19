@@ -152,6 +152,8 @@ html:has(a[role="tab"]) { scrollbar-gutter: stable; }
 .message.ok { background: var(--green-soft); color: var(--green); }
 .message.erreur { background: var(--red-soft); color: var(--red); }
 .message.info { background: var(--tint-soft); color: var(--tint-ink); }
+.message.manque { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.message.manque .btn { flex: none; }
 
 .badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 999px; font: 600 11.5px/1 var(--font); background: var(--fill); color: var(--label-2); white-space: nowrap; }
 .badge.vert { background: var(--green-soft); color: var(--green); }

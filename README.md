@@ -127,7 +127,7 @@ HTTPS-only. The image alone: `docker build -t openskool .`, with `DATABASE_URL` 
 
 Every variable is explained in [`.env.example`](.env.example). Most settings live in the admin:
 
-| Admin tab (Settings holds Identity, Google, Sales page, Levels, Tools; Integrations holds Payments, Giphy, Pixels) | What |
+| Admin tab (Settings holds Identity, Google, Sales page, Levels, Tools; Integrations holds Payments, Giphy, Pixels, systeme.io) | What |
 | --- | --- |
 | Payments | Stripe and Whop keys (stored encrypted), webhook addresses to copy, products that open the whole area |
 | Identity | Name, description, logo, browser-tab icon, colour, support e-mail, footer links |
@@ -137,9 +137,24 @@ Every variable is explained in [`.env.example`](.env.example). Most settings liv
 | Sales page | The home page for visitors, like a Skool About page: title, video, up to six images, your name and photo, the number of members, promise, bullet points, price, button, payment link or Whop checkout |
 | Tools | Courses and community alone, or everything, see below |
 | Pixels | Google Analytics, Google Ads, Meta, TikTok |
+| systeme.io | Brings your courses over, see below |
 | Courses | Sections, lessons; each course gets the product reference of your payment provider |
 
 Time zone and currency: `TIMEZONE` (default UTC) and `CURRENCY` (default USD).
+
+#### Coming from systeme.io
+
+1. In systeme.io, in your profile settings, create a key under *MCP & API keys*.
+2. Paste it in admin › Integrations › systeme.io.
+3. Look at what was found, then confirm.
+
+Your courses come over with their title, description, image, modules and lesson titles, along with the people who have the
+whole course. Each course stays a draft until you publish it, nobody gets an e-mail, and importing again adds nothing twice.
+systeme.io doesn't share the video and the text of lessons: add them before you publish. Students' progress doesn't come over.
+With [everything on](#turning-everything-on), your contacts, products, funnels, e-mails and rules come over too.
+
+The key is only used to read: nothing changes in systeme.io. On a host that sleeps between two visits and has no call every
+minute, keep the page open until it's done.
 
 #### Turning everything on
 
@@ -280,7 +295,7 @@ It is a list of landmarks: not everything has to be built, least of all at the s
 - Completion certificate: much requested, especially in professional training. *To do.*
 - Lessons released over time (one a week, or after the previous one): keeps students active and protects content. *To do.*
 - Live sessions and replays, with a calendar: group calls are at the heart of many offers. *To do.*
-- Import courses from Teachable, Kajabi, Podia or Skool: switching without redoing everything is what wins a customer. *To do.*
+- Import courses from another platform: switching without redoing everything is what wins a customer. *Partly: from systeme.io, without the video and the text of lessons, which it doesn't share. To do: Teachable, Kajabi, Podia, Skool.*
 
 **For students**
 - Progress, completed lessons, comments, notifications, "My account" page: *Done.*
@@ -502,7 +517,7 @@ vers n'importe quel Postgres.
 
 Chaque variable est expliquée dans [`.env.example`](.env.example). L'essentiel se règle dans l'admin :
 
-| Onglet de l'admin (Settings réunit Identity, Google, Sales page, Levels, Tools ; Integrations réunit Payments, Giphy, Pixels) | Contenu |
+| Onglet de l'admin (Settings réunit Identity, Google, Sales page, Levels, Tools ; Integrations réunit Payments, Giphy, Pixels, systeme.io) | Contenu |
 | --- | --- |
 | Payments | Clés Stripe et Whop (gardées chiffrées), adresses de webhook à copier, produits qui ouvrent tout l'espace |
 | Identity | Nom, description, logo, icône d'onglet, couleur, e-mail de support, liens du pied de page |
@@ -512,9 +527,25 @@ Chaque variable est expliquée dans [`.env.example`](.env.example). L'essentiel 
 | Sales page | L'accueil des visiteurs, comme la page About d'un Skool : titre, vidéo, six images au plus, votre nom et votre photo, le nombre de membres, promesse, points, prix, bouton, lien de paiement ou caisse Whop |
 | Tools | Les formations et la communauté seules, ou tout, voir plus bas |
 | Pixels | Google Analytics, Google Ads, Meta, TikTok |
+| systeme.io | Reprend vos formations, voir plus bas |
 | Courses | Sections, leçons ; chaque formation reçoit la référence du produit chez votre moyen de paiement |
 
 Fuseau horaire et devise : `TIMEZONE` (UTC par défaut) et `CURRENCY` (USD par défaut).
+
+#### Si vous venez de systeme.io
+
+1. Chez systeme.io, dans les réglages de votre profil, créez une clé sous *MCP & API keys*.
+2. Collez-la dans admin › Integrations › systeme.io.
+3. Regardez ce qui a été trouvé, puis confirmez.
+
+Vos formations arrivent avec leur titre, leur description, leur image, leurs modules et les titres des leçons, et avec les
+personnes qui ont la formation entière. Chacune reste un brouillon jusqu'à ce que vous la publiiez, personne ne reçoit
+d'e-mail, et recommencer n'ajoute rien en double. systeme.io ne donne ni la vidéo ni le texte des leçons : ajoutez-les avant de
+publier. La progression des élèves ne suit pas. Avec [tout ouvert](#tout-ouvrir), vos contacts, produits, tunnels, e-mails et
+règles arrivent aussi.
+
+La clé ne sert qu'à lire : rien ne change chez systeme.io. Chez un hébergeur qui s'endort entre deux visites et n'a pas d'appel
+par minute, gardez la page ouverte jusqu'au bout.
 
 #### Tout ouvrir
 
@@ -661,7 +692,7 @@ C'est une liste de repères : tout n'est pas à faire, et surtout pas au début.
 - Certificat de fin de formation : très demandé, surtout en formation professionnelle. *À faire.*
 - Leçons ouvertes au fil du temps (une par semaine, ou après la précédente) : garde l'élève actif et protège le contenu. *À faire.*
 - Lives et rediffusions, avec un calendrier : les appels de groupe sont au cœur de beaucoup d'offres. *À faire.*
-- Reprendre ses formations depuis Teachable, Kajabi, Podia ou Skool : changer d'outil sans tout refaire, c'est ce qui décide un client. *À faire.*
+- Reprendre ses formations depuis une autre plateforme : changer d'outil sans tout refaire, c'est ce qui décide un client. *En partie : depuis systeme.io, sans la vidéo ni le texte des leçons, qu'il ne donne pas. À faire : Teachable, Kajabi, Podia, Skool.*
 
 **Pour l'élève**
 - Progression, leçons cochées, commentaires, notifications, page « My account » : *Fait.*

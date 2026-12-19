@@ -3,6 +3,7 @@
 import 'server-only';
 import { q, one } from '../db';
 import { deviseParDefaut, fuseau } from '../config';
+import { emailsManquants } from '../domaine';
 import { ventesComptees } from './ventes/reglages';
 
 export type Jours = 7 | 30 | 90;
@@ -64,6 +65,7 @@ export async function ventesRecentes(): Promise<VenteRecente[]> {
 export interface Depart { id: string; titre: string; texte: string; href: string; bouton: string; fait: boolean }
 /** Les premiers pas, cochés d'après ce qui existe vraiment ; la liste disparaît quand tout est fait. */
 export async function premiersPas(): Promise<Depart[]> {
+  const emails = await emailsManquants();
   const r = await one<Record<string, boolean>>(
     `select exists(select 1 from offers where archived_at is null) as offre,
        exists(select 1 from funnels f join funnel_steps s on s.funnel_id = f.id where f.archived_at is null and s.published) as tunnel,
@@ -72,6 +74,7 @@ export async function premiersPas(): Promise<Depart[]> {
        exists(select 1 from meta where cle = 'studio_expediteur' and valeur::jsonb ->> 'adresse_postale' <> '') as expediteur,
        exists(select 1 from automations where active) as automatisation`, [Boolean(process.env.STRIPE_SECRET_KEY?.trim() || process.env.WHOP_API_KEY?.trim())]);
   return [
+    { id: 'emails', titre: 'Turn on your emails', texte: emails?.texte ?? '', href: emails?.href ?? '', bouton: emails?.bouton ?? '', fait: !emails },
     { id: 'offre', titre: 'Create your first offer', texte: 'What you sell, its price, and what the buyer receives.', href: '/studio/offres', bouton: 'Add an offer', fait: r!.offre },
     { id: 'tunnel', titre: 'Build a funnel', texte: 'The pages that turn a visitor into a customer.', href: '/studio/tunnels', bouton: 'New funnel', fait: r!.tunnel && r!.vend },
     { id: 'paiement', titre: 'Connect Stripe or Whop', texte: 'Money goes straight to your account.', href: '/studio/ventes?onglet=payments', bouton: 'Connect', fait: r!.paiement },

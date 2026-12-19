@@ -2,10 +2,12 @@
 // Pour que le premier venu ne puisse pas prendre la place du formateur, la création du compte demande un code
 // d'installation : SETUP_TOKEN s'il est posé dans les variables, sinon un code tiré au hasard au premier démarrage,
 // écrit dans le journal du serveur (et retiré dès qu'il a servi). `npm run installation:code` en tire un nouveau.
+// Un site qui ne peut pas encore envoyer d'e-mail garde ce code : son administrateur se reconnecte avec (adminParCode).
 import 'server-only';
 import { randomInt } from 'node:crypto';
 import { q, one } from './db';
-import { egaux, empreinte } from './securite';
+import { envoiPossible } from './mail';
+import { egaux, empreinte, normaliserEmail } from './securite';
 
 type Requete = <T = Record<string, unknown>>(text: string, params?: unknown[]) => Promise<T[]>;
 
@@ -20,8 +22,13 @@ export async function installationFaite(): Promise<boolean> {
 
 export async function terminerInstallation(): Promise<void> {
   await q(`insert into meta (cle, valeur) values ('installation_faite', now()::text) on conflict (cle) do nothing`);
-  await q(`delete from meta where cle = 'installation_code'`);
+  await oublierCode();
   g.__installee = true;
+}
+
+/** Le code a servi : il s'oublie, sauf s'il est encore le seul moyen de se reconnecter. */
+export async function oublierCode(): Promise<void> {
+  if (envoiPossible()) await q(`delete from meta where cle = 'installation_code'`);
 }
 
 export async function formateurCree(): Promise<boolean> {
@@ -68,4 +75,14 @@ export async function codeValide(saisi: string): Promise<boolean> {
   if (env) return egaux(empreinte(n), empreinte(normaliser(env)));
   const r = await one<{ valeur: string }>(`select valeur from meta where cle = 'installation_code'`);
   return Boolean(r && egaux(empreinte(n), r.valeur));
+}
+
+/** Tant qu'aucun e-mail ne peut partir du site, aucun code de connexion n'arriverait : l'administrateur créé à
+ *  l'installation entre avec son adresse et le code d'installation. Dès qu'un service d'envoi est réglé, ce code
+ *  n'ouvre plus rien. Rend l'identifiant de l'administrateur, ou null sans dire ce qui est faux. */
+export async function adminParCode(emailBrut: unknown, code: string): Promise<string | null> {
+  if (envoiPossible()) return null;
+  const email = normaliserEmail(emailBrut);
+  if (!(await codeValide(code)) || !email) return null;
+  return (await one<{ id: string }>(`select id from users where email = $1 and is_admin`, [email]))?.id ?? null;
 }

@@ -5,6 +5,7 @@ import { cheminSur, normaliserEmail, ipDe, limiter } from '@/lib/securite';
 import { headers } from 'next/headers';
 import { creerUtilisateur } from '@/lib/auth';
 import { one } from '@/lib/db';
+import { adminParCode } from '@/lib/installation';
 import { invitationDuJeton, accepterInvitation, etat as etatInvitation } from '@/lib/invitations';
 
 export interface EtatConnexion { etape: 'email' | 'code'; email: string; erreur?: string; info?: string }
@@ -40,6 +41,15 @@ export async function connexion(etat: EtatConnexion, f: FormData): Promise<EtatC
   if (r.resultat === 'trop') return { etape: etat.etape, email, erreur: 'Too many requests. Wait a few minutes before trying again.' };
   if (!r.email) return { etape: 'email', email, erreur: 'This email address doesn\'t look valid.' };
   return { etape: 'code', email: r.email, info: f.get('intent') === 'renvoi' ? 'A new email is on its way.' : undefined };
+}
+
+// Un site qui ne peut pas encore envoyer d'e-mail : son administrateur entre avec le code d'installation.
+export async function connexionParCode(_: { erreur?: string }, f: FormData): Promise<{ erreur?: string }> {
+  if (!(await limiter(`installation:${ipDe(await headers())}`, 10, 900))) return { erreur: 'Too many attempts. Try again in fifteen minutes.' };
+  const userId = await adminParCode(f.get('email'), String(f.get('code') ?? '').slice(0, 40));
+  if (!userId) return { erreur: 'Wrong email or setup code.' };
+  await ouvrirSession(userId);
+  redirect(cheminSur(f.get('suite'), '/accueil'));
 }
 
 export async function connecterParLien(f: FormData): Promise<void> {

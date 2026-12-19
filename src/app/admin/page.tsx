@@ -4,6 +4,7 @@ import { q } from '@/lib/db';
 import { chiffres, abonnes, revenus, type Abonne, type Periode } from '@/lib/metriques';
 import { dateCourte, euros, ilYa, initiales, pourcent } from '@/lib/format';
 import { estAdmin, adminEmails, siteUrl } from '@/lib/config';
+import { emailsManquants } from '@/lib/domaine';
 import Onglets from '@/components/Onglets';
 import FormAdmin from '@/components/FormAdmin';
 import BoutonEnvoi from '@/components/BoutonEnvoi';
@@ -31,7 +32,7 @@ export const maxDuration = 300;
 const ONGLETS = ['contenu', 'abonnes', 'partis', 'commentaires', 'activite', 'annonces', 'encarts', 'invitations', 'chiffres', 'reglages', 'integrations'] as const;
 // Les réglages de l'espace d'un côté, les services branchés de l'autre, chacun avec ses sous-onglets.
 const REGLAGES = ['marque', 'seo', 'vente', 'niveaux', 'outils'] as const;
-const INTEGRATIONS = ['paiements', 'communaute', 'pixels'] as const;
+const INTEGRATIONS = ['paiements', 'communaute', 'pixels', 'reprise'] as const;
 type Reglage = (typeof REGLAGES)[number] | (typeof INTEGRATIONS)[number];
 type Onglet = (typeof ONGLETS)[number];
 const LIBELLES: Record<Onglet, string> = {
@@ -48,12 +49,14 @@ const STATUT: Record<Abonne['statut'], [string, string]> = {
 export default async function Admin({ searchParams }: { searchParams: Promise<{ onglet?: string; r?: string; q?: string; periode?: string; serie?: string }> }) {
   await exigerAdmin();
   const [sp, studio] = await Promise.all([searchParams, studioOuvert()]);
+  // Sous le studio, c'est le premier des premiers pas du tableau de bord.
+  const emails = studio ? null : await emailsManquants();
   // Les anciennes adresses (?onglet=paiements…) mènent au réglage correspondant.
   const dans = (l: readonly string[], v?: string) => l.includes(v ?? '');
   const ancien = dans(REGLAGES, sp.onglet) || dans(INTEGRATIONS, sp.onglet) ? (sp.onglet as Reglage) : null;
   const onglet: Onglet = ancien ? (dans(REGLAGES, ancien) ? 'reglages' : 'integrations') : dans(ONGLETS, sp.onglet) ? (sp.onglet as Onglet) : studio ? 'contenu' : 'chiffres';
-  // Sous le studio, le choix des outils est dans ses réglages.
-  const liste: readonly Reglage[] = onglet === 'integrations' ? INTEGRATIONS : REGLAGES.filter((x) => !studio || x !== 'outils');
+  // Sous le studio, le choix des outils et la reprise d'un compte sont dans ses réglages.
+  const liste: readonly Reglage[] = onglet === 'integrations' ? INTEGRATIONS.filter((x) => !studio || x !== 'reprise') : REGLAGES.filter((x) => !studio || x !== 'outils');
   const reglage: Reglage = dans(liste, ancien ?? sp.r) ? ((ancien ?? sp.r) as Reglage) : liste[0];
   const [{ n: sansReponse }] = await q<{ n: number }>(
     `select count(*)::int as n from comments c join users u on u.id = c.user_id where c.parent_id is null and c.deleted_at is null and c.hidden_at is null
@@ -66,6 +69,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
     <>
       <main className="page studio">
         <div className="entete-page"><h1 className="titre-page">{studio ? 'Courses' : 'Admin'}</h1></div>
+        {emails ? <div className="message info manque"><span>{emails.texte}</span><a className="btn sm" href={emails.href} target="_blank" rel="noopener">{emails.bouton}</a></div> : null}
         <Onglets base="/admin" actif={onglet} onglets={(studio ? ONGLETS.filter((x) => x !== 'chiffres' || horsTunnels || onglet === 'chiffres') : ONGLETS_SEUL).map((x) => ({
           id: x, label: studio && x === 'chiffres' ? 'Outside sales' : LIBELLES[x], compte: x === 'commentaires' ? Number(sansReponse) : undefined,
         }))} />
@@ -76,7 +80,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         ) : null}
         {onglet === 'integrations' ? (
           <Onglets base="/admin" extra="onglet=integrations" param="r" actif={reglage} onglets={[
-            { id: 'paiements', label: 'Payments' }, { id: 'communaute', label: 'Giphy' }, { id: 'pixels', label: 'Pixels' },
+            { id: 'paiements', label: 'Payments' }, { id: 'communaute', label: 'Giphy' }, { id: 'pixels', label: 'Pixels' }, ...(studio ? [] : [{ id: 'reprise', label: 'systeme.io' }]),
           ]} />
         ) : null}
         {onglet === 'chiffres' ? <Chiffres periode={sp.periode === 'semaine' || sp.periode === 'mois' ? sp.periode : 'jour'} /> : null}
@@ -96,6 +100,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         {onglet === 'reglages' && reglage === 'outils' ? <ReglagesOutils /> : null}
         {onglet === 'integrations' && reglage === 'communaute' ? <CommunauteReglages /> : null}
         {onglet === 'integrations' && reglage === 'pixels' ? <PixelsReglages /> : null}
+        {onglet === 'integrations' && reglage === 'reprise' ? <div className="carte admin-item" style={{ maxWidth: 620 }}><div className="t"><b>Move from systeme.io</b><small>Bring over your courses and the people who have access.</small></div><Link className="btn sm" href="/admin/reprise">Open</Link></div> : null}
       </main>
     </>
   );
@@ -345,7 +350,7 @@ async function Contenu({ studio }: { studio: boolean }) {
         <BoutonEnvoi>Create course</BoutonEnvoi>
       </form>
       {produits.length === 0 ? (
-        <div className="carte vide"><b>No courses yet</b>Create your first course. It stays a draft until you publish it.</div>
+        <div className="carte vide"><b>No courses yet</b>Create your first course, or <Link className="lien" href={studio ? '/studio/reprise' : '/admin/reprise'}>bring yours over from systeme.io</Link>. It stays a draft until you publish it.</div>
       ) : (
         <div className="admin-liste">
           {produits.map((p) => (
@@ -537,7 +542,7 @@ async function MarqueReglages({ partie }: { partie: 'identite' | 'seo' }) {
           <div className="champ" style={{ marginBottom: 18 }}>
             <span>Your space URL</span>
             <Copier valeur={siteUrl()} />
-            <small>To change it, connect your own domain at your hosting provider, then redeploy the site. Each course URL is set on its own page (Courses tab).</small>
+            <small>To change it, connect your own domain at your host, then update the site. Each course URL is set on its own page (Courses tab).</small>
           </div>
         ) : null}
         <FormAdmin action={enregistrerMarque}><ChampsMarque m={m} partie={partie} /></FormAdmin>
