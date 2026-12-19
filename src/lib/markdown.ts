@@ -2,6 +2,7 @@
 // texte (jamais interprété), les liens ne mènent qu'en http(s), mailto ou dans l'espace, les images
 // ne viennent que d'adresses https ou de celles déposées sur le site : rien ne peut glisser un script dans la page.
 import { Marked, type Tokens } from 'marked';
+import { enLettresSimples } from './lettres';
 import { IMAGE_SITE } from './studio/tunnels/pages';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -66,7 +67,7 @@ export function parties(source: string): Partie[] {
     if (/^```/.test(ligne)) code = !code;
     const titre = code ? null : /^# +(.+?)\s*$/.exec(ligne);
     if (titre) {
-      const cle = titre[1].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      const cle = enLettresSimples(titre[1]).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
       sortie.push({ cle: cle && cle !== 'commentaires' && !sortie.some((x) => x.cle === cle) ? cle : `partie-${sortie.length + 1}`, titre: titre[1], texte: '' });
     } else if (sortie.length) sortie[sortie.length - 1].texte += `${ligne}\n`;
     else if (ligne.trim()) return [];

@@ -34,7 +34,7 @@ const neuf = (x: Args = {}) => ({ app: 'openfunnel', quoi: 'neuf', etape: 'proje
 async function jusquauBout(l: any, o: unknown, repond = async () => true, max = 12) { while (max-- && l.etape !== 'pret' && !l.erreur && !l.choix) l = await L.avancer(l, o, repond); return l; }
 
 test('un nom tapé devient un nom de projet, ou rien', { skip }, () => {
-  for (const [tape, attendu] of [['My Academy', 'my-academy'], ['  Été à Paris ! ', 'ete-a-paris'], ['shop-2', 'shop-2'], ['ab', null], ['', null], [null, null], ['---', null], ['日本', null], ['x'.repeat(90), 'x'.repeat(40)], ['a; rm -rf /', 'a-rm-rf']] as const) {
+  for (const [tape, attendu] of [['My Academy', 'my-academy'], ['  Été à Paris ! ', 'ete-a-paris'], ['shop-2', 'shop-2'], ['ab', null], ['', null], [null, null], ['---', null], ['日本', null], ['x'.repeat(90), 'x'.repeat(40)], ['a; rm -rf /', 'a-rm-rf'], ['Đào tạo', 'dao-tao'], ['Łódź', 'lodz'], ['Моя школа', 'moya-shkola']] as const) {
     assert.equal(L.nomDeProjet(tape), attendu, String(tape));
   }
 });
@@ -74,6 +74,18 @@ test('un lancement entier : le code est posé avant la mise en ligne, et l’acc
   assert.match(pose, /^([A-HJ-NP-Z2-9]{4}-){3}[A-HJ-NP-Z2-9]{4}$/);
   assert.deepEqual(L.vue(fin), { app: 'openfunnel', quoi: 'neuf', etape: 'pret', projet: 'my-academy', erreur: undefined, choix: undefined, adresse: 'https://my-academy.extraorbital-apps.com', code: pose, email: 'owner@example.com' });
   assert.ok(!JSON.stringify(fin).includes('SECRET'), 'l’accès n’est pas gardé');
+});
+
+test('le lancement garde la langue de sa page, jusqu’au retour d’ExtraOrbital', { skip }, async () => {
+  const { l } = L.demander(SITE, 'openfunnel', 'neuf', 'my-academy', 'fr');
+  assert.equal(L.pageDe(l), '/fr/launch');
+  assert.equal(L.pageDe(await L.accorder(SITE, l, new URLSearchParams({ error: 'access_denied', state: l.etat }))), '/fr/launch');
+  assert.equal(L.pageDe({ app: 'openfunnel' }), '/launch');
+  assert.equal(L.pageDe({ app: 'openskool', langue: 'fr' }), '/launch/openskool', 'cette page n’existe qu’en anglais');
+  for (const v of ['', 'FR', '//', 'fr/..', 'fra', null, undefined]) assert.equal(L.estLangue(v), false, String(v));
+  // Un mot à placer voyage à part : la phrase reste celle que la page sait traduire.
+  const pris = await jusquauBout(neuf(), faux({ ...normal, create_project: () => refus('Error: my-academy already exists'), get_project: () => ({ projectId: 'my-academy', production: { url: 'x' }, previews: [] }) }).o);
+  assert.deepEqual(pris.erreur, { texte: 'You already have a project called {name}. Pick another name.', mot: 'my-academy', genre: 'nom' });
 });
 
 test('la page ne reçoit jamais l’accès, ni le code avant la fin', { skip }, async () => {

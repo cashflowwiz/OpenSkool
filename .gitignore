@@ -8,5 +8,5 @@ node_modules
 next-env.d.ts
 .extraorbital*
 .vercel
-etude/
+etude
 .next-*

@@ -1,5 +1,6 @@
 // L'affichage des dates et des montants, en français, dans le fuseau de TIMEZONE (src/lib/config.ts).
 import { fuseau, deviseParDefaut } from './config';
+import { enLettresSimples } from './lettres';
 
 const TZ = fuseau();
 
@@ -31,7 +32,7 @@ export function pourcent(x: number): string {
 }
 
 export function slugifier(s: string): string {
-  return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'untitled';
+  return enLettresSimples(s).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'untitled';
 }
 
 export function initiales(nom: string | null, email: string): string {

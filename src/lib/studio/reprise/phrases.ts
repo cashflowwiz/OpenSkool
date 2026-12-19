@@ -142,7 +142,7 @@ export const ABSENTS: { chapitre: Chapitre | null; titre: string; aide: string }
   { chapitre: 'courses', titre: 'What’s inside each lesson', aide: 'systeme.io doesn’t say which text or video goes with which lesson. Every lesson comes with its title: open it, then add its video and its text.' },
   { chapitre: 'courses', titre: 'Students’ progress', aide: 'Everyone starts with no finished lesson.' },
   { chapitre: 'products', titre: 'Past orders and invoices', aide: 'Download them from systeme.io before you close your account.' },
-  { chapitre: 'products', titre: 'Subscriptions that are running', aide: 'Customers keep paying through your systeme.io account. Ask them to subscribe again here, then cancel there.' },
+  { chapitre: 'products', titre: 'Subscriptions that are running', aide: 'Look in your Stripe account. The ones you find there can open your course here from their next payment: enter their Stripe product ID in the course. Ask the other customers to subscribe again here, then cancel there.' },
   { chapitre: 'emails', titre: 'People in the middle of a campaign', aide: 'systeme.io doesn’t say who is in it. The sequence comes with nobody in it.' },
   { chapitre: 'rules', titre: 'Workflows', aide: 'Only simple rules can be read. Build workflows again in Automations.' },
   { chapitre: null, titre: 'Community posts, blog articles, affiliates and bookings', aide: 'They stay at systeme.io.' },

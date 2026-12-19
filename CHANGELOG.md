@@ -38,6 +38,9 @@ Everything published on GitHub, the latest first. OpenFunnel and OpenSkool are t
 ### A demo writes to no one
 - A site opened to everyone as a demo never sends a real email or text, even once a domain or a text service is connected. Visitors often type an invented address, or someone else's.
 
+### Cyrillic names and special letters in addresses
+- A funnel called "Łódź" now lives at `/f/lodz`, and "Моя школа" at `/f/moya-shkola`. These letters used to be left out.
+
 ### Better lesson texts
 - Tables, questions that unfold, and one tab per part when the text has several parts.
 - Changing tab no longer moves the page.
@@ -45,6 +48,7 @@ Everything published on GitHub, the latest first. OpenFunnel and OpenSkool are t
 
 ### openfunnel.org
 - A page for each feature, a comparison with eleven platforms, and this list of updates.
+- The whole site in twenty languages.
 
 ## 2026-12-18
 

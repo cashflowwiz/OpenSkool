@@ -209,6 +209,15 @@ page; OpenFunnel's are put together by `site/build.mjs`.
 - **Launch page** (`site/launch/`): one narrow column, one card, one screen at a time: the form, the steps (`pas`: done,
   running, to come), then the address and the setup code, each with its copy button. An error shows under the step that
   failed, with *Try again*. No script from elsewhere and no badge on it: it shows a code.
+  It speaks the language of the page that led to it, and comes back in that language from ExtraOrbital. A sentence of the page
+  goes between `{{ }}`; a sentence its script or its server says goes through `dit()`, a name in it as `{name}`.
 - **Footer** (`pied`), on every page: the name, what the license allows and the maker's X account, then Features,
-  OpenFunnel vs., and Project with "Also check out" under it. Two columns under 900px.
+  OpenFunnel vs., and Project with "Also check out" under it. Two columns under 900px. Under a hairline, the languages.
+- **Language choice** (`langue`, `langues`): a globe in the bar, before the launch button, with the two letters of the
+  language next to it (the globe alone on phones). It opens a card with two columns of names, each in its own language,
+  never a flag. The current one is on `fill`. It leads to the same page, not to the home page.
+- **Twenty languages, one layout**: no text is in an image, and nothing has a fixed width because of an English word.
+  Arabic turns the page around (`dir="rtl"`): use `start` and `end`, never `left` and `right`. A command, a price and
+  a screenshot stay as they are. Titles get taller lines in every script that needs them (Arabic, Hindi, Chinese,
+  Japanese, Korean, Vietnamese), and their letters are tightened only in Latin and Cyrillic.
 - **ExtraOrbital badge**, on every page, bottom right. The last line of the footer stays clear of it.

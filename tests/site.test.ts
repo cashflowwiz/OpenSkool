@@ -1,4 +1,5 @@
-// Le site public (site/) : toutes les pages se fabriquent, et une page mal remplie arrête la fabrication.
+// Le site public (site/) : toutes les pages se fabriquent dans chaque langue, une page mal remplie arrête la fabrication,
+// et une traduction qui ne dit pas la même chose que l'anglais est refusée.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -9,9 +10,24 @@ import { after, before, test } from 'node:test';
 // OpenSkool n'a qu'une page, sans fabrication.
 const skip = existsSync('site/build.mjs') ? false : 'pas de pages à fabriquer ici';
 let lieu = '';
-const fabriquer = () => {
-  const r = spawnSync(process.execPath, [join(lieu, 'site/build.mjs'), join(lieu, 'sortie')], { encoding: 'utf8' });
+const lancer = (script: string, ...arguments_: string[]) => {
+  const r = spawnSync(process.execPath, [join(lieu, 'site', script), ...arguments_], { encoding: 'utf8' });
   return { code: r.status, dit: r.stdout + r.stderr };
+};
+const fabriquer = () => lancer('build.mjs', join(lieu, 'sortie'));
+const sortie = (f: string) => readFileSync(join(lieu, 'sortie', f), 'utf8');
+// Un repère du gabarit ou d'une phrase traduite qui n'a pas été remplacé ; les styles et les scripts ont leurs propres accolades.
+const REPERE = /<!-- [a-z]+ -->|\{\{|\}\}|<\/?\d+>|\{\w+\}/;
+const texte = (html: string) => html.replace(/<(style|script)\b[\s\S]*?<\/\1>/g, '');
+// Abîme un fichier le temps d'une commande, qui doit s'arrêter en disant pourquoi.
+const abimer = (fichier: string, avant: string | RegExp, apres: string, attendu: RegExp, commande = fabriquer) => {
+  const ou = join(lieu, fichier), bon = readFileSync(ou, 'utf8'), faux = bon.replace(avant, apres);
+  assert.notEqual(faux, bon, `${fichier} : rien n’a été abîmé`);
+  writeFileSync(ou, faux);
+  const { code, dit } = commande();
+  writeFileSync(ou, bon);
+  assert.equal(code, 1, `${attendu} aurait dû l’arrêter`);
+  assert.match(dit, attendu);
 };
 
 before(() => {
@@ -27,12 +43,12 @@ after(() => { if (lieu) rmSync(lieu, { recursive: true, force: true }); });
 test('chaque page est fabriquée, lisible sans JavaScript, et dans le plan du site', { skip }, () => {
   const { code, dit } = fabriquer();
   assert.equal(code, 0, dit);
-  const plan = readFileSync(join(lieu, 'sortie/sitemap.xml'), 'utf8');
+  const plan = sortie('sitemap.xml');
   for (const genre of ['features', 'compare']) {
     const noms = readdirSync(`site/${genre}`).filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3));
     assert.ok(noms.length > 10);
     for (const nom of noms) {
-      const html = readFileSync(join(lieu, 'sortie', genre, `${nom}.html`), 'utf8');
+      const html = sortie(`${genre}/${nom}.html`);
       assert.equal(html.match(/<h1>/g)?.length, 1, nom);
       assert.ok(html.includes(`<link rel="canonical" href="https://openfunnel.org/${genre}/${nom}">`), nom);
       assert.ok(html.includes('class="bref"') && html.includes('class="pied"'), nom);
@@ -43,23 +59,93 @@ test('chaque page est fabriquée, lisible sans JavaScript, et dans le plan du si
       assert.ok(plan.includes(`<loc>https://openfunnel.org/${genre}/${nom}</loc>`), nom);
     }
   }
-  const accueil = readFileSync(join(lieu, 'sortie/presentation.html'), 'utf8');
-  assert.ok(!/<!-- (updates|rivals|footer) -->/.test(accueil));
+  const accueil = sortie('presentation.html');
   assert.ok(accueil.includes('data-eo-badge'), 'pas de badge sur l’accueil');
   const [jour] = /\d{4}-\d\d-\d\d/.exec(readFileSync('CHANGELOG.md', 'utf8').split(/^## /m)[1]) ?? [];
   assert.ok(accueil.includes(`<time datetime="${jour}">`), 'la dernière mise à jour est sur l’accueil');
 });
 
+test('chaque langue a toutes ses pages, dit laquelle elle est, et mène aux autres', { skip }, async () => {
+  const { LANGUES } = await import(join(lieu, 'site/langues.mjs')) as { LANGUES: { code: string; tag: string; hreflang: string; dir?: string; features: string; compare: string }[] };
+  const plan = [...sortie('sitemap.xml').matchAll(/<loc>https:\/\/openfunnel\.org([^<]*)<\/loc>/g)].map((m) => m[1]);
+  const pages = ['features', 'compare'].map((genre) => readdirSync(`site/${genre}`).filter((f) => f.endsWith('.md')).length);
+  assert.equal(LANGUES.length, 20);
+  assert.equal(plan.length, LANGUES.length * (1 + pages[0] + pages[1]));
+  assert.equal(new Set(plan).size, plan.length, 'deux pages à la même adresse');
+  for (const L of LANGUES) {
+    const racine = L.code === 'en' ? '' : `/${L.code}`;
+    assert.equal(plan.filter((x) => x.startsWith(`${racine}/${L.features}/`)).length, pages[0], L.code);
+    assert.equal(plan.filter((x) => x.startsWith(`${racine}/${L.compare}/`)).length, pages[1], L.code);
+    const une = plan.find((x) => x.startsWith(`${racine}/${L.compare}/`))!;
+    for (const [adresse, html] of [[racine || '/', sortie(L.code === 'en' ? 'presentation.html' : `${L.code}.html`)], [une, sortie(`${une.slice(1)}.html`)]]) {
+      assert.ok(html.includes(`<html lang="${L.tag}"${L.dir ? ` dir="${L.dir}"` : ''}>`), adresse);
+      assert.ok(html.includes(`<link rel="canonical" href="https://openfunnel.org${adresse}">`), adresse);
+      // Chaque langue, et l'anglais pour qui n'en a aucune des vingt.
+      const soeurs = [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="https:\/\/openfunnel\.org([^"]*)">/g)];
+      assert.deepEqual(soeurs.map((m) => m[1]), [...LANGUES.map((X) => X.hreflang), 'x-default'], adresse);
+      for (const [, , vers] of soeurs) assert.ok(plan.includes(vers), `${adresse} mène à ${vers}, qui n’existe pas`);
+      assert.equal(html.match(/ aria-current="true">[^<]+<\/a><\/li>/g)?.length, 2, `${adresse} : sa langue ressort dans les deux listes`);
+      assert.equal(REPERE.exec(texte(html))?.[0], undefined, `${adresse} : un repère est resté`);
+    }
+  }
+});
+
+test('la page de lancement parle la langue du visiteur, et ne porte que son propre script', { skip }, async () => {
+  const { LANGUES } = await import(join(lieu, 'site/langues.mjs')) as { LANGUES: { code: string; tag: string }[] };
+  const plan = sortie('sitemap.xml'), serveur = ['lancement.ts', 'route.ts'].map((f) => readFileSync(`site/launch/${f}`, 'utf8')).join('\n');
+  // Un texte que le serveur rend sans passer par dit() resterait en anglais partout.
+  assert.deepEqual(serveur.match(/(?:texte: |message: |non\()['"`][^\n]*/g) ?? [], []);
+  for (const L of LANGUES) {
+    const en = L.code === 'en', adresse = en ? '/launch' : `/${L.code}/launch`, html = sortie(`${adresse.slice(1)}.html`);
+    assert.ok(html.includes(`<html lang="${L.tag}"`) && html.includes(`<link rel="canonical" href="https://openfunnel.org${adresse}">`), adresse);
+    assert.ok(html.includes('<meta name="robots" content="noindex">') && !plan.includes(`${adresse}<`), `${adresse} : cette page ne se cherche pas`);
+    assert.deepEqual(html.match(/<script(?! type="application\/json")[^>]*>/g), ['<script src="/launch.js">'], adresse);
+    assert.equal(html.match(/name="lang" value="([a-z]+)"/g)?.length ?? 0, en ? 0 : 3, `${adresse} : chaque formulaire dit sa langue`);
+    assert.equal(REPERE.exec(texte(html))?.[0], undefined, `${adresse} : un repère est resté`);
+    const dits = Object.entries(JSON.parse(/id="dits">([\s\S]*?)<\/script>/.exec(html)![1])) as [string, string][];
+    assert.ok(en ? !dits.length : dits.length > 25, adresse);
+    for (const [anglais, traduit] of dits) assert.ok(traduit && traduit !== anglais, `${adresse} : resté en anglais, ${anglais}`);
+    assert.ok(sortie(en ? 'presentation.html' : `${L.code}.html`).includes(`data-eo href="${adresse}"`), `l’accueil ${L.code} mène à ${adresse}`);
+  }
+  const autre = sortie('launch-openskool.html');
+  assert.ok(autre.includes('name="app" value="openskool"') && !/OpenFunnel|value="openfunnel"/.test(texte(autre)), 'la page d’OpenSkool ne parle que de lui');
+});
+
+test('rien ne ramène à l’anglais, et aucun mot n’est coupé au milieu d’une syllabe', { skip }, () => {
+  // Le journal écrit ses liens en entier, pour GitHub : sur le site, ils mènent à la page dans la langue du visiteur.
+  assert.ok(readFileSync('CHANGELOG.md', 'utf8').includes('(https://openfunnel.org/launch)'));
+  const jours = (f: string) => /<div class="journal">[\s\S]*?<\/div><\/section>\s*<\/div>/.exec(sortie(f))![0];
+  assert.ok(jours('fr.html').includes('href="/fr/launch"') && jours('presentation.html').includes('href="/launch"'));
+  abimer('CHANGELOG.md', '(https://openfunnel.org/launch)', '(https://openfunnel.org/nowhere)', /lien mort : \/nowhere/);
+  abimer('site/index.html', '<a href="/compare/systeme-io">', '<a href="https://openfunnel.org/compare/systeme-io">', /elle ne suit pas la langue/);
+  // En hindi, une voyelle est un signe posé sur sa lettre : le mot composé reste d'un bloc, entier.
+  const ou = join(lieu, 'site/i18n/hi/strings.json'), bon = readFileSync(ou, 'utf8');
+  writeFileSync(ou, bon.replace(/"Online in about a minute\.": "[^"]+"/, '"Online in about a minute.": "वन-क्लिक"'));
+  const { code, dit } = fabriquer();
+  writeFileSync(ou, bon);
+  assert.equal(code, 0, dit);
+  assert.ok(sortie('hi.html').includes('<span class="un">वन-क्लिक</span>'));
+  assert.equal(fabriquer().code, 0);
+});
+
+test('une traduction qui change un chiffre, un lien, une ligne ou un libellé est refusée', { skip }, () => {
+  const fr = () => lancer('traductions.mjs', 'fr'), p = 'site/i18n/fr/compare/skool.md';
+  assert.equal(fr().code, 0, fr().dit);
+  abimer(p, /\$ par mois/, '$ les 45 jours', /nombre\(s\) ajouté\(s\) : 45/, fr);
+  abimer(p, '(/features/', '(/compare/kajabi/', /pas les mêmes liens/, fr);
+  abimer(p, /^\| [^|\n]+ \| Oui \| .*\n/m, '', /tableau de \d+ × 3 .* en anglais/, fr);
+  abimer(p, /\*\*([^*]+)\*\*/, '$1', /passage\(s\) en gras/, fr);
+  abimer('site/i18n/fr/strings.json', /"Launch with EO": "[^"]+"/, '"Launch with EO": "Lancez-vous avec EO"', /17 au plus/, fr);
+  // L'anglais change : la page traduite reste en ligne, et revient dans ce qui reste à faire.
+  const ou = join(lieu, 'site/compare/skool.md'), bon = readFileSync(ou, 'utf8');
+  writeFileSync(ou, `${bon}\nOne more sentence.\n`);
+  const { code, dit } = fr();
+  writeFileSync(ou, bon);
+  assert.equal(code, 0, dit);
+  assert.match(dit, /compare\/skool\.md \(l’anglais a changé depuis/);
+});
+
 test('une page mal remplie arrête la fabrication, et dit laquelle', { skip }, () => {
-  const abimer = (fichier: string, avant: string | RegExp, apres: string, attendu: RegExp) => {
-    const ou = join(lieu, fichier), bon = readFileSync(ou, 'utf8'), faux = bon.replace(avant, apres);
-    assert.notEqual(faux, bon, `${fichier} : rien n’a été abîmé`);
-    writeFileSync(ou, faux);
-    const { code, dit } = fabriquer();
-    writeFileSync(ou, bon);
-    assert.equal(code, 1, `${attendu} aurait dû arrêter la fabrication`);
-    assert.match(dit, attendu);
-  };
   const p = 'site/compare/skool.md';
   abimer(p, /$/, '\n\nSee [this](/features/nowhere).\n', /lien mort : \/features\/nowhere/);
   abimer(p, /$/, '\n\nSee [this](http://example.com).\n', /lien refusé/);

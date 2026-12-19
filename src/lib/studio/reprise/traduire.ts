@@ -2,6 +2,7 @@
 // ni la base ni le réseau, et rendent ce qui sera écrit avec la liste de ce qui n'a pas suivi. Ce qui désigne un autre
 // élément garde son identifiant de là-bas ; l'écriture (ecriture.ts) le remplace par le nôtre.
 import 'server-only';
+import { enLettresSimples } from '../../lettres';
 import { normaliserEmail } from '../../securite';
 import { normaliserTelephone } from '../contacts';
 import { lireValeur, type Champ } from '../contacts-outils/champs';
@@ -31,7 +32,7 @@ export const CLE_TELEPHONE = 'systeme_io_phone';
 
 /** La clé d'un champ, depuis son nom chez eux : « Date d'arrivée » devient date_d_arrivee. */
 export function cleDeChamp(slug: string): string {
-  const s = slug.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  const s = enLettresSimples(slug).replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
   const cle = (/^[a-z]/.test(s) ? s : `f_${s}`).slice(0, 40).replace(/_+$/, '');
   return Object.values(DE_BASE).includes(cle) || cle === 'source' ? `${cle.slice(0, 36)}_sio` : cle;
 }
