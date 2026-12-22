@@ -10,6 +10,7 @@ import { markdownVersHtml, parties } from '../src/lib/markdown';
 import { lireVideo } from '../src/lib/video';
 import { cheminSur, normaliserEmail, urlSure } from '../src/lib/securite';
 import { chiffres } from '../src/lib/metriques';
+import { creerJetonConnexion, creerUtilisateur, essayerCode } from '../src/lib/comptes';
 import { commande } from './fabrique';
 
 const JOUR = 86400e3;
@@ -163,6 +164,23 @@ test('redirection après connexion : jamais vers un autre site', () => {
   for (const v of ['//evil.example', '/\\evil.example', 'https://evil.example', 'javascript:alert(1)', '/a\nb', null, 42]) {
     assert.equal(cheminSur(v, '/accueil'), '/accueil', String(v));
   }
+});
+
+test('un code de connexion ne sert qu\'une fois, et ses refus ne disent jamais qu\'une adresse est cliente', async () => {
+  const { id } = await creerUtilisateur('cliente@example.com', null);
+  const autre = (c: string) => (c === '000000' ? '111111' : '000000');
+  const un = await creerJetonConnexion(id);
+  // Une inconnue et une cliente reçoivent la même réponse, du premier au dernier essai, et après.
+  for (let i = 0; i < 7; i++) assert.equal(await essayerCode('inconnue@example.com', '123456'), null);
+  for (let i = 0; i < 5; i++) assert.equal(await essayerCode('cliente@example.com', autre(un.code)), null);
+  assert.equal(await essayerCode('cliente@example.com', un.code), null, 'cinq erreurs, et le bon code ne vaut plus rien');
+  const deux = await creerJetonConnexion(id);
+  assert.equal(await essayerCode('cliente@example.com', deux.code), id);
+  assert.equal(await essayerCode('cliente@example.com', deux.code), null, 'déjà servi');
+  // Dix essais par jour, tous codes confondus : le onzième grille même un code juste.
+  for (let i = 0; i < 4; i++) assert.equal(await essayerCode('cliente@example.com', autre((await creerJetonConnexion(id)).code)), null);
+  const trop = await creerJetonConnexion(id);
+  assert.equal(await essayerCode('cliente@example.com', trop.code), null);
 });
 
 test('adresses e-mail et liens saisis', () => {

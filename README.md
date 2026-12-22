@@ -73,7 +73,7 @@ and fills most settings by itself from `.env.example`.
 **From your browser.** Open **[openfunnel.org/launch/openskool](https://openfunnel.org/launch/openskool)**, name your site and allow access to your
 ExtraOrbital account. About a minute later, the page gives you its address and its setup code, and opens the first run. No
 terminal, nothing to install. The *Update a site* tab puts the latest version on a site launched there: your content, your
-members and your settings stay. The access you give lasts an hour at most, is used for nothing else and is never stored.
+members and your settings stay. The access you give lasts an hour at most, is used for nothing else and is never kept.
 With several teams on ExtraOrbital, the site goes into your default one.
 
 **From a terminal**, in this folder:
@@ -229,7 +229,8 @@ gets access. *Stop link* stops new entries; *Stop and remove access* also closes
 
 ### 7. Security
 
-- **No password.** Login by a 6-digit code or a link, single use, valid 15 minutes, stored as a hash;
+- **No password.** Login by a 6-digit code or a link, single use, valid 15 minutes (three days for the link of the welcome
+  e-mail), stored as a hash;
   5 tries per code and 10 wrong codes per address per day; the same answer whether the address is a
   member or not. Sessions are stored in the database and revocable, in an `__Host-` httpOnly cookie. While a
   site has no e-mail service, its administrator, and nobody else, logs in with the setup code.
@@ -270,6 +271,10 @@ The design system (colours, type, spacing, icons and the rule of each component)
 Each line says what it is, why it helps, and where it stands: **done**, **partly** or **to do**. *With everything on*
 means once the other tools are turned on in admin › Settings › Tools.
 It is a list of landmarks: not everything has to be built, least of all at the start.
+
+**Coming soon**
+- A mobile app for the members area: your courses and your community on your members' phones. *To do; today, they open in the phone's browser.*
+- Ad conversion tracking: each sign-up and each sale reported to your ad accounts, so you know which ads bring students. *To do; today, the Google, Meta and TikTok tags only count visits.*
 
 **Selling**
 - Stripe as well as Whop: trainers keep the payment tool they know, and Stripe is the most common. *Done.*
@@ -636,8 +641,8 @@ habituel, et c'est seulement alors que l'accès s'ouvre. « Stop link » empêch
 
 ### 7. Sécurité
 
-- **Pas de mot de passe.** Connexion par code à 6 chiffres ou par lien, à usage unique, valable 15 minutes,
-  gardé par empreinte ; 5 essais par code et 10 codes faux par adresse et par jour ; même réponse que
+- **Pas de mot de passe.** Connexion par code à 6 chiffres ou par lien, à usage unique, valable 15 minutes (trois jours pour
+  le lien de l'e-mail de bienvenue), gardé par empreinte ; 5 essais par code et 10 codes faux par adresse et par jour ; même réponse que
   l'adresse soit membre ou non. Sessions en base, révocables, cookie `__Host-` httpOnly. Tant qu'un site n'a pas
   de service d'e-mail, son administrateur, et lui seul, se connecte avec le code d'installation.
 - **Le premier démarrage est protégé** par le code d'installation : personne ne peut prendre un site neuf
@@ -679,6 +684,10 @@ Le design system (couleurs, textes, espacements, icônes et la règle de chaque 
 Chaque ligne dit ce que c'est, pourquoi c'est utile, et où on en est : **fait**, **en partie** ou **à faire**. *Avec tout
 ouvert* veut dire : une fois les autres outils ouverts dans admin › Settings › Tools.
 C'est une liste de repères : tout n'est pas à faire, et surtout pas au début.
+
+**Bientôt**
+- Une application mobile pour l'espace membre : vos formations et votre communauté sur le téléphone de vos membres. *À faire ; aujourd'hui, elles s'ouvrent dans le navigateur du téléphone.*
+- Le suivi des conversions publicitaires : chaque inscription et chaque vente signalée à vos comptes publicitaires, pour savoir quelles publicités amènent des élèves. *À faire ; aujourd'hui, les pixels Google, Meta et TikTok ne comptent que les visites.*
 
 **Vendre**
 - Stripe en plus de Whop : le formateur garde le moyen de paiement qu'il connaît, et Stripe est le plus répandu. *Fait.*

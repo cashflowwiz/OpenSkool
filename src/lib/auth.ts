@@ -4,7 +4,7 @@
 // - Le code sert quand l'e-mail est lu sur un autre appareil (téléphone) que celui où l'on se connecte.
 // - Jeton et code ne sont stockés que par leur empreinte, servent une fois, expirent en 15 minutes
 //   (72 heures pour le lien de bienvenue envoyé après un achat). Le code tolère 5 essais.
-// - La réponse à une demande est la même que l'adresse soit connue ou non : rien ne révèle qui est client.
+// - La réponse à une demande, puis à un code, est la même que l'adresse soit connue ou non : rien ne révèle qui est client.
 // - La session est un jeton aléatoire dans un cookie httpOnly, stocké par empreinte : elle se révoque
 //   en base (bouton « Déconnecter tous mes appareils »).
 import 'server-only';
@@ -13,10 +13,10 @@ import { cookies, headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { after } from 'next/server';
 import { q, one } from './db';
-import { cheminSur, egaux, empreinte, jeton, limiter, normaliserEmail, ipDe } from './securite';
+import { cheminSur, empreinte, jeton, limiter, normaliserEmail, ipDe } from './securite';
 import { EN_PROD, estAdmin, definirAdminsBase } from './config';
 import { envoyerConnexion } from './mails';
-import { creerJetonConnexion, creerUtilisateur } from './comptes';
+import { creerJetonConnexion, creerUtilisateur, essayerCode } from './comptes';
 import { noterVisite } from './visites';
 export { creerJetonConnexion, creerUtilisateur, VALIDITE_BIENVENUE_MS } from './comptes';
 
@@ -24,7 +24,6 @@ export const COOKIE = EN_PROD ? '__Host-session' : 'em_session';
 const JOUR_MS = 86400e3;
 const DUREE_MEMBRE_MS = 30 * JOUR_MS;
 const DUREE_ADMIN_MS = 7 * JOUR_MS;
-const ESSAIS_CODE = 5;
 
 export interface Utilisateur {
   id: string;
@@ -99,33 +98,10 @@ export type ResultatCode = { ok: true; userId: string } | { ok: false; raison: '
 export async function verifierCode(emailBrut: unknown, codeBrut: unknown): Promise<ResultatCode> {
   const email = normaliserEmail(emailBrut);
   const code = typeof codeBrut === 'string' ? codeBrut.replace(/\D/g, '') : '';
-  const ip = ipDe(await headers());
-  if (!(await limiter(`code-ip:${ip}`, 30, 900))) return { ok: false, raison: 'trop' };
-  if (!email || code.length !== 6) return { ok: false, raison: 'invalide' };
-  const t = await one<{ id: string; user_id: string; code_hash: string; attempts: number }>(
-    `select t.id, t.user_id, t.code_hash, t.attempts from login_tokens t join users u on u.id = t.user_id
-     where u.email = $1 and t.used_at is null and t.expires_at > now()
-     order by t.created_at desc limit 1`,
-    [email],
-  );
-  // Sans jeton vivant, la même réponse qu'un mauvais code : rien ne dit si l'adresse est cliente.
-  if (!t) return { ok: false, raison: 'invalide' };
-  // Au plus 10 codes faux par adresse et par jour, tous jetons confondus : au-delà, tout est grillé.
-  if (!(await limiter(`code-email:${email}`, 10, 86400))) {
-    await q(`update login_tokens set used_at = now() where user_id = $1 and used_at is null`, [t.user_id]);
-    return { ok: false, raison: 'trop' };
-  }
-  // L'essai est compté avant la comparaison, en une seule requête : des envois simultanés ne
-  // peuvent pas dépasser les 5 essais d'un code.
-  const essai = await one<{ attempts: number }>(
-    `update login_tokens set attempts = attempts + 1 where id = $1 and used_at is null and attempts < $2 returning attempts`,
-    [t.id, ESSAIS_CODE]);
-  if (!essai) return { ok: false, raison: 'trop' };
-  if (!egaux(empreinte(`${t.user_id}:${code}`), t.code_hash)) {
-    return { ok: false, raison: Number(essai.attempts) >= ESSAIS_CODE ? 'trop' : 'invalide' };
-  }
-  const pris = await one(`update login_tokens set used_at = now() where id = $1 and used_at is null returning id`, [t.id]);
-  return pris ? { ok: true, userId: t.user_id } : { ok: false, raison: 'invalide' };
+  // « trop » ne parle que de l'appareil qui essaie, jamais de l'adresse essayée (essayerCode, src/lib/comptes.ts).
+  if (!(await limiter(`code-ip:${ipDe(await headers())}`, 30, 900))) return { ok: false, raison: 'trop' };
+  const userId = email && code.length === 6 ? await essayerCode(email, code) : null;
+  return userId ? { ok: true, userId } : { ok: false, raison: 'invalide' };
 }
 
 // --- La session --------------------------------------------------------------------------------

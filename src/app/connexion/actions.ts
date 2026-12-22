@@ -16,7 +16,7 @@ export async function connexion(etat: EtatConnexion, f: FormData): Promise<EtatC
   if (f.get('intent') === 'code') {
     const r = await verifierCode(etat.email, String(f.get('code') ?? ''));
     if (!r.ok) {
-      const erreur = r.raison === 'trop' ? 'Too many attempts. Request a new code.'
+      const erreur = r.raison === 'trop' ? 'Too many attempts. Try again in fifteen minutes.'
         : 'Wrong or expired code. Check the latest email you received, or request a new one.';
       return { ...etat, erreur, info: undefined };
     }

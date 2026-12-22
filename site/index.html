@@ -65,6 +65,8 @@ a { color: inherit; text-decoration: none; }
 .fonction p a { color: var(--label); text-decoration: underline; text-underline-offset: 3px; }
 .fonction.large { grid-column: 1 / -1; }
 .fonction.large p { max-width: 680px; }
+.grille.bientot { margin-top: 96px; }
+.bientot h2 { padding-right: 20px; }
 .galerie { margin-top: 44px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 20px; }
 .galerie figure { display: flex; flex-direction: column; gap: 12px; }
 .galerie .ecran { max-width: none; border-radius: 14px; }
@@ -90,6 +92,7 @@ code { overflow-wrap: anywhere; font: 500 14px/1.5 ui-monospace, SFMono-Regular,
 @media (max-width: 900px) {
   .grille, .etapes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .galerie { grid-template-columns: minmax(0, 1fr); }
+  .bientot h2 { grid-column: 1 / -1; margin-bottom: 12px; padding-right: 0; }
 }
 @media (max-width: 640px) {
   .barre .in { gap: 12px; }
@@ -97,7 +100,7 @@ code { overflow-wrap: anywhere; font: 500 14px/1.5 ui-monospace, SFMono-Regular,
   .onglets.bas { display: flex; overflow-x: auto; scrollbar-width: none; padding: 4px 10px 12px; position: sticky; top: 60px; z-index: 9; background: var(--bg); }
   .grille, .etapes { grid-template-columns: minmax(0, 1fr); }
   .tete { padding: 40px 0 36px; }
-  .apres-ecran { margin-top: 56px; }
+  .apres-ecran, .grille.bientot { margin-top: 56px; }
   .tete p { font-size: 17px; }
   .panneau { padding: 40px 0 72px; }
   table { min-width: 540px; } .tableau tbody th { width: 128px; } .tableau th, .tableau td { padding: 12px 14px; }
@@ -155,6 +158,12 @@ code { overflow-wrap: anywhere; font: 500 14px/1.5 ui-monospace, SFMono-Regular,
       <div class="fonction"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg></span><b>Yours</b><p>Open source, on your account, with your data. Nothing to pay per member or per sale.</p></div>
       <div class="fonction large"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 3v7M14 6.5h7"/></svg></span><b>More tools the day you want them</b><p>OpenSkool is the same software as <a href="https://openfunnel.org" target="_blank" rel="noopener">OpenFunnel</a>. Turn on funnels, one-click upsells, emails, texts, automations and affiliates in the settings: your courses, your members and your payments stay where they are.</p></div>
     </div>
+
+    <div class="grille bientot">
+      <h2>Coming soon</h2>
+      <div class="fonction"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg></span><b>Mobile app</b><p>Your courses and your community in an app, on your members&rsquo; phones. For now, they open in the phone&rsquo;s browser.</p></div>
+      <div class="fonction"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4.1 12 6"/><path d="m5.1 8-2.9-.8"/><path d="m6 12-1.9 2"/><path d="M7.2 2.2 8 5.1"/><path d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z"/></svg></span><b>Ad conversion tracking</b><p>Each sign-up and each sale reported to your ad accounts, so you know which ads bring students.</p></div>
+    </div>
   </section>
 
   <section class="panneau" id="screens" role="tabpanel">
@@ -191,6 +200,7 @@ code { overflow-wrap: anywhere; font: 500 14px/1.5 ui-monospace, SFMono-Regular,
           <tr><th>&ldquo;Powered by&rdquo; banner, other communities suggested</th><td class="nous">Never</td><td>Shown</td><td>Can be hidden</td></tr>
           <tr><th>Your data</th><td class="nous">On your account</td><td>On Skool</td><td>On Skool</td></tr>
           <tr class="groupe"><th colspan="4">Not yet in OpenSkool</th></tr>
+          <tr><th>Mobile app</th><td class="nous">Coming; browser for now</td><td>Yes</td><td>Yes</td></tr>
           <tr><th>Live calls, calendar, webinars</th><td class="nous">Coming</td><td>Calls, calendar</td><td>Yes</td></tr>
           <tr><th>Courses unlocked by level or by date</th><td class="nous">Coming</td><td>Yes</td><td>Yes</td></tr>
         </tbody>

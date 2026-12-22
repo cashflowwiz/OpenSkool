@@ -197,7 +197,14 @@ page; OpenFunnel's are put together by `site/build.mjs`.
   aligned with the text of the page.
 - **Buttons**: "Launch with EO" never goes without "View on GitHub". A link that leaves the site opens a new tab.
 - **Feature card** (`fonction`): an icon on a `fill` square, the name, two lines. The whole card is the link, with a
-  chevron at the top right that moves 2px on hover.
+  chevron at the top right that moves 2px on hover. The rows stay full, in three columns as in two: on a wide screen the
+  first card takes two columns (`large`) when that is what fills the last row.
+- **Coming soon** (`bientot`), between the features and the questions: the title in the first column, then the same cards
+  without a link or a chevron, since there is no page to open yet. Only what has been decided goes there, never a date. The
+  day a feature arrives, its card moves up among the others.
+- **Questions** (`faq`), at the bottom of the features: the title on the left, the questions on the right; one column under
+  900px. Each is a card, closed at first, that opens in place without JavaScript (`details`), several at a time. It is what
+  people ask before they choose, answered from the first word, with a link to the page that says more.
 - **Comparison card** (`rival`): "OpenFunnel vs X" and where its price starts, nothing else.
 - **Updates** (`jour`, `fait`): the date on the left, what changed on the right, a hairline between two days, the latest
   day first. The text is `CHANGELOG.md`.

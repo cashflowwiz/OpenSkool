@@ -2,6 +2,12 @@
 
 Everything published on GitHub, the latest first. OpenFunnel and OpenSkool are the same software since December 19, 2026.
 
+## 2026-12-22
+
+### Security, explained
+- A page about [the six levels of security](https://openfunnel.org/features/security) that protect a site, and answers to the most common questions at the bottom of the home page.
+- The login page now answers the same thing for every address, however many codes are tried. After five wrong codes, it used to give away that an address had an account.
+
 ## 2026-12-19
 
 ### Launch from your browser

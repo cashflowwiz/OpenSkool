@@ -65,6 +65,20 @@ test('chaque page est fabriquée, lisible sans JavaScript, et dans le plan du si
   assert.ok(accueil.includes(`<time datetime="${jour}">`), 'la dernière mise à jour est sur l’accueil');
 });
 
+test('les écrans du produit sont du HTML, et chaque design proposé a sa feuille', { skip }, () => {
+  for (const f of ['presentation.html', 'ar.html']) {
+    const html = sortie(f), ecrans = [...html.matchAll(/<div class="vivant" data-ecran="(\w+)"/g)].map((m) => m[1]);
+    assert.equal(ecrans.length, 13, f);
+    assert.equal(new Set(ecrans).size, 13, f);
+    assert.ok(!html.includes('data-pose') && !/<div class="ecran"><img/.test(html), `${f} : un écran n’a pas été posé`);
+    const designs = [...html.matchAll(/data-design="([\w-]+)"/g)].map((m) => m[1]);
+    assert.equal(designs.length, 18, f);
+    // La règle de sécurité du site ne laisse entrer que ces polices, et un écran ne dépend jamais de la largeur de la fenêtre.
+    for (const d of designs) assert.ok(!/@import|:root|https?:\/\/(?!www\.w3\.org)|@media[^{]*width/.test(sortie(`designs/${d}.css`)), d);
+    for (const [, adresse] of html.matchAll(/data-polices="([^"]+)"/g)) assert.ok(adresse.startsWith('https://fonts.googleapis.com/css2?'), adresse);
+  }
+});
+
 test('chaque langue a toutes ses pages, dit laquelle elle est, et mène aux autres', { skip }, async () => {
   const { LANGUES } = await import(join(lieu, 'site/langues.mjs')) as { LANGUES: { code: string; tag: string; hreflang: string; dir?: string; features: string; compare: string }[] };
   const plan = [...sortie('sitemap.xml').matchAll(/<loc>https:\/\/openfunnel\.org([^<]*)<\/loc>/g)].map((m) => m[1]);
@@ -118,6 +132,9 @@ test('rien ne ramène à l’anglais, et aucun mot n’est coupé au milieu d’
   assert.ok(jours('fr.html').includes('href="/fr/launch"') && jours('presentation.html').includes('href="/launch"'));
   abimer('CHANGELOG.md', '(https://openfunnel.org/launch)', '(https://openfunnel.org/nowhere)', /lien mort : \/nowhere/);
   abimer('site/index.html', '<a href="/compare/systeme-io">', '<a href="https://openfunnel.org/compare/systeme-io">', /elle ne suit pas la langue/);
+  // Une question de l'accueil ouvre la page de lancement sur son onglet de mise à jour, et sur aucun autre.
+  assert.ok(sortie('fr.html').includes('href="/fr/launch#update"') && sortie('presentation.html').includes('href="/launch#update"'));
+  abimer('site/index.html', 'href="/launch#update"', 'href="/launch#features"', /onglet inconnu : \/launch#features/);
   // En hindi, une voyelle est un signe posé sur sa lettre : le mot composé reste d'un bloc, entier.
   const ou = join(lieu, 'site/i18n/hi/strings.json'), bon = readFileSync(ou, 'utf8');
   writeFileSync(ou, bon.replace(/"Online in about a minute\.": "[^"]+"/, '"Online in about a minute.": "वन-क्लिक"'));
