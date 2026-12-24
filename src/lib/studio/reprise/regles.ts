@@ -13,6 +13,7 @@ const ACTIONS = new Map<string, string>(TYPES_ETAPE.flatMap((g) => g.types.map((
  *  suit pas, et c'est noté. */
 export async function monter(r: RegleLue, trouver: Trouver, carnet: Carnet): Promise<{ triggers: Declencheur[]; steps: Etape[] }> {
   const triggers: Declencheur[] = [], steps: Etape[] = [];
+  if (r.declencheurs.length > LIMITES.declencheurs || r.actions.length > LIMITES.etapes) carnet.noter('regle_longue');
   for (const d of r.declencheurs.slice(0, LIMITES.declencheurs)) {
     const c = d.cible ? await trouver(d.cible) : null;
     if (!c) { carnet.noter('regle_cible', DECLENCHEURS[d.type].label); continue; }

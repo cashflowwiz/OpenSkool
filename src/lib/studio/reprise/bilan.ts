@@ -38,6 +38,8 @@ export interface Bilan {
   /** Ce que systeme.io n'a pas voulu montrer avec cette clé. */
   refus: string[];
   fichiers: Fichier[];
+  /** Ceux qui dépassent la liste. */
+  autresFichiers: number;
 }
 
 // Un élément laissé de côté sans rien à en dire n'existe plus là-bas, ou n'a jamais servi (un champ d'office vide).
@@ -117,12 +119,12 @@ async function manques(p: Passage): Promise<Bilan['manques']> {
 export async function bilan(p: Passage): Promise<Bilan> {
   const [l, m, f] = await Promise.all([
     lignes(p), manques(p),
-    q<Fichier>(`select name as nom, data->>'url' as url from import_items where import_id = $1 and kind = 'file' and data ? 'url' order by position limit 500`, [p.id]),
+    q<Fichier & { total: number }>(`select name as nom, data->>'url' as url, count(*) over ()::int as total from import_items where import_id = $1 and kind = 'file' and data ? 'url' order by position limit 1000`, [p.id]),
   ]);
   const ordre = Object.keys(SORTES_DITES);
   return {
     chapitres: LISTE_CHAPITRES.filter((c) => p.choices.chapters.includes(c)).map((chapitre) => ({ chapitre, lignes: l.filter((x) => SORTES_DITES[x.sorte]!.chapitre === chapitre).sort((a, b) => ordre.indexOf(a.sorte) - ordre.indexOf(b.sorte)) })),
-    manques: m, refus: (p.cursor.refus ?? []).map((r) => PARTIES[r] ?? r), fichiers: f,
+    manques: m, refus: (p.cursor.refus ?? []).map((r) => PARTIES[r] ?? r), fichiers: f.map(({ nom, url }) => ({ nom, url })), autresFichiers: (f[0]?.total ?? 0) - f.length,
   };
 }
 

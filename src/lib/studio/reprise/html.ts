@@ -119,6 +119,9 @@ function proteger(s: string): string {
 // En début de ligne, un dièse, un tiret ou « 1. » feraient un titre ou une liste.
 const debutDeLigne = (s: string): string => s.replace(/^(\s{0,3})(#{1,6}(?=\s|$)|>|[-+](?=\s|$)|\+\+\+|=+\s*$|-{3,}\s*$)/, '$1\\$2').replace(/^(\s{0,3}\d{1,9})([.)])(?=\s|$)/, '$1\\$2');
 
+/** Une adresse comme la personne voulait l'écrire : « http:// » devient https, « www.exemple.com » et un e-mail nu trouvent leur début. */
+export const adresseEntiere = (u: string): string => u.trim().replace(/^(http:)?\/\/(?=\w)/i, 'https://').replace(/^www\.(?=[^\s/]+\.)/i, 'https://www.').replace(/^[^\s@/:?#{}]+@[^\s@/:?#{}]+\.[a-z]{2,}$/i, 'mailto:$&');
+
 function adressePropre(u: string): string { return u.trim().replace(/\s/g, '%20').replace(/\(/g, '%28').replace(/\)/g, '%29').replace(/</g, '%3C').replace(/>/g, '%3E'); }
 
 function styleDe(b: Balise, s: Style, o: Options): Style {

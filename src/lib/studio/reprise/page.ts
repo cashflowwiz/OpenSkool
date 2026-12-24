@@ -7,12 +7,12 @@
 // remplace ensuite (ecriture-tunnels.ts). Ce qui ne se traduit pas est noté, jamais passé sous silence.
 import { lireVideo } from '../../video';
 import {
-  adresseSure, idBloc, IMAGE_MIN, lirePage, LIMITES, NOTE_INSCRIPTION, STYLE_DEFAUT,
+  adresseSure, idBloc, IMAGE_MIN, lirePage, LIMITES, NOTE_INSCRIPTION, STYLE_DEFAUT, tousLesBlocs,
   type Alignement, type Bloc, type BlocColonnes, type BlocInscription, type BlocSection, type BlocTitre, type ChampInscription, type StylePage, type Taille,
 } from '../tunnels/pages';
 import type { Genre } from '../tunnels/modeles';
 import { estObj, ident, objets, texte, type Obj } from './api';
-import { decoder, htmlVersMarkdown, texteDe } from './html';
+import { adresseEntiere, decoder, htmlVersMarkdown, texteDe } from './html';
 import { Carnet, type Note } from './phrases';
 
 // ── L'état de la page ───────────────────────────────────────────────────────────────────────────────────────
@@ -112,7 +112,8 @@ class Traducteur {
   entites: Obj;
   fichiers: Obj;
   champs: ChampInscription[] = [];
-  accords: string[] = [];
+  /** Ce que disaient les cases à cocher : les mots, et les mêmes avec leurs liens. */
+  accords: { mots: string; md: string }[] = [];
   suite: Pick<ReglagesPage, 'after_optin' | 'redirect_url' | 'message'> | null = null;
   caisse = false;
   offre = false;
@@ -129,6 +130,7 @@ class Traducteur {
   private courant = 16;
   private pleins = new Map<Obj, boolean>();
   private vus = 0;
+  private coupee = false;
   private etage = 0;
   private mesures = 0;
 
@@ -227,17 +229,25 @@ class Traducteur {
   lien(v: unknown): string | null {
     const s = texte(v);
     if (!s || enPlace(s)) return null;
-    if (/^(mailto|tel):/i.test(s)) return s;
+    const entiere = adresseEntiere(s);
+    if (/^(mailto|tel):/i.test(entiere)) return entiere;
     if (/^http:\/\//i.test(s)) this.carnet.noter('lien_http');
-    return adresseSure(s.replace(/^http:\/\//i, 'https://').replace(/^\/\/(?=\w)/, 'https://'));
+    return adresseSure(entiere);
   }
   markdown(html: string): string {
-    return htmlVersMarkdown(html, { lien: (u) => this.lien(u), image: (u) => this.lien(u), champs: this.ctx.personnel, titreMin: 2, tableaux: true });
+    const image = (u: string) => { const l = this.lien(u); if (!l) this.carnet.noter('image_absente'); return l; };
+    return htmlVersMarkdown(html, { lien: (u) => this.lienDuTexte(u), image, champs: this.ctx.personnel, titreMin: 2, tableaux: true });
   }
-  ligne(v: unknown, max: number): string {
-    const s = typeof v === 'string' && !enPlace(v) ? this.ctx.personnel(/<[a-z/]/i.test(v) ? texteDe(v) : decoder(v)).replace(/[\s\u00a0]+/g, ' ').trim() : '';
-    return s.slice(0, max);
+  // Un lien qui descendait dans la page (« #prix »), ou sans adresse entière, ne mène nulle part ici.
+  private lienDuTexte(v: unknown): string | null {
+    const l = this.lien(v), brut = texte(v);
+    if (!l && brut && brut !== '#' && !enPlace(brut)) this.carnet.noter('lien_perdu', brut);
+    return l;
   }
+  /** Les mots d'un élément, sur une ligne. */
+  motsDe(v: unknown): string { return typeof v === 'string' && !enPlace(v) ? this.ctx.personnel(/<[a-z/]/i.test(v) ? texteDe(v) : decoder(v)).replace(/[\s\u00a0]+/g, ' ').trim() : ''; }
+  ligne(v: unknown, max: number): string { return this.tenir(this.motsDe(v), max); }
+  private tenir(s: string, max: number): string { if (s.length > max) this.carnet.noter('texte_coupe', s); return s.slice(0, max); }
   police(e: Obj): void { const p = texte(e.fontFamily); if (p) compter(this.polices, p); }
 
   // ── Les éléments ──
@@ -251,12 +261,16 @@ class Traducteur {
   }
 
   element(e: Obj, ou: Ou): Bloc[] {
-    if (this.etage >= ETAGES_MAX || ++this.vus > ELEMENTS_MAX) return [];
+    if (this.etage >= ETAGES_MAX || ++this.vus > ELEMENTS_MAX) {
+      if (!this.coupee) this.carnet.noter('page_coupee');
+      this.coupee = true;
+      return [];
+    }
     this.etage++;
     const sortie = this.traduire(e, ou);
     this.etage--;
     // Un élément qui attendait quelques secondes, ou la fin d'une vidéo, pour se montrer.
-    if (sortie.length && e.type !== 'Popup' && (nombre(e.delay) ?? 0) > 0) this.carnet.noter('element_delai', this.ligne(e.text, 80) || undefined);
+    if (sortie.length && e.type !== 'Popup' && (nombre(e.delay) ?? 0) > 0) this.carnet.noter('element_delai', this.motsDe(e.text));
     return sortie;
   }
   traduire(e: Obj, ou: Ou): Bloc[] {
@@ -273,14 +287,22 @@ class Traducteur {
         const url = this.fichier(e.fileId) ?? this.lien(e.externalUrl) ?? this.lien(e.url);
         if (!url) { if (e.fileId || texte(e.externalUrl) || texte(e.url)) this.carnet.noter('image_absente'); return []; }
         this.pixels.set(id, Math.min(nombre(e.width) ?? ou.largeur, ou.largeur));
-        const image: Bloc = { id, type: 'image', url, alt: this.ligne(e.alt, 300), width: 100, align: alignDe(e.alignSelf), rounded: false, link: adresseSure(this.lien(e.link)) ?? '' };
+        const image: Bloc = { id, type: 'image', url, alt: this.ligne(e.alt, 300), width: 100, align: alignDe(e.alignSelf), rounded: false, link: adresseSure(this.lienDuTexte(e.link)) ?? '' };
         return [image, ...(this.un(e.popupId) ? this.popup(String(e.popupId), '', ou) : [])];
       }
       case 'Badge': return this.court(this.ligne(e.text, 300), alignDe(e.alignSelf));
-      case 'Video': return this.video(texte(e.url) ?? this.fichier(e.fileId), id);
+      case 'Video': {
+        const url = texte(e.url) ?? this.fichier(e.fileId);
+        if (!url && ident(e.fileId)) this.carnet.noter('video_absente');
+        return this.video(url, id);
+      }
       case 'Button': return this.bouton(e, ou);
       case 'Field': return this.champ(e);
-      case 'Checkbox': { const t = texteDe(String(e.content ?? '')); if (t) { this.accords.push(t); this.carnet.noter('case_a_cocher'); } return []; }
+      case 'Checkbox': {
+        const html = String(e.content ?? '').slice(0, TEXTE_MAX), mots = texteDe(html);
+        if (mots) { this.accords.push({ mots, md: this.markdown(html) }); this.carnet.noter('case_a_cocher'); }
+        return [];
+      }
       case 'PaymentButton': return this.bonDeCommande(this.ligne(e.text, LIMITES.libelle));
       case 'UpsellAgreeButton': case 'UpsellDisagreeButton': return this.oui();
       case 'OrderSummary': {
@@ -297,16 +319,16 @@ class Traducteur {
       case 'Countdown': return this.rebours(e);
       case 'HorizontalLine': return [{ id, type: 'divider' }];
       case 'Menu': {
-        const liens = objets(e.menuItems).flatMap((x) => [x, ...objets(x.subMenuItems)]).map((x) => { const u = this.lien(x.link), t = this.ligne(x.text, 80); return t && u ? `[${t.replace(/[[\]]/g, '')}](${u})` : ''; }).filter(Boolean);
+        const liens = objets(e.menuItems).flatMap((x) => [x, ...objets(x.subMenuItems)]).map((x) => { const u = this.lienDuTexte(x.link), t = this.ligne(x.text, 80); return t && u ? `[${t.replace(/[[\]]/g, '')}](${u})` : ''; }).filter(Boolean);
         return liens.length ? [{ id, type: 'text', md: liens.join('\u00a0· '), size: 'sm', align: 'center', muted: false }] : [];
       }
       case 'RawHtml': return this.codeLibre(String(e.html ?? '').slice(0, CODE_MAX), id);
       // Le contrôle anti-robot de leurs formulaires : les nôtres ont le leur.
-      case 'LanguageSwitcher': case 'BlogContentPlaceholder': case 'Recaptcha': case 'OptInRecaptcha': case 'ContactUsRecaptcha': return [];
+      case 'Recaptcha': case 'OptInRecaptcha': case 'ContactUsRecaptcha': return [];
       case 'SalesRedirectionButton': return this.bouton({ ...e, action: 'nextStepRedirection' }, ou);
       case 'DropdownField': case 'TextArea':
         if (this.ctx.champs.has(texte(e.slug) ?? '')) return this.champ(e);
-        this.carnet.noter(this.ctx.genre === 'checkout' ? 'champ_commande' : 'champ_formulaire', this.ligne(e.placeholder, 80) || undefined);
+        this.carnet.noter(this.ctx.genre === 'checkout' ? 'champ_commande' : 'champ_formulaire', this.motsDe(e.placeholder));
         return [];
       default:
         if (DANS_LA_CAISSE.has(type)) return [];
@@ -371,7 +393,7 @@ class Traducteur {
       if (!text) return [];
       if (text.length <= LIMITES.titre) {
         const n = /<h([1-3])\b/i.exec(html), level = (n ? Number(n[1]) : titre ? 2 : 3) as 1 | 2 | 3;
-        if (/<a\b[^>]*\shref\s*=/i.test(html)) this.carnet.noter('titre_lien', nu.slice(0, 80));
+        if (/<a\b[^>]*\shref\s*=/i.test(html)) this.carnet.noter('titre_lien', nu);
         return [{ id: idBloc(), type: 'heading', text, level, size: tailleTitre(taille), align }];
       }
     }
@@ -429,21 +451,32 @@ class Traducteur {
   // ── Formulaires et boutons ──
   champ(e: Obj): Bloc[] {
     const slug = texte(e.slug) ?? 'email';
-    if (this.ctx.genre === 'checkout') { if (!CHAMPS_DE_COMMANDE.has(slug)) this.carnet.noter('champ_commande', this.ligne(e.placeholder, 80) || slug); return []; }
+    if (this.ctx.genre === 'checkout') { if (!CHAMPS_DE_COMMANDE.has(slug)) this.carnet.noter('champ_commande', this.motsDe(e.placeholder) || slug); return []; }
     const name = CHAMPS_DE_BASE[slug] ?? this.ctx.champs.get(slug);
-    if (!name) { this.carnet.noter('champ_formulaire', this.ligne(e.placeholder, 80) || slug); return []; }
+    if (!name) { this.carnet.noter('champ_formulaire', this.motsDe(e.placeholder) || slug); return []; }
     if (!this.champs.some((c) => c.name === name)) {
       this.champs.push({ name, label: this.ligne(e.placeholder, 80).replace(/[.…:]+$/, '').trim() || (LIBELLES[name] ?? slug.replace(/_/g, ' ')), required: name === 'email' || e.optional !== true, country: '' });
     }
     return [];
   }
 
-  inscription(bouton: string, note: string, titre = ''): BlocInscription {
-    const fields = this.champs.length ? this.champs : [{ name: 'email', label: 'Email', required: true, country: '' }];
-    const accord = [note, ...this.accords].filter(Boolean).join(' ').slice(0, 600);
+  // Les mots des cases à cocher vont sous le bouton d'un formulaire, qui les garde avec l'inscription ; cette mention est
+  // sans liens, qui suivent donc juste après.
+  inscription(bouton: string, note: string): Bloc[] {
+    const fields = this.champs.length ? this.champs : [{ name: 'email', label: 'Email', required: true, country: '' }], accords = this.accords;
     this.champs = [];
     this.accords = [];
-    return { id: idBloc(), type: 'optin', title: titre, fields, button: bouton || 'Sign up', note: accord || NOTE_INSCRIPTION, sms_text: '', look: 'card' };
+    const accord = this.tenir([note, ...accords.map((a) => a.mots)].filter(Boolean).join(' '), 600);
+    return [{ id: idBloc(), type: 'optin', title: '', fields, button: bouton || 'Sign up', note: accord || NOTE_INSCRIPTION, sms_text: '', look: 'card' }, ...this.mention(liensDe(accords))];
+  }
+  private mention(md: string): Bloc[] { return md ? [{ id: idBloc(), type: 'text', md, size: 'sm', align: 'center', muted: true }] : []; }
+  /** Une case posée après le dernier bouton de la page. */
+  finirAccords(blocs: Bloc[]): Bloc[] {
+    const accords = this.accords, f = [...tousLesBlocs(blocs)].filter((b): b is BlocInscription => b.type === 'optin').pop();
+    if (!accords.length) return blocs;
+    this.accords = [];
+    if (f) f.note = this.tenir([f.note === NOTE_INSCRIPTION ? '' : f.note, ...accords.map((a) => a.mots)].filter(Boolean).join(' '), 600);
+    return blocs.concat(this.mention(f ? liensDe(accords) : accords.map((a) => a.md).join('\n\n')));
   }
 
   // Où mène le visiteur après le formulaire : le premier bouton qui le dit décide pour l'étape.
@@ -460,7 +493,7 @@ class Traducteur {
     if (e.action === 'sendForm') {
       if (this.ctx.genre === 'checkout') return this.bonDeCommande(label);
       this.apresFormulaire(e);
-      return [this.inscription(label, note)];
+      return this.inscription(label, note);
     }
     if (e.action === 'showPopup') {
       if (this.un(e.popup)) return this.popup(String(e.popup), label, ou);
@@ -512,7 +545,9 @@ class Traducteur {
   bonDeCommande(label: string): Bloc[] {
     if (this.ctx.genre !== 'checkout' || this.caisse) return [];
     this.caisse = true;
-    return [{ id: idBloc(), type: 'checkout', button: label || 'Complete my order' }];
+    const accords = this.accords;
+    this.accords = [];
+    return [{ id: idBloc(), type: 'checkout', button: label || 'Complete my order' }, ...this.mention(accords.map((a) => a.md).join('\n\n'))];
   }
 
   oui(): Bloc[] {
@@ -523,7 +558,7 @@ class Traducteur {
   }
 
   questions(e: Obj, ou: Ou): Bloc[] {
-    const items = this.enfants(e).map((i) => ({ q: this.ligne(i.title, 300), a: this.enMarkdown(this.blocs(this.enfants(i), { ...ou, colonnes: true })).slice(0, 5000) })).filter((x) => x.q);
+    const items = this.enfants(e).map((i) => ({ q: this.ligne(i.title, 300), a: this.tenir(this.enMarkdown(this.blocs(this.enfants(i), { ...ou, colonnes: true })), 5000) })).filter((x) => x.q);
     const sortie: Bloc[] = [];
     for (let i = 0; i < items.length; i += LIMITES.elements) sortie.push({ id: idBloc(), type: 'faq', items: items.slice(i, i + LIMITES.elements) });
     return sortie;
@@ -536,10 +571,12 @@ class Traducteur {
         case 'heading': return `**${b.text.replace(/\n/g, ' ')}**`;
         case 'bullets': return b.items.map((x) => `- ${x}`).join('\n');
         case 'image': return `![${b.alt}](${b.url})`;
-        case 'button': return b.action === 'url' ? `[${b.label}](${b.url})` : '';
-        case 'video': this.carnet.noter('video_absente', b.url.slice(0, 200)); return '';
-        default: return '';
+        case 'button': if (b.action === 'url') return `[${b.label}](${b.url})`; break;
+        case 'video': this.carnet.noter('video_absente', b.url); return '';
+        case 'divider': return '';
       }
+      this.carnet.noter('element', `${b.type === 'optin' ? 'form' : b.type} in an answer`);
+      return '';
     }).filter(Boolean).join('\n\n');
   }
 
@@ -567,6 +604,9 @@ function aPlat(blocs: Bloc[], pixels: Map<string, number>): Bloc[] {
     return plat.map((x) => (mots && x.type === 'image' && (pixels.get(x.id) ?? ECRAN) < 120 ? { ...x, align: (mots as BlocTitre).align } : x));
   });
 }
+
+/** Les liens de quelques textes, sur une ligne. */
+const liensDe = (a: { md: string }[]): string => a.flatMap((x) => x.md.match(/(?<!!)\[(?:[^\]\\]|\\.)*\]\([^)\s]+\)/g) ?? []).join('\u00a0· ');
 
 /** La part d'une colonne, sur douze. */
 const partDe = (c: Obj): number => Math.min(12, Math.max(1, nombre(c.size) ?? 12));
@@ -603,10 +643,11 @@ export function traduirePage(etat: Obj, ctx: ContextePage): PageTraduite {
     if ((seule || !formulaire(blocks)) && ctx.genre === 'optin') blocks = blocks.concat(t.popup(String(p.id), texte(p.title) ?? '', ou));
     else if (seule || t.ouverteParUnTexte(String(p.id))) t.carnet.noter('fenetre_perdue', texte(p.title) ?? undefined);
   }
-  if (t.champs.length && ctx.genre !== 'checkout') blocks.push(t.inscription('', ''));
+  if (t.champs.length && ctx.genre !== 'checkout') blocks.push(...t.inscription('', ''));
   // Le bouton qui encaisse manque : une page de commande ou une offre ne sert à rien sans lui.
   if (ctx.genre === 'checkout' && !t.caisse) blocks.push(...t.bonDeCommande(''));
   if ((ctx.genre === 'upsell' || ctx.genre === 'downsell') && !t.offre) blocks.push(...t.oui());
+  blocks = t.finirAccords(blocks);
 
   ajuster(blocks, ICI[t.largeur], t.largeur, t.pixels);
   const police = premierDe(t.polices) ?? (estObj(page.globalSettings) ? texte(page.globalSettings.fontFamily) : null) ?? '';

@@ -16,7 +16,7 @@ import type { Dons } from '../ventes/acces';
 import type { Intervalle } from '../ventes/calcul';
 import type { TypeDeclencheur } from '../automatisations/modele';
 import { entier, estObj, ident, objets, texte, type Obj } from './api';
-import { htmlVersMarkdown, texteDe } from './html';
+import { adresseEntiere, htmlVersMarkdown, texteDe } from './html';
 import { Carnet, type Note } from './phrases';
 
 /** Coupe sans laisser une moitié d'émoji. */
@@ -27,6 +27,8 @@ const instant = (v: unknown): string | null => { const t = typeof v === 'string'
 // ── Champs et textes personnels ─────────────────────────────────────────────────────────────────────────────
 // Les champs d'office d'un compte systeme.io : ils ne sont créés ici que si un contact les remplit.
 export const CHAMPS_OFFICE = new Set(['first_name', 'surname', 'last_name', 'email', 'phone_number', 'country', 'street_address', 'city', 'state', 'postcode', 'company_name', 'tax_number']);
+/** Ceux que notre fiche a déjà. Un autre, même nommé « phone » ou « firstname », est un champ que la personne a créé. */
+export const DE_LA_FICHE = new Set(['first_name', 'surname', 'last_name', 'email', 'phone_number']);
 const DE_BASE: Record<string, string> = { first_name: 'first_name', firstname: 'first_name', surname: 'last_name', last_name: 'last_name', lastname: 'last_name', email: 'email', phone_number: 'phone', phone: 'phone' };
 export const CLE_TELEPHONE = 'systeme_io_phone';
 
@@ -43,8 +45,8 @@ export type Champs = Map<string, { cle: string; ici: Champ | null }>;
 /** {first_name} et {{First name}} deviennent {{first_name}} ; un champ inconnu reste écrit tel quel. */
 export function personnel(t: string, champs: Champs, inconnus?: Set<string>): string {
   return t.replace(/\{\{\s*([a-z][a-z0-9 _-]{0,60}?)\s*\}\}|\{([a-z][a-z0-9_]{1,60})\}/gi, (tout, a?: string, b?: string) => {
-    const slug = (a ?? b ?? '').trim().toLowerCase().replace(/[\s-]+/g, '_');
-    const cle = Object.prototype.hasOwnProperty.call(DE_BASE, slug) ? DE_BASE[slug] : champs.get(slug)?.cle;
+    const ecrit = (a ?? b ?? '').trim(), slug = ecrit.toLowerCase().replace(/[\s-]+/g, '_');
+    const cle = (champs.get(ecrit) ?? champs.get(slug))?.cle ?? (Object.prototype.hasOwnProperty.call(DE_BASE, slug) ? DE_BASE[slug] : null);
     if (cle) return `{{${cle}}}`;
     inconnus?.add(tout);
     return tout;
@@ -63,6 +65,7 @@ export function traduireContact(o: Obj, champs: Champs): { data: ContactLu | nul
   const carnet = new Carnet();
   const email = normaliserEmail(texte(o.email) ?? '');
   const valeurs = new Map(objets(o.fields).map((f) => [texte(f.slug) ?? '', typeof f.value === 'string' ? f.value.trim() : typeof f.value === 'number' ? String(f.value) : '']).filter(([k, v]) => k && v) as [string, string][]);
+  const noms = new Map(objets(o.fields).map((f) => [texte(f.slug) ?? '', ligne(f.fieldName, 80)]));
   if (!email) { carnet.noter('contact_sans_email', texte(o.email) ?? undefined); return { data: null, nom: ligne(o.email, 200), notes: carnet.notes() }; }
 
   const fields: Record<string, unknown> = {};
@@ -70,10 +73,10 @@ export function traduireContact(o: Obj, champs: Champs): { data: ContactLu | nul
   const phone = numero ? normaliserTelephone(numero, indicatifDe(valeurs.get('country')?.toUpperCase())) : null;
   if (numero && !phone) { fields[CLE_TELEPHONE] = couper(numero, 500); carnet.noter('contact_telephone'); }
   for (const [slug, v] of valeurs) {
-    if (Object.prototype.hasOwnProperty.call(DE_BASE, slug)) continue;
-    const c = champs.get(slug);
+    const c = DE_LA_FICHE.has(slug) ? null : champs.get(slug);
     if (!c) continue;
     const lue = c.ici ? lireValeur(c.ici, v) : couper(v, 500);
+    if (v.length > 500) carnet.noter('contact_texte', noms.get(slug));
     if (lue === undefined) carnet.noter('contact_valeur', c.ici?.label);
     else if (lue !== null) fields[c.cle] = lue;
   }
@@ -191,6 +194,7 @@ export function traduireNumerique(o: Obj, id: string, fichiers: Map<string, { na
         if (f) { files.set(f.url, f); carnet.noter('produit_fichier', f.name); } else carnet.noter('produit_fichier_absent');
         break;
       }
+      default: carnet.noter('produit_autre');
     }
   }
   const prix = objets(o.pricePlans).flatMap((p) => { const pid = ident(p.id); return pid ? [{ id: `${id}-${pid}`, plan: pid, ...traduirePrix(p) }] : []; });
@@ -214,7 +218,9 @@ export function traduirePhysique(o: Obj, id: string): { data: ProduitLu; prix: P
     const plan = estObj(v.pricePlan) ? v.pricePlan : entier(v.price) !== null ? { ...base, amount: v.price } : base;
     return vid ? [{ id: `${id}-${vid}`, plan: ident(plan.id), ...traduirePrix(plan, nom) }] : [];
   }) : [{ id: `${id}-${ident(base.id) ?? 'prix'}`, plan: ident(base.id), ...traduirePrix(base, '') }];
-  return { data: { name: ligne(o.name, 120) || 'Untitled product', description: couper(texteDe(texte(o.description) ?? ''), 2000), kind: 'physical', cours: [], tags: [], files: [] }, prix, notes: carnet.notes() };
+  const description = texteDe(texte(o.description) ?? '');
+  if (description.length > 2000) carnet.noter('produit_texte');
+  return { data: { name: ligne(o.name, 120) || 'Untitled product', description: couper(description, 2000), kind: 'physical', cours: [], tags: [], files: [] }, prix, notes: carnet.notes() };
 }
 
 export interface CodeLu { code: string; name: string; kind: 'percent' | 'fixed'; value: number; currency: string | null; max: number | null; expires: string | null; actif: boolean }
@@ -257,8 +263,9 @@ export interface PrixConnu { id: string; plan: string | null; devise: string }
 /** Ce que vend une étape : les prix que montrait sa page, sinon ceux du produit ; et ses produits ajoutés en option. */
 export function ceQueVend(genre: Genre, d: { produit: string | null; prix: string[]; options: string[] }, prixDe: (produit: string) => PrixConnu[], nomDe: (produit: string) => string, carnet: Carnet): { main: string[]; bumps: { price_id: string; headline: string; description: string }[] } | null {
   const tous = d.produit ? prixDe(d.produit) : [], montres = tous.filter((p) => p.plan !== null && d.prix.includes(p.plan));
-  const retenus = (montres.length ? montres : tous).slice(0, genre === 'checkout' ? 10 : 1);
+  const aVendre = montres.length ? montres : tous, retenus = aVendre.slice(0, genre === 'checkout' ? 10 : 1);
   if (!retenus.length) { carnet.noter('commande_prix'); return null; }
+  if (retenus.length < aVendre.length) carnet.noter('commande_trop');
   const devise = retenus[0].devise, main = retenus.filter((p) => p.devise === devise).map((p) => p.id);
   if (main.length < retenus.length) carnet.noter('commande_devises');
   const bumps: { price_id: string; headline: string; description: string }[] = [];
@@ -285,13 +292,22 @@ export function traduireMail(contenu: unknown, champs: Champs): { data: MailLu; 
   const carnet = new Carnet(), inconnus = new Set<string>();
   const p = (t: string) => personnel(t, champs, inconnus);
   const subject = couper(p(ligne(c.subject, 300)), 200);
-  // Une adresse que leur serveur remplit au départ (désinscription, version en ligne) ne mène nulle part ici.
-  const lien = (u: string) => (/^(mailto|tel):/i.test(u) ? u : adresseSure(u.replace(/^http:\/\//i, 'https://')));
-  const body_md = couper(htmlVersMarkdown(texte(c.bodyHtml) ?? '', { lien, image: lien, champs: p, boutons: true }), 50_000);
+  // Une adresse peut porter un champ personnel (« ?email={email} »), ou n'être que lui. Celle que leur serveur remplit au
+  // départ (désinscription, version en ligne) ne mène nulle part ici ; une autre qui se perd est notée, et l'e-mail attend.
+  let perdu = false;
+  const lien = (brut: string): string | null => {
+    const u = adresseEntiere(p(brut));
+    if (/^(mailto|tel):/i.test(u) || /^\{\{\w+\}\}$/.test(u)) return u;
+    const la = adresseSure(u)?.replace(/%7B%7B(\w+)%7D%7D/gi, '{{$1}}') ?? null;
+    if (!la && !/^#?$|^%[A-Z0-9_]+%$|unsubscribe/i.test(u)) { perdu = true; carnet.noter('mail_lien', u.startsWith('data:') ? undefined : u); }
+    return la;
+  };
+  const entier = htmlVersMarkdown(texte(c.bodyHtml) ?? '', { lien, image: lien, champs: p, boutons: true }), body_md = couper(entier, 50_000);
+  if (body_md.length < entier.length) carnet.noter('mail_coupe', subject || undefined);
   if (!body_md) carnet.noter('mail_vide', subject || undefined);
   else if (c.editorType === 'visual') carnet.noter('mail_visuel', subject || undefined);
   for (const i of inconnus) carnet.noter('mail_champ', i);
-  return { data: { subject, preview: couper(p(ligne(c.previewText, 300)), 200), body_md }, pret: Boolean(subject && body_md && !inconnus.size), notes: carnet.notes() };
+  return { data: { subject, preview: couper(p(ligne(c.previewText, 300)), 200), body_md }, pret: Boolean(subject && body_md && !inconnus.size && !perdu), notes: carnet.notes() };
 }
 
 export interface RythmeLu { delay_minutes: number; send_time: string | null; days: number[] }

@@ -42,7 +42,7 @@ const pages = (): Record<string, string> => ({
   ], { fichiers: { 1: { id: 1, path: PHOTO } }, seo: { title: 'Free photo guide', description: 'Ten tips.', index: true } }),
   'https://photo.example.com/thanks': pagePublique([section(titre('<h2>Check your inbox</h2>'), { type: 'Button', text: 'See the course', action: 'openUrl', linkUrl: 'https://photo.example.com/the-course' })]),
   'https://photo.example.com/the-course': pagePublique([section(titre('<h1>The photo course</h1>'), { type: 'Button', text: 'Join', action: 'openUrl', linkUrl: 'https://elsewhere.example.org/join' }, { type: 'Survey', text: 'Which camera?' })]),
-  'https://photo.example.com/12ab34cd-f18f5ca3-719ea6ee': pagePublique([section(titre('<h1>Order</h1>'), { type: 'PaymentButton', text: 'Pay now' })], { offre: { pricePlans: [{ id: 31 }, { id: 33 }] } }),
+  'https://photo.example.com/12ab34cd-f18f5ca3-719ea6ee': pagePublique([section(titre('<h1>Order</h1>'), { type: 'Checkbox', content: '<p>I accept the <a href="https://example.com/terms">terms of sale</a></p>' }, { type: 'PaymentButton', text: 'Pay now' })], { offre: { pricePlans: [{ id: 31 }, { id: 33 }] } }),
   'https://photo.example.com/one-more': pagePublique([section(titre('<h1>One more thing</h1>'), { type: 'UpsellAgreeButton', text: 'Yes please' }, { type: 'UpsellDisagreeButton', text: 'No thanks' })]),
   'https://photo.example.com/90ab12cd': pagePublique([section(titre('<h1>Thank you</h1>'), { type: 'OrderSummary' })]),
 });
@@ -73,9 +73,10 @@ export function compteEssai(): Compte {
   const contacts = [
     personne(1, 'ana@example.com', { champs: { first_name: 'Ana', surname: 'Reed', phone_number: '+14155550101', country: 'US', camera: 'X100' }, tags: [1, 2], page: 'https://photo.example.com/free-guide' }),
     personne(2, 'ben@example.com', { champs: { first_name: 'Ben' }, tags: [1], desinscrit: true }),
-    personne(3, 'cleo@example.com', { rebond: true }),
+    personne(3, 'cleo@example.com', { rebond: true, champs: { camera: 'Long story. '.repeat(50) } }),
     personne(4, 'dan@example.com', { attente: true }),
-    personne(5, 'eve@example.com', { champs: { first_name: 'Eve', phone_number: '0612345678' } }),
+    // Un champ à elle, dont l'identifiant est presque celui d'un champ d'office, et un autre que la liste des champs tait.
+    personne(5, 'eve@example.com', { champs: { first_name: 'Eve', phone_number: '0612345678', phone: 'At work: 12', lens: '50 mm' } }),
     personne(6, 'not an address'),
     ...Array.from({ length: 120 }, (_, i) => personne(100 + i, `reader${i}@example.com`, { tags: [1] })),
   ];
@@ -83,7 +84,7 @@ export function compteEssai(): Compte {
   return {
     listes: {
       '/tags': [{ id: 1, name: 'Lead', createdAt: '2025-01-01T00:00:00+00:00' }, { id: 2, name: 'Buyer', createdAt: '2025-01-01T00:00:00+00:00' }, { id: 3, name: LONG, createdAt: '2025-01-01T00:00:00+00:00' }],
-      '/contact_fields': [...['first_name', 'surname', 'phone_number', 'country', 'city', 'company_name'].map((slug) => ({ slug, fieldName: slug.replace('_', ' ') })), { slug: 'camera', fieldName: 'Camera' }],
+      '/contact_fields': [...['first_name', 'surname', 'phone_number', 'country', 'city', 'company_name'].map((slug) => ({ slug, fieldName: slug.replace('_', ' ') })), { slug: 'camera', fieldName: 'Camera' }, { slug: 'phone', fieldName: 'Other phone' }],
       '/contacts': contacts,
       '/school/courses': [{ id: 11, name: 'Photo basics' }, { id: 12, name: 'Coming soon' }],
       '/school/courses/11/modules-with-lectures': [{ courseId: 11, courseType: 'classic_course', modules: [
@@ -159,7 +160,10 @@ export class FauxSysteme {
     if (Object.prototype.hasOwnProperty.call(this.compte.fiches, chemin)) return json(this.compte.fiches[chemin]);
     const liste = Object.prototype.hasOwnProperty.call(this.compte.listes, chemin) ? this.compte.listes[chemin] : null;
     if (!liste) return json({ detail: 'Not found' }, 404);
-    const limite = Number(u.searchParams.get('limit') ?? 10), apres = u.searchParams.get('startingAfter');
+    // Ces listes-là reviennent d'un seul tenant : la documentation ne leur donne ni taille ni ordre.
+    const entiere = chemin === '/contact_fields' || /^\/mailing\/campaigns\/\d+\/steps$/.test(chemin);
+    if (entiere && u.search) return json({ detail: 'unknown parameter' }, 422);
+    const limite = entiere ? 100 : Number(u.searchParams.get('limit') ?? 10), apres = u.searchParams.get('startingAfter');
     if (limite < 10 || limite > 100) return json({ detail: 'limit' }, 422);
     const debut = apres ? liste.findIndex((x) => String(x.id) === apres) + 1 : 0;
     return json({ items: liste.slice(debut, debut + limite), hasMore: liste.length > debut + limite });

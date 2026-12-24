@@ -26,6 +26,7 @@ const PHRASES = {
   contact_telephone: { chapitre: 'contacts', titre: 'Phone numbers without a country code', aide: 'They’re kept as they were, in the field “Phone (systeme.io)”. Add the country code before you send a text.' },
   contact_efface: { chapitre: 'contacts', titre: 'Contacts you deleted here', aide: 'They aren’t added again.' },
   contact_valeur: { chapitre: 'contacts', titre: 'Field values that don’t fit the field you have here', aide: 'A field with the same name already exists here with another type. These values aren’t copied.' },
+  contact_texte: { chapitre: 'contacts', titre: 'Field values over 500 characters', aide: 'The end of the text is cut.' },
   etiquette_longue: { chapitre: 'contacts', titre: 'Tag names over 60 characters', aide: 'The end of the name is cut.' },
 
   // Formations
@@ -55,6 +56,8 @@ const PHRASES = {
   produit_pack: { chapitre: 'products', titre: 'Products that opened a course bundle', aide: 'systeme.io doesn’t say which courses were in it. Choose them in the offer.' },
   produit_communaute: { chapitre: 'products', titre: 'Products that opened a community', aide: 'Here, the community opens with any course. Attach a course to the offer.' },
   produit_rendezvous: { chapitre: 'products', titre: 'Products that included a booking', aide: 'There’s no booking calendar here. Put your booking link on the thank-you page.' },
+  produit_autre: { chapitre: 'products', titre: 'Products that opened something that doesn’t exist here', aide: 'Choose what buyers get in the offer.' },
+  produit_texte: { chapitre: 'products', titre: 'Product descriptions over 2,000 characters', aide: 'The end of the text is cut.' },
   produit_fichier: { chapitre: 'products', titre: 'Files still stored at systeme.io', aide: 'Buyers can download them while your systeme.io account is open. Store them elsewhere, then change the link in the offer.' },
   produit_fichier_absent: { chapitre: 'products', titre: 'Files that couldn’t be found', aide: 'Add the link of the file in the offer.' },
   produit_mail: { chapitre: 'products', titre: 'Products with a confirmation email', aide: 'Here, buyers get a receipt with a link to what they bought. To send a message of your own, start an automation with “Offer purchased”.' },
@@ -71,6 +74,7 @@ const PHRASES = {
   page_type: { chapitre: 'funnels', titre: 'Webinar rooms', aide: 'The step comes as a simple page, without the room.' },
   page_mobile: { chapitre: 'funnels', titre: 'Elements shown only on phones', aide: 'They usually repeat what computers show, so they’re left out.' },
   page_coupee: { chapitre: 'funnels', titre: 'Pages that are too long', aide: 'The end of the page is cut.' },
+  texte_coupe: { chapitre: 'funnels', titre: 'Labels, questions and form notes that are too long', aide: 'The end of the text is cut.' },
   element: { chapitre: 'funnels', titre: 'Elements that don’t exist here', aide: 'They’re left out.' },
   code: { chapitre: 'funnels', titre: 'Custom code', aide: 'Code isn’t copied. If it shows some text, the text comes over.' },
   fond_image: { chapitre: 'funnels', titre: 'Background images', aide: 'Here, a section has a background color, not an image.' },
@@ -82,6 +86,7 @@ const PHRASES = {
   video_hebergee: { chapitre: 'funnels', titre: 'Videos still stored at systeme.io', aide: 'They play while your systeme.io account is open. Put them on YouTube, Vimeo or another host, then change the link.' },
   video_absente: { chapitre: 'funnels', titre: 'Videos from a player we can’t show', aide: 'Put the video on YouTube, Vimeo or another host, then add its link.' },
   lien_http: { chapitre: 'funnels', titre: 'Links that start with http://', aide: 'Here, they start with https://. Check that they open.' },
+  lien_perdu: { chapitre: 'funnels', titre: 'Links that scroll down the page or have no full address', aide: 'In a text, the words stay without the link. In a menu, they’re left out.' },
   bouton_ancre: { chapitre: 'funnels', titre: 'Buttons that scroll down the page', aide: 'Here, they open the next step.' },
   bouton_lien: { chapitre: 'funnels', titre: 'Buttons without a valid link', aide: 'Here, they open the next step.' },
   bouton_fichier: { chapitre: 'funnels', titre: 'Buttons that open a file stored at systeme.io', aide: 'They work while your systeme.io account is open. Store the file elsewhere, then change the link.' },
@@ -93,6 +98,7 @@ const PHRASES = {
   rebours: { chapitre: 'funnels', titre: 'Countdowns that don’t exist here', aide: 'Here, each visitor gets their own countdown, from their first visit.' },
   rebours_fin: { chapitre: 'funnels', titre: 'Countdowns that open another page at the end', aide: 'Here, they stop at zero. Choose the step to open in the countdown.' },
   commande_prix: { chapitre: 'funnels', titre: 'Order pages without a price', aide: 'Choose the price in the step’s settings before you publish it.' },
+  commande_trop: { chapitre: 'funnels', titre: 'Order pages with more prices than allowed here', aide: 'An order form takes up to 10 prices, and a one-click offer takes one. Only the first ones are kept.' },
   commande_devises: { chapitre: 'funnels', titre: 'Order pages with more than one currency', aide: 'An order form here sells in one currency. Only the first one is kept.' },
   commande_moyens: { chapitre: 'funnels', titre: 'Ways to pay that don’t exist here', aide: 'Here, customers pay by card, with Stripe or Whop.' },
   ajout_perdu: { chapitre: 'funnels', titre: 'Add-ons that couldn’t be attached', aide: 'Add them again in the step’s settings.' },
@@ -101,6 +107,8 @@ const PHRASES = {
   // E-mails
   mail_visuel: { chapitre: 'emails', titre: 'Emails made with the visual editor', aide: 'The text, links and images come over, without the layout. Read them before you send.' },
   mail_vide: { chapitre: 'emails', titre: 'Emails without any text', aide: 'Their subject comes over. Write the message before you turn them on.' },
+  mail_coupe: { chapitre: 'emails', titre: 'Emails over 50,000 characters', aide: 'The end of the text is cut.' },
+  mail_lien: { chapitre: 'emails', titre: 'Links and images in an email without a full address', aide: 'They’re left out. Add them again before you send.' },
   mail_prevu: { chapitre: 'emails', titre: 'Newsletters with a sending date', aide: 'systeme.io still sends them on that date. Cancel them there before you send them from here.' },
   mail_envoye: { chapitre: 'emails', titre: 'Newsletters already sent', aide: 'They stay at systeme.io.' },
   mail_champ: { chapitre: 'emails', titre: 'Personal details that don’t exist here', aide: 'The text still shows them in curly braces. Replace them before you send.' },
@@ -110,6 +118,7 @@ const PHRASES = {
   regle_action: { chapitre: 'rules', titre: 'Actions that don’t exist here', aide: 'The automation comes without this action, or is left out if it had no other.' },
   regle_bouton: { chapitre: 'rules', titre: 'Rules that followed one button of a form', aide: 'Here, they run for everyone who signs up on that page.' },
   regle_sms: { chapitre: 'rules', titre: 'Rules that send a text', aide: 'Here, texts only go to people who agreed to get them, and systeme.io doesn’t say who did. Ask for it on a form, next to the phone number.' },
+  regle_longue: { chapitre: 'rules', titre: 'Rules with more than 10 triggers or 100 actions', aide: 'The rest is left out.' },
   regle_vide: { chapitre: 'rules', titre: 'Rules without a trigger or an action', aide: 'They did nothing, so they’re left out.' },
   regle_cible: { chapitre: 'rules', titre: 'Rules about something that isn’t here', aide: 'A tag, a course, a page or a campaign is missing. The automation comes without that part, or is left out if nothing remains.' },
 } as const satisfies Record<string, Phrase>;
@@ -127,7 +136,9 @@ export class Carnet {
     const detail = v?.trim().slice(0, 200) || undefined;
     const cle = `${c}|${detail ?? ''}`, deja = this.lignes.get(cle);
     if (deja) deja.n = (deja.n ?? 1) + 1;
-    else if (this.lignes.size < 60) this.lignes.set(cle, detail ? { c, v: detail } : { c });
+    // Au-delà de soixante détails, la chose se compte encore, sans être nommée.
+    else if (detail && this.lignes.size >= 60) this.noter(c);
+    else this.lignes.set(cle, detail ? { c, v: detail } : { c });
   }
   ajouter(notes: Note[]): void { for (const n of notes) this.noter(n.c, n.v); }
   notes(): Note[] { return [...this.lignes.values()]; }

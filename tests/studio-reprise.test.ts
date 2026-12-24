@@ -14,6 +14,7 @@ import { executerTaches } from '../src/lib/studio/taches';
 import { enregistrerBrouillon, lireEtape, lireEtapes, prixDeEtape } from '../src/lib/studio/tunnels/etapes';
 import { tousLesBlocs } from '../src/lib/studio/tunnels/pages';
 import { ECRITURE } from '../src/lib/studio/reprise/ecriture';
+import { lireEntier } from '../src/lib/studio/reprise/api';
 import { compteEssai, CLE_ESSAI, FauxSysteme, LONG } from './faux-systeme';
 
 process.env.SITE_URL = 'https://site.example.com';
@@ -96,11 +97,14 @@ test('tout le compte est lu sans rien écrire ici, puis repris après un oui', a
   assert.deepEqual([await etat('ben@example.com'), await etat('cleo@example.com'), await etat('dan@example.com'), await etat('eve@example.com')], ['unsubscribed', 'bounced', 'unsubscribed', 'active']);
   assert.equal((await contactParEmail('ben@example.com'))!.source, 'systeme.io');
   assert.equal(new Date((await contactParEmail('ben@example.com'))!.created_at).toISOString().slice(0, 10), '2025-03-04');
-  assert.equal((await contactParEmail('eve@example.com'))!.fields.systeme_io_phone, '0612345678', 'un numéro sans indicatif est gardé tel quel');
+  const eve = (await contactParEmail('eve@example.com'))!.fields, cleo = (await contactParEmail('cleo@example.com'))!.fields;
+  assert.equal(eve.systeme_io_phone, '0612345678', 'un numéro sans indicatif est gardé tel quel');
+  assert.deepEqual([eve.phone_sio, eve.lens], ['At work: 12', '50 mm'], 'un champ à elle n\'est ni pris pour un champ d\'office, ni perdu quand la liste des champs le tait');
+  assert.deepEqual([String(cleo.camera).length, codes(fin).contact_texte], [500, 1], 'un texte coupé se dit');
   assert.deepEqual((await q<{ status: string; source: string }>(`select c.status, c.source from consents c join contacts k on k.id = c.contact_id where k.email = 'ben@example.com'`)).map((c) => [c.status, c.source]), [['opted_out', 'systeme.io']]);
   // Un nom de tag trop long est coupé ; un champ d'office que personne n'a rempli n'encombre pas.
   assert.equal(await n('tags', `name = '${LONG.slice(0, 60).trim()}'`), 1);
-  assert.deepEqual((await q<{ key: string }>(`select key from contact_fields order by key`)).map((c) => c.key), ['camera', 'country', 'systeme_io_phone']);
+  assert.deepEqual((await q<{ key: string }>(`select key from contact_fields order by key`)).map((c) => c.key), ['camera', 'country', 'lens', 'phone_sio', 'systeme_io_phone']);
 });
 
 test('une formation arrive hors ligne, dans l\'ordre, avec ses élèves', async () => {
@@ -173,6 +177,8 @@ test('un tunnel arrive hors ligne, avec ses pages, ses prix et ses liens', async
   const noms = new Map((await q<{ id: string; label: string }>(`select id, label from prices`)).map((p) => [p.id, p.label]));
   assert.deepEqual(vente.filter((p) => p.role === 'main').map((p) => noms.get(p.price_id)), ['One payment', 'Three payments']);
   assert.deepEqual(vente.filter((p) => p.role === 'bump').map((p) => p.headline), ['Print']);
+  const accord = blocs(3).at(-1)!;
+  assert.equal(accord.type === 'text' && accord.md, 'I accept the [terms of sale](https://example.com/terms)', 'le texte de la case suit le bon de commande');
   assert.equal((await prixDeEtape(etapes[4].id)).length, 1);
   // Une page fermée garde sa place, avec une page de départ.
   const w = (await one<{ id: string }>(`select id from funnels where name = 'Webinar'`))!;
@@ -308,6 +314,23 @@ test('un élément en panne est laissé de côté, une partie refusée aussi, un
   assert.deepEqual([p.status, p.error], ['stopped', 'muet']);
   await interrompre(id);
   assert.equal((await dernierPassage())!.error, 'abandon');
+});
+
+test('une liste donnée d\'un seul tenant se lit jusqu\'au bout, même quand elle annonce une suite', async () => {
+  const tous = Array.from({ length: 25 }, (_, i) => ({ id: i + 1 })), vues: string[] = [];
+  const servir = (avance: boolean) => (async (u: string | URL | Request) => {
+    const apres = new URL(String(u)).searchParams.get('startingAfter'), d = apres && avance ? Number(apres) : 0;
+    vues.push(new URL(String(u)).search);
+    return new Response(JSON.stringify({ items: tous.slice(d, d + 10), hasMore: d + 10 < tous.length }));
+  }) as typeof fetch;
+  const vrai = globalThis.fetch;
+  try {
+    globalThis.fetch = servir(true);
+    assert.equal((await lireEntier(CLE_ESSAI, '/mailing/campaigns/1/steps')).length, 25);
+    assert.deepEqual(vues, ['', '?startingAfter=10', '?startingAfter=20'], 'aucun réglage que la documentation ne donne pas');
+    globalThis.fetch = servir(false);
+    assert.equal((await lireEntier(CLE_ESSAI, '/mailing/campaigns/1/steps')).length, 10, 'une suite qui n\'avance pas s\'arrête');
+  } finally { globalThis.fetch = vrai; }
 });
 
 test('sans ses contacts, un produit emporte quand même les tags qu\'il pose', async () => {

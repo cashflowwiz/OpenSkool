@@ -81,6 +81,20 @@ export async function lireTout(cle: string, chemin: string, params: Record<strin
   return tout;
 }
 
+/** Une liste que l'API donne d'un seul tenant : elle n'a ni taille ni ordre à demander. Si elle annonce quand même une suite,
+ *  on la demande comme les autres, jusqu'à ce qu'elle n'apporte plus rien. */
+export async function lireEntier(cle: string, chemin: string): Promise<Obj[]> {
+  const tout = new Map<string, Obj>();
+  for (let apres: string | null = null, n = 0; n < 100; n++) {
+    const o = await lire(cle, chemin, apres ? { startingAfter: apres } : {});
+    if (!estObj(o) && !Array.isArray(o)) throw new ErreurSysteme(0, chemin);
+    const avant = tout.size;
+    for (const e of objets(Array.isArray(o) ? o : o.items)) { const id = ident(e.id) ?? texte(e.slug); if (id) { tout.set(id, e); apres = id; } }
+    if (tout.size === avant || !estObj(o) || o.hasMore !== true) break;
+  }
+  return [...tout.values()];
+}
+
 /** La clé collée ouvre-t-elle un compte ? */
 export async function essayerCle(cle: string): Promise<'ok' | 'refusee' | 'muet'> {
   try { await lire(cle, '/contacts', { limit: 10 }); return 'ok'; } catch (e) {

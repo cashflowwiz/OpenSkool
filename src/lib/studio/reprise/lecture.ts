@@ -6,20 +6,21 @@ import { normaliserEmail } from '../../securite';
 import { adresseSure, tousLesBlocs, type Bloc, type StylePage } from '../tunnels/pages';
 import { champsPersonnalises } from '../contacts-outils/champs';
 import { A_LIRE, champsDuCompte, poser, prochains, type Contexte, type Element, type Ligne, type Phase, type Sorte } from './base';
-import { ErreurSysteme, essayerCle, estObj, ident, introuvable, lire, lireLot, lireTout, lireUn, objets, passagere, texte, type Obj } from './api';
+import { ErreurSysteme, essayerCle, estObj, ident, introuvable, lire, lireEntier, lireLot, lireTout, lireUn, objets, passagere, texte, type Obj } from './api';
 import { etatDeLaPage, traduirePage, type ReglagesPage } from './page';
 import { Carnet, type Note } from './phrases';
 import { oublierSupprimes, prevoir } from './prevoir';
 import {
-  CHAMPS_OFFICE, cleDeChamp, couper, etatEmail, genreEtape, idCommunaute, idMembre, messageDe, moyensPerdus, personnel, traduireAcces, traduireAction, traduireCode, traduireCommunaute, traduireContact, traduireCours,
+  CHAMPS_OFFICE, cleDeChamp, couper, DE_LA_FICHE, etatEmail, genreEtape, idCommunaute, idMembre, messageDe, moyensPerdus, personnel, traduireAcces, traduireAction, traduireCode, traduireCommunaute, traduireContact, traduireCours,
   traduireDeclencheurs, traduireMail, traduireModules, traduireNumerique, traduirePhysique, traduireRythme, type ActionLue, type Champs, type RegleLue,
 } from './traduire';
 
 const nom = (v: unknown, max = 200): string => couper((texte(v) ?? '').replace(/\s+/g, ' '), max);
 
 // Une page d'une liste ; chaque élément garde son rang. Vrai quand la liste est finie.
-async function liste(x: Contexte, chemin: string, faire: (o: Obj, id: string, rang: number) => Element[], params: Record<string, string> = {}): Promise<boolean> {
+async function liste(x: Contexte, chemin: string, faire: (o: Obj, id: string, rang: number) => Element[], params: Record<string, string> = {}, avant?: (lus: Obj[]) => Promise<void>): Promise<boolean> {
   const l = await lireLot(x.cle, chemin, x.c.apres ?? null, params);
+  await avant?.(l.elements);
   const depart = x.c.rang ?? 0;
   await poser(x.id, l.elements.flatMap((o, i) => { const id = ident(o.id); return id ? faire(o, id, depart + i) : []; }));
   x.c.rang = depart + l.elements.length;
@@ -55,29 +56,37 @@ async function finir(x: Contexte): Promise<boolean> {
 const etiquettes = (x: Contexte) => liste(x, '/tags', (o, id, position) => { const name = nom(o.name); return [{ kind: 'tag', id, position, name, data: {}, notes: name.length > 60 && x.choix.chapters.includes('contacts') ? [{ c: 'etiquette_longue' }] : [] }]; });
 
 async function champs(x: Contexte): Promise<boolean> {
-  const o = await lire(x.cle, '/contact_fields');
-  const ici = await champsPersonnalises();
-  const prises = new Set<string>();
+  await poserChamps(x, await lireEntier(x.cle, '/contact_fields'));
+  return true;
+}
+async function poserChamps(x: Contexte, trouves: Obj[]): Promise<void> {
+  const [ici, deja] = await Promise.all([champsPersonnalises(), champsDuCompte(x.id)]);
+  const prises = new Set([...deja.values()].map((c) => c.cle));
   const lus: Element[] = [];
-  for (const [position, f] of objets(Array.isArray(o) ? o : estObj(o) ? o.items : []).entries()) {
+  for (const [i, f] of trouves.entries()) {
     const slug = texte(f.slug)?.slice(0, 100), label = nom(f.fieldName, 80) || slug || '';
-    if (!slug || ['first_name', 'surname', 'last_name', 'email', 'phone_number'].includes(slug)) continue;
+    if (!slug || DE_LA_FICHE.has(slug) || deja.has(slug)) continue;
     // Le même champ existe peut-être déjà ici, sous cette clé ou sous ce nom.
     const meme = ici.find((c) => !prises.has(c.key) && (c.key === cleDeChamp(slug) || c.label.trim().toLowerCase() === label.toLowerCase()));
     let cle = meme?.key ?? cleDeChamp(slug);
     for (let n = 2; prises.has(cle); n++) cle = `${cleDeChamp(slug).slice(0, 37)}_${n}`;
     prises.add(cle);
-    lus.push({ kind: 'field', id: slug, position, name: label, data: { cle, office: CHAMPS_OFFICE.has(slug) } });
+    lus.push({ kind: 'field', id: slug, position: deja.size + i, name: label, data: { cle, office: CHAMPS_OFFICE.has(slug) } });
   }
   await poser(x.id, lus);
-  return true;
 }
 
 async function contacts(x: Contexte): Promise<boolean> {
-  const c = await champsDuCompte(x.id);
+  let c = await champsDuCompte(x.id);
   return liste(x, '/contacts', (o, id, position) => {
     const r = traduireContact(o, c);
     return [{ kind: 'contact', id, position, name: r.nom, data: r.data, notes: r.notes, state: r.data ? 'read' : 'skipped' }];
+  }, {}, async (lus) => {
+    // Un champ rempli dans une fiche, mais que la liste des champs n'a pas donné : la fiche dit son nom.
+    const tus = new Map(lus.flatMap((o) => objets(o.fields)).flatMap((f) => { const slug = texte(f.slug); return slug && !c.has(slug) && !DE_LA_FICHE.has(slug) && (texte(f.value) || typeof f.value === 'number') ? [[slug, f] as const] : []; }));
+    if (!tus.size) return;
+    await poserChamps(x, [...tus.values()]);
+    c = await champsDuCompte(x.id);
   });
 }
 
@@ -208,7 +217,9 @@ const uneEtape = (x: Contexte) => detail(x, 'step', async (id, l) => {
     if (typeof offre.saleLimit === 'number' && offre.saleLimit > 0) carnet.noter('limite_vente', String(offre.saleLimit));
     const moyens = genre === 'checkout' && estObj(offre.saleSettings) ? moyensPerdus(offre.saleSettings.paymentMethods) : [];
     if (moyens.length) carnet.noter('commande_moyens', moyens.join(', '));
-    for (const b of (Array.isArray(offre.bumps) ? offre.bumps : []).map(ident).filter(Boolean).slice(0, 10)) {
+    const ajouts = (Array.isArray(offre.bumps) ? offre.bumps : []).map(ident).filter(Boolean);
+    ajouts.slice(10).forEach(() => carnet.noter('ajout_perdu'));
+    for (const b of ajouts.slice(0, 10)) {
       const p = await lireUn(x.cle, `/payment/offers/${b}`).then(produitDe, (err: unknown) => { if (introuvable(err)) return null; throw err; });
       if (p) e.options.push(p); else carnet.noter('ajout_perdu');
     }
@@ -245,9 +256,7 @@ const imagesDuTexte = (md: string): string[] => [...md.matchAll(/!\[[^\]]*\]\((h
 
 // ── E-mails ─────────────────────────────────────────────────────────────────────────────────────────────────
 const uneCampagne = (x: Contexte) => detail(x, 'campaign', async (id, l) => {
-  // Cette liste-là n'a ni pages ni ordre à demander.
-  const o = await lire(x.cle, `/mailing/campaigns/${id}/steps`);
-  const etapes = objets(Array.isArray(o) ? o : estObj(o) ? o.items : []);
+  const etapes = await lireEntier(x.cle, `/mailing/campaigns/${id}/steps`);
   await poser(x.id, etapes.flatMap((e, i) => {
     const eid = ident(e.id), s = estObj(e.state) ? e.state : {};
     return eid ? [{ kind: 'mail' as const, id: eid, parent: id, position: typeof s.position === 'number' ? s.position : i, name: estObj(e.content) ? nom(e.content.subject) : '', data: { a_lire: true } }] : [];

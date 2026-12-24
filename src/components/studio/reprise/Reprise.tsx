@@ -147,7 +147,8 @@ function Rapport({ p, b, base, onglet, partie }: { p: Passage; b: Bilan; base: s
         <div className="carte reprise-bilan">
           {b.fichiers.length ? (
             <div className="reprise-point"><b>Files you uploaded</b><p>Download them before you close your systeme.io account, then add them to their lesson or offer.</p>
-              <ul className="reprise-noms">{b.fichiers.map((f) => <li key={f.url}><a className="lien" href={f.url} target="_blank" rel="noopener noreferrer">{f.nom}</a></li>)}</ul></div>
+              <ul className="reprise-noms">{b.fichiers.map((f) => <li key={f.url}><a className="lien" href={f.url} target="_blank" rel="noopener noreferrer">{f.nom}</a></li>)}
+                {b.autresFichiers > 0 ? <li className="faint">and {nb(b.autresFichiers)} more</li> : null}</ul></div>
           ) : null}
           {absents.map((a) => <div key={a.titre} className="reprise-point"><b>{a.titre}</b><p>{a.aide}</p></div>)}
         </div>

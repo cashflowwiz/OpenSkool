@@ -2,11 +2,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { markdownVersHtml } from '../src/lib/markdown';
-import { htmlVersMarkdown, lireHtml, texteDe } from '../src/lib/studio/reprise/html';
+import { adresseEntiere, htmlVersMarkdown, lireHtml, texteDe } from '../src/lib/studio/reprise/html';
 import { couleurVue, etatDeLaPage, traduirePage, type ContextePage, type PageTraduite } from '../src/lib/studio/reprise/page';
 import { Carnet } from '../src/lib/studio/reprise/phrases';
+import { monter } from '../src/lib/studio/reprise/regles';
 import {
-  adresseNue, cleDeChamp, personnel, traduireAcces, traduireAction, traduireCode, traduireContact, traduireDeclencheurs, traduireMail, traduireNumerique, traduirePrix, traduireRythme, type Champs,
+  adresseNue, ceQueVend, cleDeChamp, personnel, traduireAcces, traduireAction, traduireCode, traduireContact, traduireDeclencheurs, traduireMail, traduireNumerique, traduirePrix, traduireRythme, type Champs,
 } from '../src/lib/studio/reprise/traduire';
 import { lirePage, seConfond, tousLesBlocs, type Bloc } from '../src/lib/studio/tunnels/pages';
 import { pagePublique } from './faux-systeme';
@@ -172,6 +173,43 @@ test('rien d\'exécutable ne traverse, et tout passe par la validation des pages
   assert.ok(codes(p).includes('code') && codes(p).includes('bouton_lien') && codes(p).includes('video_absente'));
 });
 
+test('ce que dit une case à cocher reste sous le bouton, avec ses liens', () => {
+  const champ: Element = { type: 'Field', slug: 'email' }, envoyer: Element = { type: 'Button', action: 'sendForm', text: 'Send' };
+  const accord: Element = { type: 'Checkbox', content: '<p>I accept the <a href="https://example.com/terms">terms</a> &amp; the <a href="https://example.com/privacy">privacy policy</a></p>' };
+  const texte = 'I accept the terms & the privacy policy', liens = '[terms](https://example.com/terms)\u00a0· [privacy policy](https://example.com/privacy)';
+  // Un bon de commande n'a pas de mention à lui : le texte le suit.
+  const vente = page([champ, accord, { type: 'PaymentButton', text: 'Pay' }], 'checkout');
+  assert.deepEqual([types(vente.blocks), codes(vente)], [['checkout', 'text'], ['case_a_cocher']]);
+  assert.deepEqual([blocDe(vente, 'text')!.md, blocDe(vente, 'text')!.size, blocDe(vente, 'text')!.muted], ['I accept the [terms](https://example.com/terms) & the [privacy policy](https://example.com/privacy)', 'sm', true]);
+  // Un formulaire garde la mention avec l'inscription, avant ou après son bouton ; elle ne porte pas de lien, qui la suit.
+  for (const ordre of [[champ, accord, envoyer], [champ, envoyer, accord]]) {
+    const p = page(ordre);
+    assert.deepEqual([types(p.blocks), blocDe(p, 'optin')!.note, blocDe(p, 'text')!.md], [['optin', 'text'], texte, liens]);
+  }
+  const seul = page([accord], 'sales');
+  assert.deepEqual(types(seul.blocks), ['text'], 'sans formulaire, le texte reste');
+});
+
+test('ce qui est coupé ou n\'a pas d\'adresse se dit', () => {
+  const p = page([
+    mots('See <a href="#prices">prices</a>, <a href="/terms">terms</a> and <a href="#">this</a>'), { type: 'Menu', menuItems: [{ text: 'Prices', link: '#prices' }, { text: 'Shop', link: 'https://example.com/shop' }] },
+    { type: 'Button', text: 'x'.repeat(130), action: 'openUrl', linkUrl: 'https://example.com/' }, { type: 'LanguageSwitcher' }, { type: 'Video', fileId: 99 },
+    { type: 'Faq', enfants: [{ type: 'FaqItem', title: 'Why?', enfants: [mots('Because.'), { type: 'Countdown', countdownType: 'delay', delay: { days: 1 } }] }] },
+  ], 'sales');
+  assert.deepEqual(p.notes.map((n) => [n.c, n.v?.slice(0, 40), n.n]), [
+    ['lien_perdu', '#prices', 2], ['lien_perdu', '/terms', undefined], ['texte_coupe', 'x'.repeat(40), undefined], ['element', 'language switcher', undefined], ['video_absente', undefined, undefined], ['element', 'countdown in an answer', undefined],
+  ]);
+  const vente = (genre: ContextePage['genre'], n: number) => {
+    const carnet = new Carnet(), prix = Array.from({ length: n }, (_, i) => ({ id: `p${i}`, plan: `${i}`, devise: 'usd' }));
+    return [ceQueVend(genre, { produit: '1', prix: [], options: [] }, () => prix, () => 'Pack', carnet)?.main.length, carnet.notes().map((x) => x.c)];
+  };
+  assert.deepEqual([vente('checkout', 10), vente('checkout', 11), vente('upsell', 1), vente('upsell', 2)], [[10, []], [10, ['commande_trop']], [1, []], [1, ['commande_trop']]]);
+  // Une chose trop détaillée se compte encore, sans être nommée.
+  const plein = new Carnet();
+  for (let i = 0; i < 100; i++) plein.noter('element', `thing ${i}`);
+  assert.deepEqual([plein.notes().length, plein.notes().at(-1)], [61, { c: 'element', n: 40 }]);
+});
+
 test('une page qui tourne en rond ou sans fin ne bloque rien', () => {
   const etat = etatDeLaPage(pagePublique([{ type: 'Text', content: 'Hello' }]))!;
   const e = (etat.page as { entities: Record<string, { childIds?: string[]; type?: string }> }).entities;
@@ -179,7 +217,7 @@ test('une page qui tourne en rond ou sans fin ne bloque rien', () => {
   e.boucle = { type: 'Row', childIds: ['boucle', 'boucle', 'boucle'] };
   e[racine].childIds!.push('boucle');
   const ctx: ContextePage = { genre: 'page', champs: new Map(), personnel: (t) => t };
-  assert.deepEqual(types(traduirePage(etat, ctx).blocks), ['text']);
+  assert.deepEqual([types(traduirePage(etat, ctx).blocks), traduirePage(etat, ctx).notes], [['text'], [{ c: 'page_coupee' }]]);
   const longs = ['<a '.repeat(60_000), `<b>${'!'.repeat(60_000)}</b>a`, '<div>'.repeat(60_000), `<p>${'_'.repeat(400)}a</p>`.repeat(200), '<!--'.repeat(60_000), `<a href="${'x'.repeat(200_000)}`];
   for (const l of longs) {
     const t = Date.now();
@@ -219,6 +257,9 @@ test('les contacts et les champs', () => {
   const inconnus = new Set<string>();
   assert.equal(personnel('{first_name} {{Surname}} {camera} {{constructor}} {nope}', CHAMPS, inconnus), '{{first_name}} {{last_name}} {{camera}} {{constructor}} {nope}');
   assert.deepEqual([...inconnus], ['{{constructor}}', '{nope}']);
+  // Les identifiants que la personne a choisis elle-même : « phone » est à elle, le nôtre est « phone_number » là-bas.
+  const aElle: Champs = new Map([['phone', { cle: 'phone_sio', ici: null }], ['MyCamera', { cle: 'mycamera', ici: null }]]);
+  assert.equal(personnel('{phone} {phone_number} {firstname} {MyCamera}', aElle), '{{phone_sio}} {{phone}} {{first_name}} {{mycamera}}');
   const acces = (o: object) => traduireAcces({ contact: { id: 1, email: 'a@example.com' }, course: { id: 2 }, accessType: 'full_access', active: true, ...o })!;
   assert.deepEqual([acces({}).ouvrir, acces({ active: false }).ouvrir, acces({ accessType: 'partial_dripping_access' }).ouvrir, acces({ accessType: 'dripping_content' }).ouvrir], [true, false, false, true]);
   assert.equal(traduireAcces({ contact: { id: 1 }, course: { id: 2 } }), null);
@@ -243,15 +284,24 @@ test('les prix, les codes et les produits', () => {
 
   const n = traduireNumerique({ name: 'Pack', resources: [
     { type: 'membership_course', courseId: 1, enrollmentAccessType: 'partial_access', modules: [3] }, { type: 'membership_course', courseId: 2, enrollmentAccessType: 'dripping_content' },
-    { type: 'membership_course_bundle', courseBundleId: 4 }, { type: 'booking_event' }, { type: 'downloadable_file', dataFileId: 9 }, { type: 'systemeio_tag', value: '7' },
+    { type: 'membership_course_bundle', courseBundleId: 4 }, { type: 'booking_event' }, { type: 'downloadable_file', dataFileId: 9 }, { type: 'systemeio_tag', value: '7' }, { type: 'something_new' },
   ], pricePlans: [] }, 'd1', new Map());
   assert.deepEqual([n.data.cours, n.data.tags], [['2'], ['7']]);
-  assert.deepEqual(n.notes.map((x) => x.c), ['produit_partiel', 'produit_progressif', 'produit_pack', 'produit_rendezvous', 'produit_fichier_absent', 'produit_sans_prix']);
+  assert.deepEqual(n.notes.map((x) => x.c), ['produit_partiel', 'produit_progressif', 'produit_pack', 'produit_rendezvous', 'produit_fichier_absent', 'produit_autre', 'produit_sans_prix']);
 });
 
-test('les e-mails, leur rythme et les règles', () => {
+test('les e-mails, leur rythme et les règles', async () => {
   const m = traduireMail({ subject: 'Hi {first_name}', previewText: '', editorType: 'classic', bodyHtml: '<p>Hello {nope}</p><p><a href="%UNSUBSCRIBE%">Leave</a></p>' }, CHAMPS);
   assert.deepEqual([m.data.subject, m.data.body_md, m.pret], ['Hi {{first_name}}', 'Hello {nope}\n\nLeave', false], 'un champ inconnu ne part pas tel quel');
+  // Un champ personnel suit aussi dans une adresse ; une adresse qui se perd se dit, et l'e-mail attend.
+  assert.deepEqual(['http://a.example.com/x', '//a.example.com', 'www.example.com/x', 'me@example.com', 'https://example.com/', '#part', 'example.com'].map(adresseEntiere),
+    ['https://a.example.com/x', 'https://a.example.com', 'https://www.example.com/x', 'mailto:me@example.com', 'https://example.com/', '#part', 'example.com']);
+  const lien = (href: string) => { const x = traduireMail({ subject: 'Hi', bodyHtml: `<p><a href="${href}">Go</a></p>` }, CHAMPS); return [x.data.body_md, x.pret, x.notes.map((n) => n.c)]; };
+  assert.deepEqual(['https://example.com/{camera}?e={email}', '{camera}', '//example.com/a', '%UNSUBSCRIBE%', 'example.com/a', '#part'].map(lien), [
+    ['[Go](https://example.com/{{camera}}?e={{email}})', true, []], ['[Go]({{camera}})', true, []], ['[Go](https://example.com/a)', true, []], ['Go', true, []], ['Go', false, ['mail_lien']], ['Go', false, ['mail_lien']],
+  ]);
+  const long = traduireMail({ subject: 'Hi', bodyHtml: `<p>${'word '.repeat(11_000)}</p>` }, CHAMPS);
+  assert.deepEqual([long.data.body_md.length, long.notes.map((n) => n.c)], [50_000, ['mail_coupe']]);
   assert.deepEqual(traduireRythme({ delay: { value: 3, unit: 'day' }, sendAtLocalTime: '09:30', skipWeekdays: ['sunday'] }), { delay_minutes: 4320, send_time: '09:30', days: [1, 2, 3, 4, 5, 6] });
   assert.deepEqual(traduireRythme(null), { delay_minutes: 0, send_time: null, days: [0, 1, 2, 3, 4, 5, 6] });
   const carnet = new Carnet();
@@ -267,4 +317,8 @@ test('les e-mails, leur rythme et les règles', () => {
   assert.ok(note.notes().some((x) => x.c === 'regle_sms'), 'un accord pour les SMS ne se lit pas là-bas');
   assert.equal(a('send_webhook', { webhookUrl: 'http://127.0.0.1/x' }), null);
   assert.equal(adresseNue('https://WWW.Example.com/a/?x=1#y'), 'example.com/a');
+  const longue = new Carnet(), trouver = async () => ({ id: '00000000-0000-4000-8000-000000000001' });
+  const declencheurs = Array.from({ length: 11 }, () => ({ type: 'tag.added' as const, cible: { quoi: 'tag' as const, id: '1' }, cle: 'tag_id' as const }));
+  assert.equal((await monter({ declencheurs, actions: [], actif: true } as never, trouver, longue)).triggers.length, 10);
+  assert.deepEqual(longue.notes(), [{ c: 'regle_longue' }]);
 });

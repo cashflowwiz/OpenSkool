@@ -8,6 +8,11 @@ Everything published on GitHub, the latest first. OpenFunnel and OpenSkool are t
 - The import brings them with their members. Each one becomes a course without lessons, which lets its members into the community of your site.
 - The report also covers websites, A/B tests, quizzes and rules that send a text.
 
+### More details come over from systeme.io
+- At the checkout, the text next to the box to accept your terms now comes over, with its links.
+- In your emails, links that carry the reader's email address or another detail now work here too.
+- The report also names the texts that had to be cut and the links that had to be left out.
+
 ### Your old links open your new pages
 - Connect the domain you had at systeme.io to your OpenFunnel site, and the links to your old pages open the ones you brought over.
 - The import's report now has a tab for each part of your account, and says more about what's left for you: certificates, reminders to students, ways to pay, and newsletters that systeme.io would still send.
