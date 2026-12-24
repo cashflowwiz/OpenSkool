@@ -51,7 +51,7 @@ export default async function AdminProduit({ params }: { params: Promise<{ id: s
               <label className="champ">
                 <span>Payment provider ID</span>
                 <input className="input" name="payment_ref" defaultValue={p.payment_ref ?? ''} placeholder="prod_…" />
-                <small>Whop: prod_… or plan_…; Stripe: prod_… or price_…. This is what unlocks access after a payment.</small>
+                <small>Whop: prod_… or plan_…; Stripe: prod_… or price_…. This is what unlocks access after a payment.{p.payment_ref ? ' If you change it, members who paid with this one lose access.' : ''}</small>
               </label>
               <label className="champ">
                 <span>Checkout link</span>

@@ -492,7 +492,7 @@ async function Invitations() {
               {i.actif ? (
                 <>
                   <form action={arreterInvitationAdmin}><input type="hidden" name="id" value={i.id} /><BoutonEnvoi className="btn sm">Stop link</BoutonEnvoi></form>
-                  <form action={arreterInvitationAdmin}><input type="hidden" name="id" value={i.id} /><input type="hidden" name="retirer" value="1" /><BoutonEnvoi className="btn discret sm">Stop and remove access</BoutonEnvoi></form>
+                  <Confirmer action={arreterInvitationAdmin} champs={{ id: i.id, retirer: '1' }} label="Stop and remove access" question="Remove access for everyone who joined with this link?" oui="Remove access" enCours="Removing…" classe="btn discret sm" />
                 </>
               ) : (
                 <form action={reprendreInvitationAdmin}><input type="hidden" name="id" value={i.id} /><BoutonEnvoi className="btn sm">Reopen link</BoutonEnvoi></form>
@@ -516,7 +516,7 @@ async function Paiements() {
         {globaux.map((g) => (
           <div key={g.product_uuid} className="ligne" style={{ justifyContent: 'space-between', padding: '8px 0' }}>
             <div><b>{g.titre}</b><div className="faint small">{g.product_uuid}{g.buy_url ? ` · ${g.buy_url}` : ''}</div></div>
-            <form action={retirerAccesGlobal}><input type="hidden" name="ref" value={g.product_uuid} /><BoutonEnvoi className="btn discret sm">Remove</BoutonEnvoi></form>
+            <Confirmer action={retirerAccesGlobal} champs={{ ref: g.product_uuid }} label="Remove" question="Remove it? Members who bought it lose their courses and keep paying." enCours="Removing…" classe="btn discret sm" />
           </div>
         ))}
         <div style={{ marginTop: 10 }}><Ajout label="Add a product" titre="New all-access product" carte={false}>

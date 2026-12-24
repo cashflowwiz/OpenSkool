@@ -25,6 +25,7 @@ Everything published on GitHub, the latest first. OpenFunnel and OpenSkool are t
 - If you've lost one before, find that customer in *Sales*, then *Subscriptions*, and end what's still running.
 - While a dispute is open, the order now says that access is closed and that the subscription still runs.
 - The box where you delete a course now tells you to end its subscriptions first.
+- Removing a product that opens every course, or the access an invitation link gave, now asks you first and says who loses it.
 
 ### Your communities come over from systeme.io
 - The import brings them with their members. Each one becomes a course without lessons, which lets its members into the community of your site.
