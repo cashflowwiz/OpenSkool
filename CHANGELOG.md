@@ -33,7 +33,7 @@ Everything published on GitHub, the latest first. OpenFunnel and OpenSkool are t
 
 ### openfunnel.org
 - Every comparison now says if your customers can use the platform in their own language. OpenFunnel's own screens are in English for now.
-- The comparison with systeme.io also lists its sales pipelines, helpdesk, quizzes, stock and shipping fees, which OpenFunnel doesn't have yet.
+- The comparison with systeme.io also lists its sales pipelines, helpdesk, quizzes and shipping fees, which OpenFunnel doesn't have yet.
 
 ## 2026-12-22
 
