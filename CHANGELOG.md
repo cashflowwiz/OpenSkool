@@ -12,7 +12,13 @@ Everything published on GitHub, the latest first. OpenFunnel and OpenSkool are t
 - A part of your systeme.io account that can't be read no longer looks empty in the report.
 
 ### Deleting a contact
+- Someone who still has payments to come can't be deleted until you end their subscription. Before, they disappeared from your contacts and were still charged.
+- If you've deleted people before, look for *Deleted contact* in *Sales*, then *Subscriptions*, and end what's still running.
 - The name and the shipping address they typed at the checkout are erased too. Only the country stays on their orders.
+- An affiliate's PayPal address and link are erased too. What they earned stays in your records, without their name.
+- Orders, commissions and exports now say *Deleted contact* instead of a made-up address.
+- Refunding someone you deleted no longer adds a member who doesn't exist.
+- When you act on several contacts at once and it can't be done, the page now says why, and keeps your selection.
 
 ### Your communities come over from systeme.io
 - The import brings them with their members. Each one becomes a course without lessons, which lets its members into the community of your site.

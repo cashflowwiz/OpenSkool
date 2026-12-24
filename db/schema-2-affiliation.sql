@@ -32,3 +32,7 @@ create index if not exists affiliate_sessions_aff on affiliate_sessions(affiliat
 -- D'où partent les clics comptés : une empreinte par visiteur et par jour, pour ne pas compter deux fois le même.
 alter table affiliate_clicks add column if not exists visitor text;
 create unique index if not exists affiliate_clicks_unique on affiliate_clicks(affiliate_id, visitor) where visitor is not null;
+
+-- Avant le 24/12/2026, un affilié effacé laissait ici son adresse de versement et un lien à son nom (effacerContact, src/lib/studio/contacts.ts).
+update affiliates a set status = 'blocked', payout_email = null, code = 'deleted-' || right(a.id::text, 12) from contacts k
+  where k.id = a.contact_id and k.deleted_at is not null and (a.payout_email is not null or a.code not like 'deleted-%');

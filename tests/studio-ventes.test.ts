@@ -415,6 +415,21 @@ test('paiement refusé au renouvellement : e-mails, reprises, nouvelle carte ; s
   assert.equal(await ouvert(perdu.email, c1), false);
   assert.equal((await q(`select 1 from events where type = 'subscription.canceled' and data->>'subscription_id' = $1`, [id2])).length, 1);
 });
+test('effacer un client : pas tant qu\'il paie un abonnement ; ensuite, son accès finit à la date prévue, sans membre fantôme', async () => {
+  const c1 = await cours('Members only');
+  const p = await prixDe(await offre({ grants: { courses: [c1] } }), { type: 'subscription', interval: 'month', amount_cents: 4900 });
+  const commande = bon(await tunnel([p]), p, 4900);
+  const { caisse } = await acheter(commande);
+  const id = await aboDe(caisse.sale_id);
+  assert.equal(await effacerContact(caisse.contact_id), false);
+  assert.equal((await one<{ email: string }>(`select email from contacts where id = $1`, [caisse.contact_id]))!.email, commande.email);
+  await resilierAbonnement(id, 'periode');
+  assert.equal(await effacerContact(caisse.contact_id), true);
+  assert.ok(await ouvert(commande.email, c1));
+  await avancer(id); await renouveler(id);
+  assert.deepEqual([(await lireAbonnement(id))!.status, (await debits(caisse.sale_id)).length, await ouvert(commande.email, c1)], ['canceled', 1, false]);
+  assert.equal(await one(`select 1 from users where email like 'deleted-%'`), null);
+});
 test('résilier : en fin de période l\'accès court encore, tout de suite il se ferme', async () => {
   const c1 = await cours('Member area');
   const p = await prixDe(await offre({ grants: { courses: [c1] } }), { type: 'subscription', interval: 'month', amount_cents: 4900 });

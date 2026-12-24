@@ -32,6 +32,10 @@ alter table checkouts add column if not exists agreement text;
 alter table checkouts add column if not exists agreed_at timestamptz;
 -- Le nom tapé dans le bon de commande : il ne complète un contact déjà connu qu'une fois la commande payée.
 alter table checkouts add column if not exists buyer jsonb;
+-- Avant le 24/12/2026, une personne effacée laissait ici le nom et l'adresse tapés en payant (effacerContact, src/lib/studio/contacts.ts).
+update checkouts c set buyer = null from contacts k where k.id = c.contact_id and k.deleted_at is not null and c.buyer is not null;
+update sales s set shipping = jsonb_build_object('country', s.shipping->'country') from contacts k
+  where k.id = s.contact_id and k.deleted_at is not null and s.shipping <> jsonb_build_object('country', s.shipping->'country');
 create unique index if not exists checkouts_form_key on checkouts(form_key) where form_key is not null;
 create index if not exists checkouts_session on checkouts(session_ref) where session_ref is not null;
 create index if not exists checkouts_sale on checkouts(sale_id);

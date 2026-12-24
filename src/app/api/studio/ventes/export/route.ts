@@ -2,6 +2,7 @@
 // neutralisées (src/lib/studio/contacts-outils/csv.ts).
 import { exigerAdmin } from '@/lib/auth';
 import { fuseau } from '@/lib/config';
+import { estEfface, nomMontre } from '@/lib/studio/contacts';
 import { ecrireCsv } from '@/lib/studio/contacts-outils/csv';
 import { chercherVentes } from '@/lib/studio/ventes/liste';
 
@@ -16,7 +17,7 @@ export async function GET(req: Request) {
   for (let page = 1; ; page++) {
     const lot = await chercherVentes(filtre, fuseau(), page, 500);
     for (const v of lot) {
-      lignes.push([v.number, new Date(v.at).toISOString(), v.status, v.test ? 'yes' : 'no', v.nom, v.email, v.offres, v.currency, decimal(v.encaisse), decimal(v.rembourse), decimal(v.encaisse - v.rembourse), v.coupon, v.tunnel, v.affilie]);
+      lignes.push([v.number, new Date(v.at).toISOString(), v.status, v.test ? 'yes' : 'no', ...(estEfface(v.email) ? [nomMontre(v.nom, v.email), null] : [v.nom, v.email]), v.offres, v.currency, decimal(v.encaisse), decimal(v.rembourse), decimal(v.encaisse - v.rembourse), v.coupon, v.tunnel, v.affilie]);
     }
     if (lot.length < 500) break;
   }

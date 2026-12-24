@@ -23,8 +23,8 @@ test('en plusieurs fois : un pourcentage à chaque échéance, un montant fixe u
 });
 
 // ── En base : une vente de 100 $ amenée par un affilié, commission de 30 %, versable après 30 jours ──
-import { q, one } from '../src/lib/db';
-import { enregistrerContact } from '../src/lib/studio/contacts';
+import { appliquerSchema, q, one } from '../src/lib/db';
+import { effacerContact, enregistrerContact } from '../src/lib/studio/contacts';
 import { ajusterCommission, creerCommission, dus, verser } from '../src/lib/studio/affiliation/commissions';
 
 let n = 0;
@@ -100,4 +100,25 @@ test('un remboursement arrivé avant la commission compte quand même', async ()
   await rembourser(v.charge, 10000);
   await creerCommission(v.charge);
   assert.equal(await total(v.affilie), 0);
+});
+test('effacer un affilié : ses montants restent, sans son nom, son lien ni son adresse de versement', async () => {
+  const lire = (affilie: string) => one<{ contact_id: string; code: string; status: string; payout_email: string | null }>(`select contact_id, code, status, payout_email from affiliates where id = $1`, [affilie]);
+  const nommer = (affilie: string, code: string) => q(`update affiliates set code = $2, payout_email = 'jane@example.com' where id = $1`, [affilie, code]);
+  await ecrireProgramme({ ...PROGRAMME_DEFAUT, actif: true });
+  const v = await vente();
+  await nommer(v.affilie, 'jane-doe');
+  await creerCommission(v.charge);
+  await q(`insert into affiliate_sessions (token_hash, affiliate_id, kind, expires_at) values ('jane', $1, 'session', now() + interval '1 day')`, [v.affilie]);
+  assert.equal(await effacerContact((await lire(v.affilie))!.contact_id), true);
+  const a = (await lire(v.affilie))!;
+  assert.deepEqual([a.status, a.payout_email, /jane/.test(a.code), await total(v.affilie)], ['blocked', null, false, 3000]);
+  assert.equal(await one(`select 1 from affiliate_sessions where affiliate_id = $1`, [v.affilie]), null);
+  // Effacé par une version d'avant : le schéma rejoué termine le travail.
+  await nommer(v.affilie, 'jane-doe');
+  await appliquerSchema();
+  assert.deepEqual([(await lire(v.affilie))!.code, (await lire(v.affilie))!.payout_email], [a.code, null]);
+  // Sans rien avoir gagné, il part en entier.
+  const w = await vente();
+  await effacerContact((await lire(w.affilie))!.contact_id);
+  assert.equal(await lire(w.affilie), null);
 });

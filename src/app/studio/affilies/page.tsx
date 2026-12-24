@@ -4,6 +4,7 @@ import { q } from '@/lib/db';
 import { siteUrl } from '@/lib/config';
 import { dateCourte, initiales } from '@/lib/format';
 import { montant } from '@/lib/studio/argent';
+import { estEfface, nomMontre } from '@/lib/studio/contacts';
 import { listeAffilies } from '@/lib/studio/affiliation/affilies';
 import { dus, etatCommission } from '@/lib/studio/affiliation/commissions';
 import { lireProgramme } from '@/lib/studio/affiliation/programme';
@@ -13,6 +14,7 @@ import BoutonEnvoi from '@/components/BoutonEnvoi';
 import Ajout from '@/components/Ajout';
 import Confirmer from '@/components/Confirmer';
 import CopierLien from '@/components/studio/CopierLien';
+import Personne from '@/components/studio/Personne';
 import { ajouterAffilie, annulerCommission, changerStatut, enregistrerProgramme, marquerVerse } from './actions';
 import '../contacts/contacts.css';
 
@@ -100,7 +102,7 @@ async function Commissions() {
     <div className="carte tableau-boite"><table className="tableau">
       <thead><tr><th className="tel-non">Date</th><th>Affiliate</th><th className="tel-non">Order</th><th className="nombre">Commission</th><th className="tel-non">Status</th><th className="gestes" /></tr></thead>
       <tbody>{l.map((c) => { const [t, k] = etatCommission(c); return (
-        <tr key={c.id}><td className="small tel-non">{dateCourte(c.created_at)}</td><td><Link className="lien" href={`/studio/contacts/${c.contact_id}`}>{c.nom}</Link><div className="small muted tel-oui">{t}</div></td><td className="tel-non"><Link className="lien" href={`/studio/ventes/${c.sale_id}`}>#{c.number}</Link>{c.adjusts ? <span className="small muted"> refund</span> : null}</td>
+        <tr key={c.id}><td className="small tel-non">{dateCourte(c.created_at)}</td><td><Personne classe="lien" id={c.contact_id} nom={c.nom} email={c.nom} /><div className="small muted tel-oui">{t}</div></td><td className="tel-non"><Link className="lien" href={`/studio/ventes/${c.sale_id}`}>#{c.number}</Link>{c.adjusts ? <span className="small muted"> refund</span> : null}</td>
           <td className="nombre">{montant(Number(c.amount_cents), c.currency)}</td><td className="tel-non"><span className={`badge ${k}`}>{t}</span></td>
           <td className="nombre gestes">{['pending', 'approved'].includes(c.status) && Number(c.amount_cents) > 0 ? <Confirmer action={annulerCommission} champs={{ id: c.id }} label="Cancel" question="Cancel this commission?" oui="Yes, cancel" enCours="Canceling…" classe="btn discret sm" /> : null}</td></tr>
       ); })}</tbody>
@@ -114,9 +116,9 @@ function AVerser({ aVerser }: { aVerser: Awaited<ReturnType<typeof dus>> }) {
     <>
       <div className="carte" style={{ marginBottom: 14 }}>{aVerser.map((d) => (
         <div key={`${d.affiliate_id}${d.currency}`} className="tag-ligne">
-          <div className="t">{d.nom ?? d.email}<div className="small muted" style={{ fontWeight: 400 }}>{d.payout_email ?? d.email} · {d.nombre} {d.nombre === 1 ? 'commission' : 'commissions'}</div></div>
+          <div className="t">{nomMontre(d.nom, d.email)}<div className="small muted" style={{ fontWeight: 400 }}>{estEfface(d.email) ? '' : `${d.payout_email ?? d.email} · `}{d.nombre} {d.nombre === 1 ? 'commission' : 'commissions'}</div></div>
           <b className="tnum">{montant(d.du, d.currency)}</b>
-          <Ajout geste label="Mark as paid" titre={`${montant(d.du, d.currency)} paid to ${d.nom ?? d.email}`} carte={false}>
+          <Ajout geste label="Mark as paid" titre={`${montant(d.du, d.currency)} paid to ${nomMontre(d.nom, d.email)}`} carte={false}>
             <FormAdmin action={marquerVerse} bouton="Record payout"><input type="hidden" name="id" value={d.affiliate_id} /><input type="hidden" name="currency" value={d.currency} /><input type="hidden" name="du" value={d.du} /><label className="champ"><span>Reference <em>(optional)</em></span><input className="input" name="note" maxLength={200} /></label></FormAdmin>
           </Ajout>
         </div>
@@ -133,6 +135,6 @@ async function Verses() {
   if (faits.length === 0) return <div className="carte vide"><b>No payouts yet</b>Each payment you record shows here.</div>;
   return (
     <div className="carte tableau-boite"><table className="tableau"><thead><tr><th>Paid on</th><th>Affiliate</th><th>Reference</th><th className="nombre">Amount</th></tr></thead>
-      <tbody>{faits.map((v) => <tr key={v.id}><td>{dateCourte(v.paid_at)}</td><td>{v.nom}</td><td className="small">{v.note ?? '—'}</td><td className="nombre">{montant(Number(v.amount_cents), v.currency)}</td></tr>)}</tbody></table></div>
+      <tbody>{faits.map((v) => <tr key={v.id}><td>{dateCourte(v.paid_at)}</td><td>{nomMontre(v.nom, v.nom)}</td><td className="small">{v.note ?? '—'}</td><td className="nombre">{montant(Number(v.amount_cents), v.currency)}</td></tr>)}</tbody></table></div>
   );
 }

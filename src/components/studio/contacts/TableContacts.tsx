@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useActionState, useEffect, useState } from 'react';
 import { enLot } from '@/app/studio/contacts/actions';
+import { garderSaisie } from '@/components/garderSaisie';
 import { reprendreCoche } from '@/components/reprendre';
 
 export interface LigneContact { id: string; nom: string; sous: string | null; initiales: string; telephone: string | null; tags: string[]; etat: [string, string] | null; ajoute: string }
@@ -16,7 +17,7 @@ export default function TableContacts({ lignes, tags }: { lignes: LigneContact[]
   const basculer = (id: string) => setChoisis((s) => { const n = new Set(s); if (!n.delete(id)) n.add(id); return n; });
   const toutChoisir = () => setChoisis(tous ? new Set() : new Set(lignes.map((l) => l.id)));
   return (
-    <form action={agir}>
+    <form action={agir} onSubmit={garderSaisie(agir)}>
       {etat.ok && choisis.size === 0 ? <p className="message ok" role="status" style={{ marginBottom: 14 }}>{etat.ok}</p> : null}
       {choisis.size > 0 ? (
         <div className="carte lot">

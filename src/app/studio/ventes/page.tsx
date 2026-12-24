@@ -10,6 +10,7 @@ import { cleStripe, cleWhop, DEVISES, enProduction, lireReglagesVentes, UN_CLIC 
 import FormAdmin from '@/components/FormAdmin';
 import Onglets from '@/components/Onglets';
 import ReglagesPaiements from '@/components/ReglagesPaiements';
+import Personne from '@/components/studio/Personne';
 import GestesAbonnement, { ETAT_ABO } from '@/components/studio/ventes/GestesAbonnement';
 import { enregistrerReglages } from './actions';
 import { ETAT_VENTE, suiteAbo } from './etats';
@@ -62,7 +63,7 @@ async function Commandes({ sp }: { sp: Recherche }) {
           <tbody>{ventes.map((v) => { const [t, k] = ETAT_VENTE[v.status] ?? [v.status, '']; return (
             <tr key={v.id}>
               <td><Link className="lien" href={`/studio/ventes/${v.id}`}>#{v.number}</Link><div className="small muted" style={{ whiteSpace: 'nowrap' }}>{dateCourte(v.at)}</div></td>
-              <td><Link href={`/studio/contacts/${v.contact_id}`}>{v.nom ?? v.email}</Link>{v.nom ? <div className="small muted tel-non">{v.email}</div> : null}</td>
+              <td><Personne id={v.contact_id} nom={v.nom} email={v.email} />{v.nom ? <div className="small muted tel-non">{v.email}</div> : null}</td>
               <td className="tel-non small">{v.offres}</td>
               <td className="tel-non"><span className={`badge ${k}`}>{t}</span>{v.test ? <> <span className="badge">Test</span></> : null}</td>
               <td className="nombre">{montant(v.encaisse - v.rembourse, v.currency)}{v.rembourse > 0 ? <div className="small muted">{montant(v.rembourse, v.currency)} refunded</div> : null}</td>
@@ -95,7 +96,7 @@ async function Abonnements({ sp }: { sp: Recherche }) {
         <div className="carte">{l.map((a) => { const [t, k] = ETAT_ABO[a.status]; return (
           <div key={a.id} className="va-ligne">
             <div className="t"><b><Link href={`/studio/ventes/${a.sale_id}`}>{a.titre}</Link></b>
-              <small><Link href={`/studio/contacts/${a.contact_id}`}>{a.nom ?? a.email}</Link> · {suiteAbo(a)}</small>{a.sync_error ? <small>Not set up in Stripe: {a.sync_error}</small> : null}</div>
+              <small><Personne id={a.contact_id} nom={a.nom} email={a.email} /> · {suiteAbo(a)}</small>{a.sync_error ? <small>Not set up in Stripe: {a.sync_error}</small> : null}</div>
             <span className={`badge ${k}`}>{t}</span>{a.test && enProduction() ? <span className="badge">Test</span> : null}
             <span className="m">{montant(a.amount_cents, a.currency)} <span className="small muted">{chaque(a.interval, a.interval_count)}</span></span>
             <GestesAbonnement a={a} />

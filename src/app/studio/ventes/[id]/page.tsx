@@ -10,6 +10,7 @@ import { PAYS } from '@/lib/studio/tunnels/pays';
 import Ajout from '@/components/Ajout';
 import FormAdmin from '@/components/FormAdmin';
 import Onglets from '@/components/Onglets';
+import Personne from '@/components/studio/Personne';
 import GestesAbonnement, { ETAT_ABO } from '@/components/studio/ventes/GestesAbonnement';
 import { rembourserDebit } from '../actions';
 import { ETAT_VENTE, suiteAbo } from '../etats';
@@ -37,7 +38,7 @@ export default async function Commande({ params, searchParams }: { params: Promi
         <div>
           <h1 className="titre-page">Order #{v.number} <span className={`badge ${ton}`}>{etat}</span>{v.test ? <> <span className="badge">Test</span></> : null}</h1>
           <div className="va-infos">
-            <Link href={`/studio/contacts/${v.contact_id}`}>{v.nom ?? v.email}</Link>{v.nom ? <span>{v.email}</span> : null}<span>{dateHeure(v.paid_at)}</span>
+            <Personne id={v.contact_id} nom={v.nom} email={v.email} />{v.nom ? <span>{v.email}</span> : null}<span>{dateHeure(v.paid_at)}</span>
             {v.tunnel ? <Link href={`/studio/tunnels/${v.tunnel_id}`}>{v.tunnel}</Link> : null}{v.coupon ? <span>Code {v.coupon}</span> : null}{v.affilie ? <span>From affiliate {v.affilie}</span> : null}
           </div>
         </div>

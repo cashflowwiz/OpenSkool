@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { exigerAdmin } from '@/lib/auth';
 import { q } from '@/lib/db';
-import { contactParId, nomComplet, tagsDuContact, tags } from '@/lib/studio/contacts';
+import { contactParId, nomComplet, paiementsAVenir, tagsDuContact, tags } from '@/lib/studio/contacts';
 import { journal } from '@/lib/studio/evenements';
 import { decrireJournal, direSource } from '@/lib/studio/contacts-outils/journal';
 import { champsPersonnalises } from '@/lib/studio/contacts-outils/champs';
@@ -15,6 +15,7 @@ import FormAdmin from '@/components/FormAdmin';
 import BoutonEnvoi from '@/components/BoutonEnvoi';
 import Confirmer from '@/components/Confirmer';
 import Ajout from '@/components/Ajout';
+import Personne from '@/components/studio/Personne';
 import { ajouterTagAction, changerAccord, mettreEnSequence, modifierContact, noter, retirerTagAction, supprimerContact } from '../actions';
 import '../contacts.css';
 import Retour from '@/components/Retour';
@@ -32,14 +33,19 @@ export default async function FicheContact({ params, searchParams }: { params: P
   if (!c) notFound();
   const sp = await searchParams;
   const onglet = ['details', 'orders', 'messages'].includes(sp.onglet ?? '') ? sp.onglet! : 'activity';
-  const [mesTags, tousTags, sequences, [chiffres], affilie] = await Promise.all([
+  const [mesTags, tousTags, sequences, [chiffres], aVenir, affilie] = await Promise.all([
     tagsDuContact(c.id), tags(), sequencesAuChoix(),
-    q<{ commandes: number; messages: number }>(`select (select count(*)::int from sales where contact_id = $1 and status <> 'pending') as commandes,
+    q<{ commandes: number; messages: number; commissions: boolean }>(`select (select count(*)::int from sales where contact_id = $1 and status <> 'pending') as commandes,
+      exists (select 1 from commissions k join affiliates a on a.id = k.affiliate_id where a.contact_id = $1) as commissions,
       (select count(*)::int from messages_out where contact_id = $1) + (select count(*)::int from messages_in where contact_id = $1) as messages`, [c.id]),
+    paiementsAVenir(c.id),
     c.affiliate_id ? q<{ id: string; nom: string | null; email: string | null }>(`select k.id, nullif(trim(coalesce(k.first_name,'') || ' ' || coalesce(k.last_name,'')), '') as nom, k.email from affiliates a join contacts k on k.id = a.contact_id where a.id = $1`, [c.affiliate_id]) : [],
   ]);
   const nom = nomComplet(c);
   const provenance = c.first_touch;
+  // Ce qui reste d'une personne effacée (effacerContact) se dit avant de l'effacer.
+  const restes = [Number(chiffres.commandes) ? 'orders' : '', chiffres.commissions ? 'commissions' : ''].filter(Boolean).join(' and ');
+  const effacer = restes || c.user_id ? `Delete this person?${restes ? ` Their ${restes} stay, without their name.` : ''}${c.user_id ? ' Their members area account stays as it is.' : ''}` : 'Delete this person and their history for good?';
   return (
     <>
       <Retour href="/studio/contacts">Contacts</Retour>
@@ -96,10 +102,11 @@ export default async function FicheContact({ params, searchParams }: { params: P
               {c.source ? <><dt>From</dt><dd>{direSource(c.source)}</dd></> : null}
               {provenance?.utm_source ? <><dt>Source</dt><dd>{[provenance.utm_source, provenance.utm_medium, provenance.utm_campaign].filter(Boolean).join(' / ')}</dd></> : null}
               {provenance?.referrer ? <><dt>Referrer</dt><dd>{provenance.referrer}</dd></> : null}
-              {affilie[0] ? <><dt>Affiliate</dt><dd><Link className="lien" href={`/studio/contacts/${affilie[0].id}`}>{affilie[0].nom ?? affilie[0].email}</Link></dd></> : null}
+              {affilie[0] ? <><dt>Affiliate</dt><dd><Personne classe="lien" id={affilie[0].id} nom={affilie[0].nom} email={affilie[0].email} /></dd></> : null}
             </dl>
           </section>
-          <div><Confirmer action={supprimerContact} champs={{ id: c.id }} label="Delete contact" question={Number(chiffres.commandes) ? 'Delete this person? Their orders stay, without their name.' : 'Delete this person and their history for good?'} classe="btn discret sm" /></div>
+          <div><Confirmer action={supprimerContact} champs={{ id: c.id }} label="Delete contact" question={effacer} classe="btn discret sm"
+            empeche={aVenir ? <>This person still has payments to come. <Link className="lien" href={`/studio/ventes/${aVenir}?onglet=subscriptions`}>End their subscription</Link> before you delete them.</> : null} /></div>
         </aside>
       </div>
     </>

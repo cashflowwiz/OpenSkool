@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { exigerAdmin } from '@/lib/auth';
 import { ilYa } from '@/lib/format';
 import { montant } from '@/lib/studio/argent';
+import { nomMontre } from '@/lib/studio/contacts';
 import { chiffres, devises, premiersPas, serieRevenu, ventesRecentes, type Jours } from '@/lib/studio/tableau';
 import { Coche } from '@/components/icones';
 import Onglets from '@/components/Onglets';
@@ -33,7 +34,7 @@ export default async function Tableau({ searchParams }: { searchParams: Promise<
       <Onglets base="/studio" actif={onglet} onglets={[{ id: 'overview', label: 'Overview' }, { id: 'orders', label: 'Latest orders' }, ...(reste ? [{ id: 'start', label: 'Get started', compte: reste }] : [])]} />
       {onglet === 'overview' ? <Vue jours={jours} devise={devise} monnaies={monnaies} /> : onglet === 'orders' ? (
         recentes.length === 0 ? <div className="carte vide"><b>No orders yet</b>Your first sale shows here.</div> : (
-          <ul className="carte recentes">{recentes.map((v) => <li key={v.id}><Link href={`/studio/ventes/${v.id}`}><b>{v.nom}</b></Link><span className="cents">{montant(v.cents, v.currency)}</span><small>{v.titres}</small><small style={{ textAlign: 'right' }}>{ilYa(v.created_at)}</small></li>)}</ul>
+          <ul className="carte recentes">{recentes.map((v) => <li key={v.id}><Link href={`/studio/ventes/${v.id}`}><b>{nomMontre(v.nom, v.nom)}</b></Link><span className="cents">{montant(v.cents, v.currency)}</span><small>{v.titres}</small><small style={{ textAlign: 'right' }}>{ilYa(v.created_at)}</small></li>)}</ul>
         )
       ) : (
         <><ol className="carte pas">{pas.map((x) => <li key={x.id} className={x.fait ? 'fait' : undefined}><span className="rond">{x.fait ? <Coche size={14} /> : null}</span><div className="t"><b>{x.titre}</b>{x.fait ? null : <small>{x.texte}</small>}</div>{x.fait ? null : x.href.startsWith('https://') ? <a className="btn sm" href={x.href} target="_blank" rel="noopener">{x.bouton}</a> : <Link className="btn sm" href={x.href}>{x.bouton}</Link>}</li>)}</ol>

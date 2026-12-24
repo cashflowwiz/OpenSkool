@@ -1,7 +1,7 @@
 // Les outils des contacts : fichiers CSV, import, effacement, champs personnalisés. Base en mémoire.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { q, one } from '../src/lib/db';
+import { appliquerSchema, q, one } from '../src/lib/db';
 import { lireCsv, cellule } from '../src/lib/studio/contacts-outils/csv';
 import { importerContacts } from '../src/lib/studio/contacts-outils/import';
 import { lireValeur } from '../src/lib/studio/contacts-outils/champs';
@@ -80,6 +80,11 @@ test('effacer : tout part sans achat ; avec un achat, la commande reste, anonyme
   assert.match(reste!.email, /@deleted\.invalid$/);
   assert.deepEqual([reste!.phone, reste!.first_name], [null, null]);
   assert.equal((await one<{ n: number }>(`select count(*)::int as n from events where contact_id = $1`, [b.id]))!.n, 0);
+  // Effacé par une version d'avant : le schéma rejoué retire le nom et l'adresse restés sur sa commande.
+  const v = await one<{ id: string }>(`update sales set shipping = '{"name":"Bob","city":"Lyon","country":"FR"}' where contact_id = $1 returning id`, [b.id]);
+  await q(`insert into checkouts (token_hash, contact_id, sale_id, provider, buyer) values ('bob', $1, $2, 'test', '{"first_name":"Bob"}')`, [b.id, v!.id]);
+  await appliquerSchema();
+  assert.deepEqual(await one(`select s.shipping, c.buyer from sales s join checkouts c on c.sale_id = s.id where s.id = $1`, [v!.id]), { shipping: { country: 'FR' }, buyer: null });
   assert.equal((await enregistrerContact({ email: 'client@example.com' })).cree, true);
 });
 test('une valeur de champ doit convenir à son type', () => {

@@ -108,7 +108,7 @@ export async function mettreEnSequence(_: Etat, f: FormData): Promise<Etat> {
 export async function supprimerContact(f: FormData): Promise<void> {
   await exigerAdmin();
   const c = id(f, 'id');
-  if (c) await effacerContact(c);
+  if (c && !(await effacerContact(c))) redirect(`/studio/contacts/${c}`);
   revalidatePath('/studio/contacts');
   redirect('/studio/contacts');
 }
@@ -118,8 +118,15 @@ export async function enLot(_: Etat, f: FormData): Promise<Etat> {
   const ids = f.getAll('c').filter((v): v is string => typeof v === 'string' && UUID.test(v)).slice(0, 200);
   const geste = txt(f, 'geste', 20), tag = txt(f, 'tag', 60);
   if (ids.length === 0) return { erreur: 'Select at least one contact.' };
-  if (geste === 'supprimer') for (const c of ids) await effacerContact(c);
-  else {
+  const nombre = (x: number) => `${x} ${x > 1 ? 'contacts' : 'contact'}`;
+  if (geste === 'supprimer') {
+    let restent = 0;
+    for (const c of ids) if (!(await effacerContact(c))) restent++;
+    revalidatePath('/studio/contacts');
+    const faits = ids.length - restent;
+    const suite = `${nombre(restent)} still ${restent > 1 ? 'have' : 'has'} payments to come. End ${restent > 1 ? 'their subscriptions' : 'the subscription'} before you delete them.`;
+    return !restent ? { ok: `${nombre(faits)} deleted.` } : faits ? { ok: `${nombre(faits)} deleted. ${suite}` } : { erreur: suite };
+  } else {
     if (!tag) return { erreur: 'Enter a tag.' };
     if (geste === 'retirer') {
       const t = await one<{ id: string }>(`select id from tags where lower(name) = lower($1)`, [tag]);
@@ -128,8 +135,7 @@ export async function enLot(_: Etat, f: FormData): Promise<Etat> {
     } else for (const c of ids) await ajouterTag(c, { name: tag });
   }
   revalidatePath('/studio/contacts');
-  const n = `${ids.length} ${ids.length > 1 ? 'contacts' : 'contact'}`;
-  return { ok: geste === 'supprimer' ? `${n} deleted.` : geste === 'retirer' ? `Tag removed from ${n}.` : `Tag added to ${n}.` };
+  return { ok: `Tag ${geste === 'retirer' ? 'removed from' : 'added to'} ${nombre(ids.length)}.` };
 }
 
 export async function importer(_: Etat, f: FormData): Promise<Etat> {

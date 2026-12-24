@@ -16,7 +16,7 @@ export interface Dons { courses?: string[]; whole_space?: boolean; tags?: string
 
 interface LigneAcces {
   id: string; sale_id: string; title: string; status: string; access_active: boolean; grants: Dons; tags_added: string[]; paid_at: Date | null;
-  contact_id: string; email: string; first_name: string | null; last_name: string | null; user_id: string | null; voulu: boolean;
+  contact_id: string; email: string | null; first_name: string | null; last_name: string | null; user_id: string | null; voulu: boolean;
 }
 
 // L'accès voulu : la ligne est payée, aucun litige n'est ouvert ou perdu sur ses débits, et son abonnement court encore
@@ -25,8 +25,10 @@ const VOULU = `(i.status = 'paid'
   and not exists (select 1 from charge_items ci join charges c on c.id = ci.charge_id where ci.sale_item_id = i.id and c.dispute_status in ('open','lost'))
   and not exists (select 1 from subscriptions a where a.sale_item_id = i.id and a.status = 'canceled'))`;
 
+// Un contact effacé n'a plus d'adresse ; son compte de membre, s'il en avait un, reste celui de cette commande.
 const lire = (id: string) => one<LigneAcces>(
-  `select i.id, i.sale_id, i.title, i.status, i.access_active, i.grants, i.tags_added, i.paid_at, s.contact_id, k.email, k.first_name, k.last_name, k.user_id,
+  `select i.id, i.sale_id, i.title, i.status, i.access_active, i.grants, i.tags_added, i.paid_at, s.contact_id,
+     case when k.deleted_at is null then k.email else (select u.email from orders o join users u on u.id = o.user_id where o.uuid = 've_' || i.id) end as email, k.first_name, k.last_name, k.user_id,
      ${VOULU} as voulu
    from sale_items i join sales s on s.id = i.sale_id join contacts k on k.id = s.contact_id where i.id = $1`, [id]);
 
@@ -61,7 +63,7 @@ async function commandeEspace(l: LigneAcces, ouverte: boolean) {
 async function ouvrir(l: LigneAcces): Promise<void> {
   const a = await commandeEspace(l, true);
   if (a) {
-    if (a.userId) await q(`update contacts set user_id = $2 where id = $1 and user_id is null`, [l.contact_id, a.userId]);
+    if (a.userId) await q(`update contacts set user_id = $2 where id = $1 and user_id is null and deleted_at is null`, [l.contact_id, a.userId]);
     // La notification dans l'espace seulement : le lien d'entrée part avec le reçu.
     await accueillir(a, false);
     for (const p of a.nouveauxProduits) {
