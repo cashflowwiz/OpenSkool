@@ -158,7 +158,7 @@ Time zone and currency: `TIMEZONE` (default UTC) and `CURRENCY` (default USD).
 
 #### Coming from systeme.io
 
-1. In systeme.io, in your profile settings, create a key under *MCP & API keys*.
+1. In systeme.io, in your profile settings, create an API key, not an MCP key, under *MCP & API keys*.
 2. Paste it in admin › Integrations › systeme.io.
 3. Look at what was found, then confirm.
 
@@ -568,7 +568,7 @@ Fuseau horaire et devise : `TIMEZONE` (UTC par défaut) et `CURRENCY` (USD par d
 
 #### Si vous venez de systeme.io
 
-1. Chez systeme.io, dans les réglages de votre profil, créez une clé sous *MCP & API keys*.
+1. Chez systeme.io, dans les réglages de votre profil, créez une clé API, pas une clé MCP, sous *MCP & API keys*.
 2. Collez-la dans admin › Integrations › systeme.io.
 3. Regardez ce qui a été trouvé, puis confirmez.
 

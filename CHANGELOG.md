@@ -18,6 +18,7 @@ Everything published on GitHub, the latest first. OpenFunnel and OpenSkool are t
 - A form keeps the message people see once they sign up, and nothing is added to what it says.
 - Buttons and menus that go down the page still do.
 - The report also names the texts that had to be cut and the links that had to be left out.
+- The import page now says which of systeme.io's two keys to create: an API key, not an MCP key.
 
 ### Your old links open your new pages
 - Connect the domain you had at systeme.io to your OpenFunnel site, and the links to your old pages open the ones you brought over.

@@ -21,7 +21,7 @@ async function poserCle(f: FormData): Promise<string | null> {
   const cle = collee || (await lireReglage('SYSTEME_IO_API_KEY').catch(() => null));
   if (!cle) return 'Paste your systeme.io key.';
   const essai = await essayerCle(cle);
-  if (essai === 'refusee') return 'systeme.io refused this key. Copy it again, or create a new one.';
+  if (essai === 'refusee') return 'systeme.io refused this key. It must be an API key, not an MCP key. Copy it again, or create a new one.';
   if (essai === 'muet') return 'systeme.io isn’t answering. Try again in a few minutes.';
   if (!collee) return null;
   try { await ecrireReglage('SYSTEME_IO_API_KEY', collee); } catch (e) {

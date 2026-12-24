@@ -52,7 +52,7 @@ function ChampCle({ posee }: { posee: boolean }) {
   return (
     <label className="champ"><span>Your systeme.io key</span>
       <input className="input" name="cle" type="password" autoComplete="off" spellCheck={false} maxLength={400} placeholder={posee ? 'Saved' : ''} />
-      <small>Create one in systeme.io, in your profile settings, under <a className="lien" href={PAGE_DES_CLES} target="_blank" rel="noopener noreferrer">MCP &amp; API keys</a>.</small></label>
+      <small>Create an API key in systeme.io, in your profile settings, under <a className="lien" href={PAGE_DES_CLES} target="_blank" rel="noopener noreferrer">MCP &amp; API keys</a>.</small></label>
   );
 }
 async function Depart() {
