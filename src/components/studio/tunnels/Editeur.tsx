@@ -10,7 +10,7 @@ import type { PrixAffiche, Version } from '@/lib/studio/tunnels/etapes';
 import { deplacer, deposer, dupliquer, envoyer, inserer, modifier, ouAjouter, places, positionDe, peutAller, retirer, type Place, type Tenu } from '@/lib/studio/tunnels/edition';
 import type { Cible } from '@/lib/studio/tunnels/depot';
 import { annuler, debuter, poser, refaire } from '@/lib/studio/tunnels/historique';
-import { contient, NOMS_BLOC, nouveauBloc, trouverBloc, TYPES_BLOC, type Bloc, type Page, type TypeBloc } from '@/lib/studio/tunnels/pages';
+import { contient, NOMS_BLOC, nouveauBloc, partiesDe, trouverBloc, TYPES_BLOC, type Bloc, type Page, type TypeBloc } from '@/lib/studio/tunnels/pages';
 import { abandonnerBrouillon, apercuVente, listerVersions, ouvrirVersion, sauverBrouillon, sauverPage } from '@/app/studio/tunnels/actions';
 import { Externe } from '@/components/icones';
 import Rendu, { type ContexteRendu } from './Rendu';
@@ -225,7 +225,7 @@ export default function Editeur(p: PropsEditeur) {
     echeance: p.delaiJours ? p.maintenant + p.delaiJours * 86400e3 : null,
     vente: (b) => (p.prixChoisi || b.type === 'receipt' ? vente : <div className="tp-vide">{b.type === 'checkout' ? 'The order form shows here once a price is chosen.' : 'The offer buttons show here once a price is chosen.'}</div>),
   }), [p, vente]);
-  const outils: OutilsBloc = { etapes: p.etapes.filter((e) => e.id !== p.etapeId), champs: p.champs, prix: p.prix, reglages: p.reglages, prixChoisi: p.prixChoisi, delai: !!p.delaiJours };
+  const outils: OutilsBloc = { etapes: p.etapes.filter((e) => e.id !== p.etapeId), parties: partiesDe(page), champs: p.champs, prix: p.prix, reglages: p.reglages, prixChoisi: p.prixChoisi, delai: !!p.delaiJours };
 
   const permis = (t: TypeBloc) => (t === 'checkout' ? p.genre === 'checkout' && !contient(page, t) : t === 'offer' ? (p.genre === 'upsell' || p.genre === 'downsell') && !contient(page, t) : t === 'receipt' ? p.genre === 'thankyou' && !contient(page, t) : true);
   const pos = bloc ? positionDe(page, bloc.id) : null;

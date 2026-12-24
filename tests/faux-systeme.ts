@@ -17,7 +17,7 @@ const contenu = (subject: string, bodyHtml: string, editorType = 'classic') => (
 let rang = 0;
 type Noeud = O & { enfants?: Noeud[] };
 /** Le HTML d'une page publique : un arbre d'éléments rangé à plat, écrit pour un script. */
-export function pagePublique(noeuds: Noeud[], o: { fichiers?: O; seo?: O; offre?: O; corps?: O; reglages?: O } = {}): string {
+export function pagePublique(noeuds: Noeud[], o: { fichiers?: O; seo?: O; offre?: O; option?: O; corps?: O; reglages?: O; type?: string; langue?: string } = {}): string {
   const entities: Record<string, O> = {};
   const ranger = (n: Noeud, parentId: string | null): string => {
     const { enfants, ...reste } = n, id = String(n.id ?? `e${++rang}`);
@@ -26,24 +26,26 @@ export function pagePublique(noeuds: Noeud[], o: { fichiers?: O; seo?: O; offre?
     return id;
   };
   ranger({ type: 'Body', ...o.corps, enfants: noeuds }, null);
-  const etat = { page: { type: 'page', entities, seo: o.seo ?? {}, globalSettings: o.reglages ?? {} }, files: o.fichiers ?? {}, payment: o.offre ? { offer: JSON.stringify(o.offre) } : {} };
-  return `<!doctype html><html><head><title>x</title></head><body><script>window.__PRELOADED_STATE__ = ${JSON.stringify(etat).replace(/</g, '\\x3c')};</script></body></html>`;
+  const etat = { page: { type: o.type ?? 'page', locale: o.langue ?? 'en', entities, seo: o.seo ?? {}, globalSettings: o.reglages ?? {} }, files: o.fichiers ?? {}, payment: o.offre ? { offer: JSON.stringify(o.offre), offerBump: o.option ? JSON.stringify(o.option) : '%OFFER_BUMP%', offerBumps: o.option ? JSON.stringify([o.option]) : '%OFFER_BUMPS%' } : {} };
+  return `<!doctype html><html><head><title>x</title></head><body><script>window.__PRELOADED_STATE__ = ${JSON.stringify(etat).replace(/</g, '\\x3c').replace(/'/g, "\\'")};</script></body></html>`;
 }
 const texte = (content: string, o: O = {}): Noeud => ({ type: 'Text', content, ...o });
 const titre = (content: string, o: O = {}): Noeud => ({ type: 'Headline', content, fontSize: 48, textAlign: 'center', ...o });
 const section = (...enfants: Noeud[]): Noeud => ({ type: 'Section', enfants });
 
-export const PHOTO = 'https://images.example.com/photo.png', TIRAGE = 'https://images.example.com/print.png';
+export const PHOTO = 'https://images.example.com/photo.png', TIRAGE = 'https://images.example.com/print.png', LISTE = 'https://images.example.com/checklist.png';
 const pages = (): Record<string, string> => ({
   'https://photo.example.com/free-guide': pagePublique([
     section(titre('<h1>Shoot better photos</h1>'), texte('<p>Hi {first_name}, get the <strong>free guide</strong>.</p>'), { type: 'Image', fileId: 1, alt: 'A camera', width: '500px' }),
     section({ type: 'Field', slug: 'first_name', placeholder: 'Your name', optional: true }, { type: 'Field', slug: 'email', placeholder: 'Your email' }, { type: 'Field', slug: 'camera', placeholder: 'Your camera' },
       { type: 'Button', text: 'Send me the guide', action: 'sendForm', redirectionType: 'nextStep', background: 'rgba(200, 30, 30, 1)' }),
   ], { fichiers: { 1: { id: 1, path: PHOTO } }, seo: { title: 'Free photo guide', description: 'Ten tips.', index: true } }),
-  'https://photo.example.com/thanks': pagePublique([section(titre('<h2>Check your inbox</h2>'), { type: 'Button', text: 'See the course', action: 'openUrl', linkUrl: 'https://photo.example.com/the-course' })]),
+  'https://photo.example.com/thanks': pagePublique([section(titre('<h2>Check your inbox</h2>'), { type: 'Button', text: 'See the course', action: 'openUrl', linkUrl: '/the-course' })]),
   'https://photo.example.com/the-course': pagePublique([section(titre('<h1>The photo course</h1>'), { type: 'Button', text: 'Join', action: 'openUrl', linkUrl: 'https://elsewhere.example.org/join' }, { type: 'Survey', text: 'Which camera?' },
     ...['https://photo.example.com/free-guide?late=1', 'https://elsewhere.example.org/closed'].map((redirectUrl) => ({ type: 'Countdown', countdownType: 'delay', delay: { days: 2 }, action: 'redirection', redirectUrl })))]),
-  'https://photo.example.com/12ab34cd-f18f5ca3-719ea6ee': pagePublique([section(titre('<h1>Order</h1>'), { type: 'Checkbox', content: '<p>I accept the <a href="https://example.com/terms">terms of sale</a></p>' }, { type: 'PaymentButton', text: 'Pay now' })], { offre: { pricePlans: [{ id: 31 }, { id: 33 }] } }),
+  'https://photo.example.com/12ab34cd-f18f5ca3-719ea6ee': pagePublique([section(titre('<h1>Order</h1>'), { type: 'Checkbox', content: '<p>I accept the <a href="https://example.com/terms">terms of sale</a></p>' }, 
+    { type: 'OrderBump', title: 'Yes, add the checklist', enfants: [{ type: 'Row', enfants: [{ type: 'Column', size: 4, enfants: [{ type: 'Image', externalUrl: LISTE }] }, { type: 'Column', size: 8, enfants: [texte('<p>Don\'t forget a <strong>thing</strong>.</p>'), { type: 'BulletList', content: '<ul><li>Light</li><li>Focus</li></ul>' }] }] }] },
+    { type: 'PaymentButton', text: 'Pay now' })], { offre: { pricePlans: [{ id: 31 }, { id: 33 }] }, option: { id: 64, pricePlans: [{ id: 43 }] } }),
   'https://photo.example.com/one-more': pagePublique([section(titre('<h1>One more thing</h1>'), { type: 'UpsellAgreeButton', text: 'Yes please' }, { type: 'UpsellDisagreeButton', text: 'No thanks' })]),
   'https://photo.example.com/90ab12cd': pagePublique([section(titre('<h1>Thank you</h1>'), { type: 'OrderSummary' })]),
 });
@@ -60,6 +62,7 @@ export function compteEssai(): Compte {
   ], pricePlans: [formule(31, { name: 'One payment' }), formule(32, { name: 'Monthly', type: 'subscription', amount: 900, recurringOptions: { trialPeriod: 7, trialInterval: 'day', interval: 'month', intervalCount: 1, limitOfPayments: null } }),
     formule(33, { name: 'Three payments', type: 'limited_subscription', amount: 2000, recurringOptions: { trialPeriod: 0, trialInterval: 'day', interval: 'month', intervalCount: 1, limitOfPayments: 3 } })] };
   const passe = { id: 22, name: 'Community pass', source: 'digital-store', confirmationEmailId: 131, resources: [{ type: 'community_access', value: '5' }], pricePlans: [formule(34, { currency: 'xof' })] };
+  const memo = { id: 23, name: 'Checklist', source: 'digital-store', resources: [], pricePlans: [formule(40, { name: 'On its own', amount: 1700 }), formule(43, { name: 'With an order', amount: 700 })] };
   const tirage = { id: 41, name: 'Print', description: 'A print.', currency: 'usd', price: 2500, limitStock: true, stock: 5, weight: 0, shippingFeesDisabled: true, images: [904, 905], pricePlan: formule(35, { amount: 2500 }),
     productVariants: [{ id: 'b1f0-wide', sku: 'W', price: 4500, stock: 0, imageId: 905, pricePlan: formule(37, { amount: 4500 }), productOptionValues: [{ value: 'Wide' }] }, { id: 'b1f0-small', sku: 'S', price: 2500, stock: 3, imageId: null, pricePlan: formule(35, { amount: 2500 }), productOptionValues: [{ value: 'Small' }] }, { id: 'b1f0-large', sku: 'L', price: 3500, stock: 2, imageId: null, pricePlan: formule(36, { amount: 3500 }), productOptionValues: [{ value: 'Large' }] }] };
   const epuise = { id: 42, name: 'Old print', description: null, currency: 'usd', price: 1500, limitStock: true, stock: 0, weight: 300, shippingFeesDisabled: false, images: [999], pricePlan: formule(38, { amount: 1500 }), productVariants: [] };
@@ -100,9 +103,9 @@ export function compteEssai(): Compte {
       '/community/memberships': [1, 3, 100, 6, 9999].map((contact, i) => ({ id: 301 + i, community: { id: 5, name: 'Photo club', domainName: 'photo.example.com', path: 'club' }, contact: { id: contact } })),
       '/files': [{ id: 901, name: 'Workbook.pdf', type: 'document', source: 'membership', url: 'https://files.example.com/workbook.pdf' }, { id: 902, name: 'Presets.zip', type: 'document', source: 'digital_product_resource', url: 'https://files.example.com/presets.zip' },
         { id: 903, name: 'cover.png', type: 'image', source: 'funnel', url: PHOTO }, { id: 904, name: 'print.png', type: 'image', source: 'product', url: TIRAGE }],
-      '/payment/digital-products': [{ id: 21, name: 'Photo course', source: 'digital-store' }, { id: 22, name: 'Community pass', source: 'digital-store' }],
+      '/payment/digital-products': [{ id: 21, name: 'Photo course', source: 'digital-store' }, { id: 22, name: 'Community pass', source: 'digital-store' }, { id: 23, name: 'Checklist', source: 'digital-store' }],
       '/payment/physical-products': [{ id: 41, name: 'Print' }, { id: 42, name: 'Old print' }],
-      '/payment/price-plans': [31, 32, 33, 34, 35, 36, 37, 38, 39].map((id) => formule(id)),
+      '/payment/price-plans': [31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 43].map((id) => formule(id)),
       '/payment/coupons': [
         { id: 51, innerName: 'Welcome', code: 'WELCOME10', discountAmount: 10, discountType: 'percent', expirationDate: null, limitOfUse: 100, active: true },
         { id: 52, innerName: 'Odd', code: 'été !', discountAmount: 10, discountType: 'percent', expirationDate: null, limitOfUse: null, active: true },
@@ -122,10 +125,11 @@ export function compteEssai(): Compte {
     fiches: {
       '/school/courses/11': cours,
       '/school/courses/12': { id: 12, name: 'Coming soon', description: null, path: 'coming-soon', image: null, locale: 'en_US', issueCertificateUponCompletion: false, emailRemindersEnabled: false, coursePublicUrl: 'https://photo.example.com/school/course/coming-soon', salesFunnelStepId: 9999, embeddedCode: null },
-      '/payment/digital-products/21': numerique, '/payment/digital-products/22': passe, '/payment/physical-products/41': tirage, '/payment/physical-products/42': epuise,
-      '/payment/offers/61': { id: 61, digitalProductId: 21, physicalProductId: null, bumps: [62, 63], coupons: [51], saleLimit: null, saleSettings: { paymentMethods: ['stripe:card', 'stripe:applepay', 'stripe:klarna', 'paypal-rest', 'paypal-soap', 'new-one'] } },
+      '/payment/digital-products/21': numerique, '/payment/digital-products/22': passe, '/payment/digital-products/23': memo, '/payment/physical-products/41': tirage, '/payment/physical-products/42': epuise,
+      '/payment/offers/61': { id: 61, digitalProductId: 21, physicalProductId: null, bumps: [62, 63, 64], coupons: [51], saleLimit: null, saleSettings: { paymentMethods: ['stripe:card', 'stripe:applepay', 'stripe:klarna', 'paypal-rest', 'paypal-soap', 'new-one'] } },
       '/payment/offers/62': { id: 62, digitalProductId: null, physicalProductId: 41, bumps: [], coupons: [], saleLimit: null },
       '/payment/offers/63': { id: 63, digitalProductId: 22, physicalProductId: null, bumps: [], coupons: [], saleLimit: null },
+      '/payment/offers/64': { id: 64, digitalProductId: 23, physicalProductId: null, bumps: [], coupons: [], saleLimit: null },
       '/mailing/campaign-steps/101': { id: 101, content: contenu('Hello {first_name}', `<p>Welcome! <a href="https://photo.example.com/the-course">See the course</a></p><p><img src="${PHOTO}" alt="Camera"></p>`), state: { isActive: true, position: 1 }, activation: { afterStepId: null, delay: { value: 0, unit: 'day' }, sendAtLocalTime: null, skipWeekdays: [] } },
       '/mailing/campaign-steps/102': { id: 102, content: contenu('Day two', '<p>Still here?</p>', 'visual'), state: { isActive: false, position: 2 }, activation: { afterStepId: 101, delay: { value: 1, unit: 'day' }, sendAtLocalTime: '09:00', skipWeekdays: ['saturday', 'sunday'] } },
       '/mailing/newsletters/111': { id: 111, content: contenu('Spring news', '<p>It is spring, {nickname}.</p>'), state: { isSent: false } },
@@ -137,7 +141,7 @@ export function compteEssai(): Compte {
       '/automation/rules/124': regle(124, [{ type: 'booking_created', details: { bookingEventId: 5 } }], [{ type: 'add_tag', details: { tagId: 1 } }]),
       '/automation/rules/125': regle(125, [{ type: 'tag_removed', details: { tagId: 999 } }], [{ type: 'add_tag', details: { tagId: 1 } }]),
     },
-    pages: pages(), images: { [PHOTO]: PNG, [TIRAGE]: PNG },
+    pages: pages(), images: { [PHOTO]: PNG, [TIRAGE]: PNG, [LISTE]: PNG },
   };
 }
 /** La plus petite image PNG qui soit. */

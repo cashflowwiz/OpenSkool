@@ -13,6 +13,10 @@ Everything published on GitHub, the latest first. OpenFunnel and OpenSkool are t
 - In your emails, links that carry the reader's email address or another detail now work here too.
 - Products keep their image and their stock. One that was sold out stays sold out.
 - A countdown that opens another page when it ends still does, and a course keeps the link to its sales page.
+- An order bump keeps its own price, its words and its image.
+- Older sign-up forms, forms made in one piece, two-step order forms and the text around a list come over too.
+- A form keeps the message people see once they sign up, and nothing is added to what it says.
+- Buttons and menus that go down the page still do.
 - The report also names the texts that had to be cut and the links that had to be left out.
 
 ### Your old links open your new pages
@@ -29,6 +33,8 @@ Everything published on GitHub, the latest first. OpenFunnel and OpenSkool are t
 - On phones, a logo or an icon keeps the size it has on a computer. It used to shrink with the screen.
 - A yellow or light blue button keeps its color on a white page. It used to turn black.
 - At the checkout, everyone now sees the image of an order bump. Before, only people who were logged in did.
+- A button can now lead to a part of its own page, such as the form further down.
+- The text of an order bump keeps its line breaks.
 
 ### Stop selling an offer for a while
 - Set its sales limit to 0. The checkout then says *Sold out*, until you change it.

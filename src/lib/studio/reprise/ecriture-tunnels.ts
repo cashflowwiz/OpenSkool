@@ -6,7 +6,8 @@ import { q } from '../../db';
 import { slugifier } from '../../format';
 import { enregistrerPage, enregistrerPrix, lireEtapes, lireTunnel, majReglages, slugTunnelLibre } from '../tunnels/etapes';
 import { pageModele, type Genre, type Modele } from '../tunnels/modeles';
-import type { Bloc } from '../tunnels/pages';
+import { tousLesBlocs, type Bloc } from '../tunnels/pages';
+import { raccrocher } from './ancres';
 import { creer, element, enfants, ranger, un, type Contexte } from './base';
 import type { EtapeLue } from './lecture';
 import { arriveeDe, arrivees, imagesIci, reecrire, suivre, type Arrivee } from './liens';
@@ -97,12 +98,14 @@ export const unePage = (x: Contexte) => un<EtapeLue>(x, 'step', async (l) => {
 
   if (d.blocks) {
     const [vers, images] = await Promise.all([arrivees(), imagesIci()]);
-    let blocks = replacer(d.blocks, { tunnel: etape.funnel_id, vers, images, carnet });
+    // Un bloc laissé de côté pouvait être l'arrivée d'un bouton.
+    const tenir = (b: Bloc[]) => { const ids = new Set([...tousLesBlocs(b)].map((x) => x.id)); return raccrocher(b, (id) => (ids.has(id) ? id : null), carnet); };
+    let blocks = tenir(replacer(d.blocks, { tunnel: etape.funnel_id, vers, images, carnet }));
     for (let n = 0; n < 50; n++) {
       const r = await enregistrerPage(id, { blocks, style: d.style }, null);
       if (r.ok || !r.bloc) break;
       carnet.noter('element', r.erreur);
-      blocks = sans(blocks, r.bloc);
+      blocks = tenir(sans(blocks, r.bloc));
     }
     if (d.reglages) {
       const { redirect_url: suite, ...reglages } = d.reglages;
@@ -119,7 +122,7 @@ export const unePage = (x: Contexte) => un<EtapeLue>(x, 'step', async (l) => {
 });
 
 async function vendre(id: string, genre: Genre, d: EtapeLue, carnet: Carnet): Promise<void> {
-  const produits = [d.produit, ...d.options].filter((p): p is string => p !== null);
+  const produits = [d.produit, ...d.options.map((o) => o.produit)].filter((p): p is string => p !== null);
   const prix = await q<PrixConnu & { produit: string }>(
     `select i.parent_id as produit, p.id, i.data->>'plan' as plan, p.currency as devise, i.data ? 'epuise' as epuise from import_items i join prices p on p.id = i.local_id join offers o on o.id = p.offer_id
      where i.kind = 'price' and i.parent_id = any($1::text[]) and p.archived_at is null and o.archived_at is null order by p.position`, [produits]);

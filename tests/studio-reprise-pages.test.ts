@@ -104,6 +104,8 @@ test('un gros texte est un titre, et une liste garde ses numéros et ses liens',
   assert.match(markdownVersHtml(blocDe(p, 'text', 2)!.md), /<ol start="3">/);
   assert.equal(blocDe(p, 'text', 3)!.md, '- With a [link](https://example.com/a)');
   assert.deepEqual(codes(p), ['titre_lien']);
+  const q = page([{ type: 'Headline', content: '<h2>By paying, you agree to our <a href="https://example.com/terms">terms</a></h2>', fontSize: 16, textAlign: 'center' }], 'sales');
+  assert.deepEqual([types(q.blocks), blocDe(q, 'text')!.md, blocDe(q, 'text')!.align, codes(q)], [['text'], 'By paying, you agree to our [terms](https://example.com/terms)', 'center', []], 'un petit titre garde son lien');
 });
 
 test('chaque pièce plus rare devient la nôtre la plus proche, ou se signale', () => {
@@ -134,6 +136,133 @@ test('chaque pièce plus rare devient la nôtre la plus proche, ou se signale', 
   const etat = etatDeLaPage(pagePublique([mots('Read <span popupid="fen">the terms</span>')]))!;
   Object.assign((etat.page as { entities: Record<string, unknown> }).entities, { fen: { id: 'fen', type: 'Popup', title: 'Terms', childIds: ['t'] }, t: { id: 't', type: 'Text', content: 'Our terms', parentId: 'fen' } });
   assert.deepEqual(codes(traduirePage(etat, { genre: 'sales', champs: new Map(), personnel: (t) => t })), ['fenetre_perdue']);
+});
+
+test('ce qui se voit seul dans sa colonne reste, ou se signale', () => {
+  const p = page([
+    { type: 'Row', enfants: [{ type: 'Column', size: 6, enfants: [{ type: 'Countdown', countdownType: 'delay', delay: { days: 1 } }] }, { type: 'Column', size: 6, enfants: [mots('Doors close soon')] }] },
+    section({}, { type: 'BookingCalendar', enfants: [{ type: 'BookingCalendarForm', enfants: [mots('Pick a time')] }] }),
+    section({}, { type: 'ContactUsForm', enfants: [mots('Write to us')] }),
+    section({}, { type: 'ContentBox', header: { title: 'What you get' } }), section({}, { type: 'ContentBox', header: { title: 'Hidden', visibility: false } }),
+    { type: 'Faq', enfants: [{ type: 'FaqItem', title: 'Can I come?' }] },
+  ], 'sales');
+  assert.deepEqual(types(p.blocks), [['columns', ['countdown'], ['text']], ['section', 'text'], ['section', 'text'], ['section', 'heading'], 'faq']);
+  assert.deepEqual(p.notes.map((n) => [n.c, n.v]), [['element', 'booking calendar'], ['element', 'contact us form']], 'le calendrier et le formulaire de contact se perdent, leurs mots restent');
+});
+
+test('un élément fait il y a longtemps se lit comme ceux d\'aujourd\'hui', () => {
+  const p = page([
+    { type: 'FORM_INPUT', options: { slug: 'email', placeholder: 'Your email' }, styles: {} }, { type: 'FORM_INPUT', options: { slug: 'first_name', placeholder: 'Your name', optional: true }, styles: {} },
+    { type: 'BUTTON', options: { text: 'Send it', action: 'sendForm', redirectionType: 'nextStep' }, styles: { background: 'rgba(200, 30, 30, 1)', fontSize: '20px' } },
+  ]);
+  const f = blocDe(p, 'optin')!;
+  assert.deepEqual([types(p.blocks), f.button, f.fields.map((x) => [x.name, x.label, x.required])], [['optin'], 'Send it', [['email', 'Your email', true], ['first_name', 'Your name', false]]]);
+  assert.deepEqual([p.style.accent, codes(p)], ['#c81e1e', []]);
+});
+
+test('un formulaire d\'un seul tenant garde ses questions, ses cases, son bouton et ce qu\'il dit une fois envoyé', () => {
+  const formulaire = (action: Record<string, unknown>, ...plus: Record<string, unknown>[]): Element => ({
+    type: 'OptInForm', layout: 'one_column', action, buttonCommonStyles: { background: 'rgba(200, 30, 30, 1)' },
+    subEntities: [
+      { type: 'field', slug: 'first_name', label: 'Your first name', placeholder: 'Ann', optional: true }, { type: 'field', slug: 'email', placeholder: 'Your email' }, { type: 'field', slug: 'camera', placeholder: 'Your camera' },
+      ...plus, { type: 'checkbox', content: '<p>Send me the <a href="https://example.com/news">news</a></p>' }, { type: 'recaptcha', slug: 'recaptcha' }, { type: 'submit_button', text: 'Get the guide', subText: 'Free' },
+    ],
+  });
+  const p = page([{ type: 'Field', slug: 'phone_number', placeholder: 'Phone' }, formulaire({ redirectionType: 'none', successOptInScreen: { headingText: 'All set!', text: 'Check your inbox.' } }), { type: 'Button', text: 'Call me', action: 'sendForm' }]);
+  const [f, g] = p.blocks.filter((b) => b.type === 'optin');
+  assert.deepEqual([types(p.blocks), f.button, f.note, f.fields.map((x) => [x.name, x.label, x.required])],
+    [['optin', 'text', 'optin'], 'Get the guide', 'Free Send me the news', [['first_name', 'Your first name', false], ['email', 'Your email', true], ['custom:camera', 'Your camera', true]]]);
+  assert.deepEqual([g.button, g.fields.map((x) => x.name)], ['Call me', ['phone', 'email']], 'une question posée sur la page reste à l\'autre formulaire');
+  assert.deepEqual([p.reglages.after_optin, p.reglages.message, p.style.accent, codes(p)], ['message', 'All set!\nCheck your inbox.', '#c81e1e', ['case_a_cocher']]);
+  const q = page([formulaire({ redirectionType: 'customUrl', urlRedirect: 'https://example.com/next' }, { type: 'dropdown', label: 'Your level', optionsConfig: { source: 'pageOnly', pageOnly: { options: [{ id: '1', label: 'New' }] } } })]);
+  assert.deepEqual([q.reglages.after_optin, q.reglages.redirect_url, q.notes.map((n) => [n.c, n.v])], ['url', 'https://example.com/next', [['champ_formulaire', 'Your level'], ['case_a_cocher', undefined]]]);
+  // Le bouton d'avant porte lui-même ses mots de fin.
+  assert.equal(page([{ type: 'Field', slug: 'email' }, { type: 'Button', action: 'sendForm', redirectionType: 'none', optInSuccessText: 'See you soon' }]).reglages.message, 'See you soon');
+});
+
+test('une page ne dit que ce que disait l\'originale, et une page dans une autre langue se signale', () => {
+  const noeuds: Element[] = [{ type: 'Text', html: '<p>Bienvenue</p>', content: '' }, { type: 'Field', slug: 'email', placeholder: 'Votre e-mail' }, { type: 'Button', text: 'Envoyer', action: 'sendForm' }];
+  const p = page(noeuds, 'optin', { langue: 'fr' });
+  assert.deepEqual([types(p.blocks), blocDe(p, 'text')!.md, blocDe(p, 'optin')!.note, codes(p)], [['text', 'optin'], 'Bienvenue', '', ['page_langue']]);
+  assert.deepEqual([codes(page(noeuds)), codes(page([noeuds[0]], 'sales', { langue: 'fr' }))], [[], []], 'en anglais, ou sans rien de nos mots, il n\'y a rien à dire');
+  // Un texte vide garde souvent un reste de code : une colonne qui n'a que lui est vide.
+  const vide = page([{ type: 'Row', enfants: [{ type: 'Column', size: 6, enfants: [{ type: 'Text', content: '<p><br></p>', html: '<p dir="ltr"><br></p>' }] }, { type: 'Column', size: 6, enfants: [mots('Alone')] }] }], 'sales');
+  assert.deepEqual(types(vide.blocks), types(page([{ type: 'Row', enfants: [{ type: 'Column', size: 6, enfants: [] }, { type: 'Column', size: 6, enfants: [mots('Alone')] }] }], 'sales').blocks));
+});
+
+test('un bouton, un menu ou un lien qui descend dans la page y descend encore', () => {
+  const vers = (cible: string, text = cible, o: Omit<Element, 'type'> = {}): Element => ({ type: 'Button', text, action: 'openUrl', linkUrl: cible, ...o });
+  const formulaire: Element[] = [{ type: 'Field', slug: 'email', placeholder: 'Your email' }, { type: 'Button', text: 'Send', action: 'sendForm' }];
+  const noeuds: Element[] = [
+    section({}, { type: 'Menu', menuItems: [{ text: 'Prices', link: '#section-prix' }, { text: 'Gone', link: '#section-gone' }, { text: 'Join', link: 'https://photo.example.com/home/#form-1' }] },
+      vers('#form-1'), vers('https://photo.example.com/home?x=1#titre'), vers('#section-prix'), vers('#code'), mots('See <a href="#section-prix">the prices</a> or <a href="#section-gone">the rest</a>.')),
+    section({ htmlAttrId: 'section-prix' }, mots('Ten dollars.'), { type: 'Headline', content: '<h2>All of it</h2>', htmlAttrId: 'titre' }),
+    section({}, mots('Before'), { type: 'RawHtml', html: '<script>x()</script>', htmlAttrId: 'code' }),
+    section({ htmlAttrId: 'form-1' }, ...formulaire),
+  ];
+  const lire = (n: Element[], genre: ContextePage['genre'] = 'sales') => traduirePage(etatDeLaPage(pagePublique(n))!, { genre, champs: new Map(), personnel: (t) => t, adresse: 'https://photo.example.com/home' });
+  const p = lire(noeuds), [, prix, code, form] = p.blocks, titre = blocDe(p, 'heading')!;
+  assert.ok(prix.type === 'section' && code.type === 'section' && form.type === 'section');
+  assert.equal(blocDe(p, 'text')!.md, `[Prices](#b-${prix.id})\u00a0· [Join](#b-${form.id})`);
+  assert.deepEqual([...tousLesBlocs(p.blocks)].flatMap((b) => (b.type === 'button' ? [[b.action, b.block]] : [])), [['block', form.id], ['block', titre.id], ['block', prix.id], ['block', code.id]], 'ce qui n\'est pas repris mène à ce qui l\'entourait');
+  assert.equal(blocDe(p, 'text', 1)!.md, `See [the prices](#b-${prix.id}) or the rest.`);
+  assert.match(markdownVersHtml(blocDe(p, 'text', 1)!.md), new RegExp(`<a href="#b-${prix.id}"[^>]*>the prices</a>`));
+  assert.deepEqual(p.notes.map((n) => [n.c, n.v, n.n]), [['lien_perdu', '#section-gone', 2], ['code', undefined, undefined]]);
+  assert.deepEqual(lirePage({ blocks: p.blocks, style: p.style }).problemes, []);
+  // Sans lien valable, un bouton mène au formulaire de la page ; sans formulaire, à l'étape suivante. Les deux se disent.
+  for (const sansLien of [vers('#', 'Join'), vers('', 'Join'), vers('#section-gone', 'Join'), { type: 'Button', text: 'Join', action: 'showPopup', popup: 'gone' }]) {
+    const q = lire([sansLien, ...formulaire], 'optin'), b = blocDe(q, 'button')!;
+    assert.deepEqual([b.action, b.block, codes(q)], ['block', blocDe(q, 'optin')!.id, ['bouton_lien']]);
+    const r = lire([sansLien]);
+    assert.deepEqual([blocDe(r, 'button')!.action, 'block' in blocDe(r, 'button')!, codes(r)], ['next', false, ['bouton_lien']]);
+  }
+});
+
+test('ce qui suit un formulaire reste ce que voulait l\'original', () => {
+  const suite = (o: Omit<Element, 'type'>) => { const { after_optin: ou, redirect_url: url, double_optin: deux } = page([{ type: 'Field', slug: 'email' }, { type: 'Button', text: 'Send', action: 'sendForm', ...o }]).reglages; return [ou, url, deux]; };
+  assert.deepEqual(suite({ redirectionType: 'nextStep' }), ['next', undefined, undefined]);
+  assert.deepEqual(suite({ redirectionType: 'customUrl', urlRedirect: 'https://example.com/a' }), ['url', 'https://example.com/a', undefined]);
+  assert.deepEqual(suite({ redirectionType: 'customUrl', urlRedirect: '' }), ['message', undefined, undefined], 'sans adresse, le visiteur reste sur la page');
+  assert.deepEqual(suite({ redirectionType: 'nextStep', doubleOptIn: true }), ['next', undefined, true]);
+});
+
+test('ce qui est écrit autour d\'une liste reste, dans l\'ordre', () => {
+  const liste = (content: string) => page([{ type: 'BulletList', content }], 'sales').blocks.map((b) => (b.type === 'bullets' ? b.items : b.type === 'text' && b.md));
+  assert.deepEqual(liste('<p><b>Inside:</b></p><ul><li>One</li><li>Two</li></ul><p>Worth $200</p>'), ['**Inside:**', ['One', 'Two'], 'Worth $200']);
+  assert.deepEqual(liste('<ul><li>One</li></ul><p>&nbsp;</p><ul><li>Two</li></ul>'), [['One', 'Two']], 'deux listes que rien ne sépare n\'en font qu\'une');
+  assert.deepEqual(liste('<div>Only words</div>'), ['Only words']);
+  assert.deepEqual(liste('<ul><li>One<ul><li>Deeper</li></ul></li></ul><p>After</p>').at(-1), 'After');
+});
+
+test('un bon de commande en deux temps garde sa place et ses mots', () => {
+  const p = page([
+    mots('Before'),
+    { type: 'TwoStepPaymentForm', enfants: [
+      { type: 'TwoStepPaymentFormStep', headline: 'Step 1', buttonText: 'Next', enfants: [{ type: 'Field', slug: 'email' }, mots('Free shipping')] },
+      { type: 'TwoStepPaymentFormStep', headline: 'Step 2', buttonText: 'Order now', buttonSubText: 'No hidden fees', footerText: 'Secure payment', enfants: [{ type: 'PaymentMethod' }, { type: 'WaiverCheckbox', content: '<p>I waive my right</p>' }, { type: 'PaymentButton', text: 'Second button' }] },
+    ] },
+    mots('After'),
+  ], 'checkout');
+  assert.deepEqual(types(p.blocks), ['text', 'text', 'checkout', 'text', 'text']);
+  assert.deepEqual([blocDe(p, 'text', 1)!.md, blocDe(p, 'text', 3)!.md], ['Free shipping', 'After']);
+  assert.match(blocDe(p, 'text', 2)!.md, /I waive my right/);
+  assert.deepEqual(codes(p), ['case_a_cocher']);
+  const seul = page([{ type: 'PaymentButton', text: 'Pay', subText: '30 days to *change* your mind' }], 'checkout');
+  assert.deepEqual([types(seul.blocks), blocDe(seul, 'text')!.md], [['checkout', 'text'], '30 days to \\*change\\* your mind']);
+});
+
+test('l\'option d\'un bon de commande garde ses mots et son image', () => {
+  const option = (...enfants: Element[]): Element => ({ type: 'OrderBump', title: 'Yes, add it', enfants });
+  const p = page([
+    option(rangee([4, { type: 'Image', externalUrl: 'https://img.example.com/pack.png' }], [8, mots('It\'s <b>half price</b>.<br>Today.'), { type: 'BulletList', content: '<ul><li>One</li><li>Two</li></ul>' }])),
+    option(mots('A second one')), { type: 'PaymentButton', text: 'Pay' },
+  ], 'checkout', { offre: { id: 1, pricePlans: [{ id: 31 }] }, option: { id: 64, pricePlans: [{ id: 43 }] } });
+  assert.deepEqual(p.option, { offre: '64', titre: 'Yes, add it', texte: 'It\'s half price.\nToday.\n• One\n• Two', image: 'https://img.example.com/pack.png' });
+  assert.deepEqual([types(p.blocks), codes(p), p.prix, [...p.prixOptions]], [['checkout'], [], ['31'], [['64', '43']]], 'elle ne reste pas en double dans la page');
+  const longue = page([option(mots('word '.repeat(200)), { type: 'Video', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' })], 'checkout');
+  assert.equal(longue.option!.texte.length <= 600 && longue.option!.texte.length > 550, true);
+  assert.deepEqual(codes(longue).sort(), ['element', 'texte_coupe']);
+  assert.equal(page([option(mots('Nowhere to sell it'))], 'sales').option, null);
 });
 
 test('un tableau de valeurs reste un tableau, sauf dans un e-mail', () => {
@@ -199,11 +328,28 @@ test('ce qui est coupé ou n\'a pas d\'adresse se dit', () => {
   assert.deepEqual(p.notes.map((n) => [n.c, n.v?.slice(0, 40), n.n]), [
     ['lien_perdu', '#prices', 2], ['lien_perdu', '/terms', undefined], ['texte_coupe', 'x'.repeat(40), undefined], ['element', 'language switcher', undefined], ['video_absente', undefined, undefined], ['element', 'countdown in an answer', undefined],
   ]);
+  const relatifs = [mots('See <a href="/terms">terms</a>, <a href="bio?x=1">bio</a>, <a href="example.com/x">x</a> and <a href="0612345678">call</a>'), { type: 'Button', text: 'Go', action: 'openUrl', linkUrl: '/shop' }];
+  const q = traduirePage(etatDeLaPage(pagePublique(relatifs))!, { genre: 'sales', champs: new Map(), personnel: (t) => t, adresse: 'https://photo.example.com/school/home' });
+  assert.deepEqual([blocDe(q, 'text')!.md, blocDe(q, 'button')!.url], ['See [terms](https://photo.example.com/terms), [bio](https://photo.example.com/school/bio?x=1), x and call', 'https://photo.example.com/shop'], 'un lien sans nom de site part de celui de la page');
+  assert.deepEqual(q.notes.map((n) => [n.c, n.v]), [['lien_perdu', 'example.com/x'], ['lien_perdu', '0612345678']]);
   const vente = (genre: ContextePage['genre'], n: number) => {
     const carnet = new Carnet(), prix = Array.from({ length: n }, (_, i) => ({ id: `p${i}`, plan: `${i}`, devise: 'usd' }));
     return [ceQueVend(genre, { produit: '1', prix: [], options: [] }, () => prix, () => 'Pack', carnet)?.main.length, carnet.notes().map((x) => x.c)];
   };
   assert.deepEqual([vente('checkout', 10), vente('checkout', 11), vente('upsell', 1), vente('upsell', 2)], [[10, []], [10, ['commande_trop']], [1, []], [1, ['commande_trop']]]);
+  // Les prix d'une page qui n'a rien dit se proposent, et le disent. Un prix qu'elle montrait et qui n'est pas là ne se remplace pas.
+  const deux = [{ id: 'a', plan: '1', devise: 'usd' }, { id: 'b', plan: '2', devise: 'usd' }];
+  const vendu = (produit: string, prix: string[], option: string | null) => {
+    const carnet = new Carnet(), v = ceQueVend('checkout', { produit, prix, options: [{ produit: 'd2', prix: option }] }, (p) => (p === 'd2' ? [{ id: 'c', plan: '3', devise: 'usd' }, { id: 'd', plan: '4', devise: 'usd' }] : deux), () => 'Pack', carnet);
+    return [v?.main, v?.bumps.map((b) => b.price_id), carnet.notes().map((x) => x.c)];
+  };
+  assert.deepEqual(vendu('d1', ['2'], '4'), [['b'], ['d'], []]);
+  assert.deepEqual(vendu('d1', [], '4'), [['a', 'b'], ['d'], ['commande_devinee']]);
+  assert.deepEqual(vendu('p1', [], null), [['a', 'b'], ['c'], ['commande_devinee']], 'les versions d\'un produit physique se montrent toutes ; l\'option, elle, est devinée');
+  assert.deepEqual(vendu('d1', ['2'], '9'), [['b'], [], ['ajout_perdu']]);
+  const taille = (option: string | null) => { const carnet = new Carnet(); return [ceQueVend('checkout', { produit: 'd1', prix: ['1'], options: [{ produit: 'p2', prix: option }] }, (p) => (p === 'd1' ? deux : [{ id: 's', plan: '5', devise: 'usd', epuise: true }, { id: 'm', plan: '6', devise: 'usd' }, { id: 'l', plan: '7', devise: 'usd' }]), () => 'Shirt', carnet)?.bumps[0].price_id, carnet.notes().map((x) => x.c)]; };
+  assert.deepEqual([taille('7'), taille('8'), taille(null)], [['l', []], ['m', ['commande_trop']], ['m', ['commande_trop']]], 'un produit physique en option n\'a qu\'une version ici');
+  assert.deepEqual(vendu('d1', ['9'], '4'), [undefined, undefined, ['commande_prix']]);
   // Une chose trop détaillée se compte encore, sans être nommée.
   const plein = new Carnet();
   for (let i = 0; i < 100; i++) plein.noter('element', `thing ${i}`);
@@ -226,7 +372,7 @@ test('une page qui tourne en rond ou sans fin ne bloque rien', () => {
   }
   assert.equal(etatDeLaPage('<html>nothing</html>'), null);
   assert.equal(etatDeLaPage('window.__PRELOADED_STATE__ = {oops</script>'), null);
-  assert.equal(etatDeLaPage('window.__PRELOADED_STATE__ = {"page":{"type":"not_found","entities":{}}}</script>'), null);
+  for (const type of ['not_found', 'WebsiteNotFound']) assert.equal(etatDeLaPage(pagePublique([], { type })), null, type);
 });
 
 test('un texte reste le même une fois en Markdown, et ses images copiées s\'y voient', () => {

@@ -176,6 +176,9 @@
 .tp-rebours-fin { font-weight: 600; }
 .tp-filet { border: 0; border-top: 1px solid var(--sep); margin-block: 10px; }
 .tp-vide { padding: 22px 16px; text-align: center; font: 14px/1.45 var(--font); color: var(--label-2); border: 1px dashed var(--label-4); border-radius: 12px; }
+/* Un bouton ou un lien peut descendre dans la page. */
+.tp-bloc:not(.tp-b-section) { scroll-margin-top: 24px; }
+@media (prefers-reduced-motion: no-preference) { html:has(.tp-publique) { scroll-behavior: smooth; } }
 @media (prefers-reduced-motion: reduce) { .tp * { transition: none !important; } }
 
 /* La page publique remplit l'écran. */

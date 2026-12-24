@@ -2,7 +2,7 @@
 // qui rendent une page neuve et laissent l'ancienne intacte : c'est ce qui permet d'annuler et de refaire.
 //
 // Une liste de blocs se nomme par sa « place » : 'page', l'id d'une section, ou '<id de colonnes>:<numéro de colonne>'.
-import { idBloc, type Bloc, type Page, type TypeBloc } from './pages';
+import { ancreDe, idBloc, tousLesBlocs, type Bloc, type Page, type TypeBloc } from './pages';
 
 export type Place = string;
 export interface Position { place: Place; index: number; total: number }
@@ -83,12 +83,13 @@ export function envoyer(page: Page, id: string, place: Place): Page {
   return cible ? inserer(sans, place, cible.blocs.length, bloc) : page;
 }
 
-/** Le même bloc avec des identifiants neufs, jusque dans ses blocs intérieurs. */
+/** Le même bloc avec des identifiants neufs, jusque dans ses blocs intérieurs. Un bouton ou un lien qui descendait dans ce
+ *  bloc descend dans la copie. */
 export function copier(b: Bloc): Bloc {
-  const id = idBloc();
-  if (b.type === 'section') return { ...b, id, blocks: b.blocks.map(copier) };
-  if (b.type === 'columns') return { ...b, id, cols: b.cols.map((c) => c.map(copier)) };
-  return { ...structuredClone(b), id };
+  const ids = new Map([...tousLesBlocs([b])].map((x) => [x.id, idBloc()]));
+  const neuf = (id: string) => ids.get(id) ?? id;
+  const ancres = new RegExp(`\\(#${ancreDe('([a-z0-9]+)')}\\)`, 'g');
+  return JSON.parse(JSON.stringify(b), (cle, v) => (typeof v !== 'string' ? v : cle === 'id' || cle === 'block' ? neuf(v) : v.replace(ancres, (_, id: string) => `(#${ancreDe(neuf(id))})`))) as Bloc;
 }
 
 export function dupliquer(page: Page, id: string): { page: Page; id: string | null } {

@@ -7,7 +7,7 @@ import type { Choix } from '../automatisations/modele';
 import { AJOUTER_NOTES, DEJA_LA, enJson, type Contexte, type Ligne, type Sorte } from './base';
 import { monter, nommer, sansRien, type Trouver } from './regles';
 import { Carnet, type Note } from './phrases';
-import { ceQueVend, estCommunaute, genreEtape, type CodeLu, type CoursLu, type PrixConnu, type ProduitLu, type RegleLue } from './traduire';
+import { ceQueVend, estCommunaute, genreEtape, type CodeLu, type CoursLu, type OptionVendue, type PrixConnu, type ProduitLu, type RegleLue } from './traduire';
 
 // Où vit ici chaque élément entier. Supprimé ici, il revient avec toutes ses parties ; une partie supprimée seule, non.
 const ENTIERS: [Sorte, string][] = [['tag', 'tags t'], ['course', 'products t'], ['product', 'offers t'], ['coupon', 'coupons t'], ['funnel', 'funnels t'], ['campaign', 'sequences t where t.archived_at is null'], ['newsletter', 'broadcasts t'], ['rule', 'automations t']];
@@ -62,7 +62,7 @@ export async function prevoir(x: Contexte): Promise<void> {
     for (const c of p.data.cours) if (!la.ids.has(`course:${c}`)) carnet.noter(estCommunaute(c) ? 'produit_communaute' : 'produit_cours', la.noms.get(`course:${c}`));
     await noter(p, carnet.notes());
   }
-  const etapes = await neufs<{ type: string; produit: string | null; prix: string[]; options: string[]; codes: string[] }>('step', `jsonb_build_object('type', data->'type', 'produit', data->'produit', 'prix', data->'prix', 'options', data->'options', 'codes', data->'codes')`);
+  const etapes = await neufs<{ type: string; produit: string | null; prix: string[]; options: OptionVendue[]; codes: string[] }>('step', `jsonb_build_object('type', data->'type', 'produit', data->'produit', 'prix', data->'prix', 'options', data->'options', 'codes', data->'codes')`);
   const prix = await prixAVenir(x.id), acceptes = new Set<string>();
   for (const e of etapes) {
     const carnet = new Carnet(), genre = genreEtape(e.data.type);

@@ -12,7 +12,7 @@ import { Carnet, type Note } from './phrases';
 import { oublierSupprimes, prevoir } from './prevoir';
 import {
   adresseNue, CHAMPS_OFFICE, cleDeChamp, couper, DE_LA_FICHE, etatEmail, genreEtape, idCommunaute, idMembre, messageDe, moyensPerdus, personnel, traduireAcces, traduireAction, traduireCode, traduireCommunaute, traduireContact, traduireCours,
-  traduireDeclencheurs, traduireMail, traduireModules, traduireNumerique, traduirePhysique, traduireRythme, type ActionLue, type Champs, type RegleLue,
+  traduireDeclencheurs, traduireMail, traduireModules, traduireNumerique, traduirePhysique, traduireRythme, type ActionLue, type Champs, type OptionVendue, type RegleLue,
 } from './traduire';
 
 const nom = (v: unknown, max = 200): string => couper((texte(v) ?? '').replace(/\s+/g, ' '), max);
@@ -208,7 +208,7 @@ const codes = (x: Contexte) => liste(x, '/payment/coupons', (o, id, position) =>
 export interface EtapeLue {
   type: string; url: string | null; blocks: Bloc[] | null; style: StylePage | null; reglages: ReglagesPage | null;
   /** Le produit vendu, les prix montrés sur le bon de commande, les produits ajoutés en option, les codes acceptés. */
-  produit: string | null; prix: string[]; options: string[]; codes: string[];
+  produit: string | null; prix: string[]; options: OptionVendue[]; codes: string[];
 }
 const unTunnel = (x: Contexte) => detail(x, 'funnel', async (id, l) => {
   const etapes = (await lireTout(x.cle, `/funnels/${id}/steps`)).sort((a, b) => Number(a.position ?? 0) - Number(b.position ?? 0));
@@ -225,7 +225,7 @@ const uneEtape = (x: Contexte) => detail(x, 'step', async (id, l) => {
   const d = l.data as { type: string; url: string | null; offre: string | null };
   const carnet = new Carnet(), genre = genreEtape(d.type);
   if (d.type === 'webinar_session') carnet.noter('page_type');
-  const e: EtapeLue = { type: d.type, url: d.url, blocks: null, style: null, reglages: null, produit: null, prix: [], options: [], codes: [] };
+  const e: EtapeLue = { type: d.type, url: d.url, blocks: null, style: null, reglages: null, produit: null, prix: [], options: [], codes: [] }, options = new Map<string, OptionVendue>();
 
   // Ce que l'étape vend. Une offre effacée laisse l'étape sans prix.
   const offre = d.offre ? await lireUn(x.cle, `/payment/offers/${d.offre}`).catch((err: unknown) => { if (introuvable(err)) return null; throw err; }) : null;
@@ -235,11 +235,11 @@ const uneEtape = (x: Contexte) => detail(x, 'step', async (id, l) => {
     if (typeof offre.saleLimit === 'number' && offre.saleLimit > 0) carnet.noter('limite_vente', String(offre.saleLimit));
     const moyens = genre === 'checkout' && estObj(offre.saleSettings) ? moyensPerdus(offre.saleSettings.paymentMethods) : [];
     if (moyens.length) carnet.noter('commande_moyens', moyens.join(', '));
-    const ajouts = (Array.isArray(offre.bumps) ? offre.bumps : []).map(ident).filter(Boolean);
+    const ajouts = (Array.isArray(offre.bumps) ? offre.bumps : []).map(ident).filter((v): v is string => v !== null);
     ajouts.slice(10).forEach(() => carnet.noter('ajout_perdu'));
     for (const b of ajouts.slice(0, 10)) {
       const p = await lireUn(x.cle, `/payment/offers/${b}`).then(produitDe, (err: unknown) => { if (introuvable(err)) return null; throw err; });
-      if (p) e.options.push(p); else carnet.noter('ajout_perdu');
+      if (p) options.set(b, { produit: p, prix: null }); else carnet.noter('ajout_perdu');
     }
   }
 
@@ -250,11 +250,21 @@ const uneEtape = (x: Contexte) => detail(x, 'step', async (id, l) => {
   if (etat) {
     const c = await champsDuCompte(x.id), soeurs = l.parent_id ? await enfants<{ url?: string } | null>(x.id, 'step', l.parent_id) : [];
     const autres = new Set(soeurs.flatMap((s) => (s.remote_id !== id && adresseNue(s.data?.url)) || []));
-    const p = traduirePage(etat, { genre, champs: new Map([...c].map(([slug, v]) => [slug, `custom:${v.cle}`])), personnel: (t) => personnel(t, c), duTunnel: (u) => autres.has(adresseNue(u) ?? '') });
+    const p = traduirePage(etat, { genre, champs: new Map([...c].map(([slug, v]) => [slug, `custom:${v.cle}`])), personnel: (t) => personnel(t, c), duTunnel: (u) => autres.has(adresseNue(u) ?? ''), adresse: adresse ?? undefined });
     carnet.ajouter(p.notes);
     Object.assign(e, { blocks: p.blocks, style: p.style, reglages: p.reglages, prix: p.prix });
-    await garder(x, l, imagesDe(p.blocks));
+    const images = imagesDe(p.blocks), vue = p.option && (p.option.offre ? options.get(p.option.offre) : options.values().next().value);
+    for (const [id, o] of options) o.prix = p.prixOptions.get(id) ?? null;
+    if (p.option && vue) {
+      Object.assign(vue, { titre: p.option.titre, texte: p.option.texte });
+      // La fiche d'un produit numérique n'a pas d'image : celle que sa page montrait devient la sienne.
+      if (p.option.image && (await q(
+        `update import_items set data = jsonb_set(data, '{image}', to_jsonb($3::text)) where import_id = $1 and kind = 'product' and remote_id = $2 and state = 'read' and local_id is null
+         and data->>'photo' is null and data->>'image' is null returning 1`, [x.id, vue.produit, p.option.image])).length) images.push(p.option.image);
+    }
+    await garder(x, l, images);
   } else if (d.type !== 'webinar_session') carnet.noter('page_illisible', d.url ?? undefined);
+  e.options = [...options.values()];
   await poser(x.id, [{ kind: 'step', id, parent: l.parent_id, position: l.position, name: l.name, data: e, notes: carnet.notes() }]);
 });
 

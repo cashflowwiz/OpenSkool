@@ -190,7 +190,10 @@ test('un tunnel arrive hors ligne, avec ses pages, ses prix et ses liens', async
   const vente = await prixDeEtape(etapes[3].id);
   const noms = new Map((await q<{ id: string; label: string }>(`select id, label from prices`)).map((p) => [p.id, p.label]));
   assert.deepEqual(vente.filter((p) => p.role === 'main').map((p) => noms.get(p.price_id)), ['One payment', 'Three payments']);
-  assert.deepEqual(vente.filter((p) => p.role === 'bump').map((p) => [p.headline, noms.get(p.price_id)]), [['Print', 'Small']], 'une version épuisée laisse sa place à la suivante');
+  assert.deepEqual(vente.filter((p) => p.role === 'bump').map((p) => [p.headline, noms.get(p.price_id)]), [['Print', 'Small'], ['Yes, add the checklist', 'With an order']], 'une version épuisée laisse sa place à la suivante, et une option se vend au prix de sa page');
+  const memo = (await one<{ image_url: string; description: string }>(`select o.image_url, sp.description from step_prices sp join prices p on p.id = sp.price_id join offers o on o.id = p.offer_id where o.name = 'Checklist'`))!;
+  assert.equal(memo.description, 'Don\'t forget a thing.\n• Light\n• Focus', 'l\'option garde les mots que sa page lui donnait');
+  assert.equal(await imagePublique(memo.image_url.replace('/api/image/', '')), true, 'et son image, qui devient celle du produit');
   const accord = blocs(3).at(-1)!;
   assert.equal(accord.type === 'text' && accord.md, 'I accept the [terms of sale](https://example.com/terms)', 'le texte de la case suit le bon de commande');
   assert.deepEqual((await prixDeEtape(etapes[4].id)).map((p) => noms.get(p.price_id)), ['Small']);

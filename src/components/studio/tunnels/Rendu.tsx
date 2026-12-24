@@ -5,7 +5,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { markdownVersHtml } from '@/lib/markdown';
 import { lireVideo } from '@/lib/video';
 import {
-  adresseSure, encreSur, estSombre, imageSure, personnaliser, personnaliserHtml, seConfond,
+  adresseSure, ancreDe, encreSur, estSombre, imageSure, personnaliser, personnaliserHtml, seConfond, trouverBloc,
   type Bloc, type BlocCaisse, type BlocOffre, type BlocRecu, type Destination, type Page, type Variables,
 } from '@/lib/studio/tunnels/pages';
 import type { PrixAffiche } from '@/lib/studio/tunnels/etapes';
@@ -69,19 +69,20 @@ function Blocs({ blocs, page, ctx, envelopper, racine }: { blocs: Bloc[]; page: 
     const contenu = <UnBloc b={b} page={page} ctx={ctx} envelopper={envelopper} />;
     // À la racine, un bloc hors section se range dans la colonne centrale de la page.
     const range = racine && b.type !== 'section' ? <div className="tp-rang">{contenu}</div> : contenu;
-    return <div key={b.id} className={`tp-bloc tp-b-${b.type}`}>{envelopper ? envelopper(b, range) : range}</div>;
+    return <div key={b.id} id={ancreDe(b.id)} className={`tp-bloc tp-b-${b.type}`}>{envelopper ? envelopper(b, range) : range}</div>;
   })}</>;
 }
 
 /** Où mène un bouton ; null : nulle part (dernière étape, étape retirée), et la page publique ne le montre pas. */
-function lien(d: Destination, ctx: ContexteRendu): { href: string; externe: boolean } | null {
+function lien(d: Destination, page: Page, ctx: ContexteRendu): { href: string; externe: boolean } | null {
+  if (d.action === 'block') return d.block && trouverBloc(page, d.block) ? { href: `#${ancreDe(d.block)}`, externe: false } : null;
   if (d.action === 'url') { const u = adresseSure(d.url); return u ? { href: u, externe: true } : null; }
   const chemin = d.action === 'step' ? ctx.etapes[d.step] : ctx.suivante;
   return chemin ? { href: chemin, externe: false } : null;
 }
 
-function Bouton({ d, ctx, className, children }: { d: Destination; ctx: ContexteRendu; className: string; children: ReactNode }) {
-  const l = lien(d, ctx);
+function Bouton({ d, page, ctx, className, children }: { d: Destination; page: Page; ctx: ContexteRendu; className: string; children: ReactNode }) {
+  const l = lien(d, page, ctx);
   if (!l) return ctx.apercu ? <span className={className}>{children}</span> : null;
   return <a className={className} href={l.href} {...(l.externe ? { rel: 'noopener' } : {})}>{children}</a>;
 }
@@ -120,8 +121,8 @@ function UnBloc({ b, page, ctx, envelopper }: { b: Bloc; page: Page; ctx: Contex
       );
     }
     case 'button': {
-      const bouton = <Bouton d={b} ctx={ctx} className={`tp-btn${b.look === 'outline' ? ' contour' : ''}${b.size === 'lg' ? ' grand' : ''}${b.full ? ' plein' : ''}`}>{p(b.label) || 'Button'}</Bouton>;
-      if (!ctx.apercu && !lien(b, ctx)) return null;
+      const bouton = <Bouton d={b} page={page} ctx={ctx} className={`tp-btn${b.look === 'outline' ? ' contour' : ''}${b.size === 'lg' ? ' grand' : ''}${b.full ? ' plein' : ''}`}>{p(b.label) || 'Button'}</Bouton>;
+      if (!ctx.apercu && !lien(b, page, ctx)) return null;
       return <div className="tp-agir" data-align={b.align}>{bouton}{b.note ? <small>{p(b.note)}</small> : null}</div>;
     }
     case 'optin': return <FormInscription bloc={b} titre={p(b.title)} bouton={p(b.button) || 'Sign up'} etapeId={ctx.etapeId} champs={ctx.champs} variables={ctx.variables} apercu={ctx.apercu} />;
@@ -176,7 +177,7 @@ function UnBloc({ b, page, ctx, envelopper }: { b: Bloc; page: Page; ctx: Contex
                 {prix ? <p className="tp-prix"><b>{prix.montant}</b>{prix.rythme ? <span>{prix.rythme}</span> : null}</p> : f.price_text ? <p className="tp-prix"><b>{f.price_text}</b></p> : null}
                 {f.note ? <p className="tp-note">{p(f.note)}</p> : null}
                 {f.features.some((x) => x.trim()) ? <ul className="tp-liste" data-taille="sm">{f.features.filter((x) => x.trim()).map((x, j) => <li key={j}><i data-puce="check"><Coche size={14} /></i><span>{p(x)}</span></li>)}</ul> : null}
-                {f.button ? <Bouton d={f} ctx={ctx} className={`tp-btn plein${f.featured || b.plans.length === 1 ? '' : ' contour'}`}>{p(f.button)}</Bouton> : null}
+                {f.button ? <Bouton d={f} page={page} ctx={ctx} className={`tp-btn plein${f.featured || b.plans.length === 1 ? '' : ' contour'}`}>{p(f.button)}</Bouton> : null}
               </div>
             );
           })}

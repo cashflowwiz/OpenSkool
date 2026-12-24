@@ -279,20 +279,32 @@ export function moyensPerdus(v: unknown): string[] {
 export interface PrixConnu { id: string; plan: string | null; devise: string; epuise?: boolean }
 // Une version épuisée ne prend la place d'aucune autre.
 const parStock = (l: PrixConnu[]): PrixConnu[] => [...l.filter((p) => !p.epuise), ...l.filter((p) => p.epuise)];
+/** Un produit proposé en plus sur un bon de commande : le prix que sa page lui donnait, et les mots qu'elle avait pour lui. */
+export interface OptionVendue { produit: string; prix: string | null; titre?: string; texte?: string }
 /** Ce que vend une étape : les prix que montrait sa page, sinon ceux du produit ; et ses produits ajoutés en option. */
-export function ceQueVend(genre: Genre, d: { produit: string | null; prix: string[]; options: string[] }, prixDe: (produit: string) => PrixConnu[], nomDe: (produit: string) => string, carnet: Carnet): { main: string[]; bumps: { price_id: string; headline: string; description: string }[] } | null {
-  const tous = d.produit ? prixDe(d.produit) : [], montres = tous.filter((p) => p.plan !== null && d.prix.includes(p.plan));
-  const aVendre = montres.length ? montres : tous, places = parStock(aVendre).slice(0, genre === 'checkout' ? 10 : 1), retenus = aVendre.filter((p) => places.includes(p));
+export function ceQueVend(genre: Genre, d: { produit: string | null; prix: string[]; options: OptionVendue[] }, prixDe: (produit: string) => PrixConnu[], nomDe: (produit: string) => string, carnet: Carnet): { main: string[]; bumps: { price_id: string; headline: string; description: string }[] } | null {
+  // Les prix d'un produit que la page montrait. L'un d'eux n'est pas ici : aucun autre ne prend sa place. Elle ne dit rien :
+  // un produit physique montre toutes ses versions, les prix d'un produit numérique demandent un regard.
+  let devine = false;
+  const montres = (produit: string, vus: string[]): PrixConnu[] => {
+    const tous = prixDe(produit), trouves = tous.filter((p) => p.plan !== null && vus.includes(p.plan)), numerique = produit.startsWith('d');
+    if (trouves.length || (numerique && vus.length)) return trouves;
+    devine ||= numerique && tous.length > 1;
+    return tous;
+  };
+  const aVendre = d.produit ? montres(d.produit, d.prix) : [], places = parStock(aVendre).slice(0, genre === 'checkout' ? 10 : 1), retenus = aVendre.filter((p) => places.includes(p));
   if (!retenus.length) { carnet.noter('commande_prix'); return null; }
-  if (retenus.length < aVendre.length) carnet.noter('commande_trop');
+  let trop = retenus.length < aVendre.length;
   const devise = retenus[0].devise, main = retenus.filter((p) => p.devise === devise).map((p) => p.id);
   if (main.length < retenus.length) carnet.noter('commande_devises');
   const bumps: { price_id: string; headline: string; description: string }[] = [];
   for (const o of genre === 'checkout' ? d.options : []) {
-    const p = parStock(prixDe(o)).at(0), nom = nomDe(o);
+    const choix = montres(o.produit, o.prix ? [o.prix] : []), p = parStock(choix).at(0), nom = nomDe(o.produit);
+    trop ||= choix.length > 1;
     if (!p || p.devise !== devise || main.includes(p.id) || bumps.some((b) => b.price_id === p.id)) carnet.noter('ajout_perdu', nom || undefined);
-    else bumps.push({ price_id: p.id, headline: couper(nom, 120), description: '' });
+    else bumps.push({ price_id: p.id, headline: o.titre || couper(nom, 120), description: o.texte ?? '' });
   }
+  if (devine) carnet.noter('commande_devinee'); else if (trop) carnet.noter('commande_trop');
   return { main, bumps };
 }
 /** Une adresse ramenée à ce qui la distingue : le nom du site et son chemin. */

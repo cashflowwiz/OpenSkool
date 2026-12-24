@@ -13,6 +13,8 @@ import { Croix } from '@/components/icones';
 
 export interface OutilsBloc {
   etapes: { id: string; nom: string; publiee: boolean }[];
+  /** Où un bouton peut descendre dans la page. */
+  parties: { id: string; nom: string }[];
   champs: Champ[];
   prix: PrixAffiche[];
   /** L'adresse des réglages de l'étape, et si un prix y est déjà choisi. */
@@ -118,10 +120,21 @@ const MAUVAISE = <span className="ed-erreur">The address must start with https:/
 function Vers({ d, maj, cle, outils, label = 'Leads to' }: { d: Destination; maj: Maj; cle: string; outils: OutilsBloc; label?: string }) {
   return (
     <>
-      <Choix label={label} valeur={d.action} change={(action) => maj({ action })} options={[['next', 'The next step'], ['step', 'A step of this funnel'], ['url', 'An address']] as const} />
+      <Choix label={label} valeur={d.action} change={(action) => maj({ action })} options={[['next', 'The next step'], ['step', 'A step of this funnel'], ['block', 'A part of this page'], ['url', 'An address']] as const} />
       {d.action === 'step' ? <ChoixEtape valeur={d.step} change={(step) => maj({ step })} outils={outils} /> : null}
+      {d.action === 'block' ? <ChoixPartie valeur={d.block ?? ''} change={(block) => maj({ block })} outils={outils} /> : null}
       {d.action === 'url' ? <Ligne label="Address" type="url" max={1000} placeholder="https://example.com" valeur={d.url} change={(url) => maj({ url }, `${cle}:url`)} aide={d.url && !adresseSure(d.url) ? MAUVAISE : undefined} /> : null}
     </>
+  );
+}
+function ChoixPartie({ valeur, change, outils }: { valeur: string; change: (v: string) => void; outils: OutilsBloc }) {
+  return (
+    <label className="champ"><span>Part</span>
+      <select className="select" value={outils.parties.some((x) => x.id === valeur) ? valeur : ''} onChange={(e) => change(e.target.value)}>
+        <option value="">Choose a part</option>
+        {outils.parties.map((x) => <option key={x.id} value={x.id}>{x.nom}</option>)}
+      </select>
+    </label>
   );
 }
 function ChoixEtape({ valeur, change, outils }: { valeur: string; change: (v: string) => void; outils: OutilsBloc }) {

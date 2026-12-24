@@ -12,8 +12,8 @@ export type TypeBloc = (typeof TYPES_BLOC)[number];
 
 export type Alignement = 'left' | 'center' | 'right';
 export type Taille = 'sm' | 'md' | 'lg';
-/** Où mène un bouton : l'étape suivante, une étape choisie, une adresse https. */
-export interface Destination { action: 'next' | 'step' | 'url'; step: string; url: string }
+/** Où mène un bouton : l'étape suivante, une étape choisie, une adresse https, ou un bloc de la même page. */
+export interface Destination { action: 'next' | 'step' | 'url' | 'block'; step: string; url: string; block?: string }
 
 /** email, first_name, last_name, phone, ou custom:<clé> (contact_fields). `country` : le pays présélectionné du téléphone, vide = à choisir. */
 export interface ChampInscription { name: string; label: string; required: boolean; country: string }
@@ -83,6 +83,8 @@ export const LIMITES = { octets: 400_000, blocs: 300, texte: 20_000, titre: 300,
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ID_BLOC = /^[a-z0-9]{4,24}$/;
+/** Le nom d'un bloc dans l'adresse de sa page, sans le « # » : ce que visent les boutons et les liens qui y descendent. */
+export const ancreDe = (id: string): string => `b-${id}`;
 const HEX = /^#[0-9a-f]{6}$/i;
 export const IMAGE_SITE = /^\/f\/media\/[0-9a-f-]{36}\.(webp|jpg|png)$/i;
 const CHAMP = /^(email|first_name|last_name|phone|custom:[a-z][a-z0-9_]{0,39})$/;
@@ -122,6 +124,8 @@ const objet = (v: unknown): Objet | null => (v && typeof v === 'object' && !Arra
 class Lecteur {
   problemes: Probleme[] = [];
   ids = new Set<string>();
+  /** Les blocs où mènent des boutons : ils peuvent être plus bas dans la page. */
+  cibles: { bloc: string | null; nom: string; id: string }[] = [];
   n = 0;
   caisses = 0;
   offres = 0;
@@ -160,10 +164,14 @@ class Lecteur {
   }
   uuid(v: unknown): string { return estUuid(v) ? v.toLowerCase() : ''; }
   destination(o: Objet, nom: string): Destination {
-    const action = this.parmi(o.action, ['next', 'step', 'url'] as const, 'next');
+    const action = this.parmi(o.action, ['next', 'step', 'url', 'block'] as const, 'next');
     const d: Destination = { action, step: action === 'step' ? this.uuid(o.step) : '', url: action === 'url' ? this.lien(o.url, nom) : '' };
     if (action === 'step' && !d.step) this.note(`${nom}: choose a step.`);
     if (action === 'url' && !d.url) this.note(`${nom}: add an address that starts with https://.`);
+    if (action === 'block') {
+      d.block = typeof o.block === 'string' && ID_BLOC.test(o.block) ? o.block : '';
+      this.cibles.push({ bloc: this.bloc, nom, id: d.block });
+    }
     return d;
   }
   liste(v: unknown, max: number, nom: string): unknown[] {
@@ -285,6 +293,7 @@ export function lirePage(brut: unknown, opts: { brouillon?: boolean } = {}): Pag
   if (poids > LIMITES.octets) return { page: pageVide(), problemes: [{ bloc: null, message: 'This page is too large.' }] };
   const l = new Lecteur(opts.brouillon === true);
   const blocks = lireBlocs(l, o.blocks, 'page');
+  for (const c of l.cibles) if (!l.ids.has(c.id)) l.problemes.push({ bloc: c.bloc, message: `${c.nom}: choose which part of the page it goes to.` });
   return { page: { blocks, style: lireStyle(o.style) }, problemes: l.problemes };
 }
 
@@ -344,6 +353,30 @@ export const encreSur = (hex: string): string => (contraste(luminance(hex), 1) >
  */
 export const seConfond = (accent: string, fond: string): boolean => contraste(luminance(accent), luminance(fond)) < 1.6
   && Math.hypot(...[1, 3, 5].map((i) => parseInt(accent.slice(i, i + 2), 16) - parseInt(fond.slice(i, i + 2), 16))) < 120;
+
+// ── Les parties d'une page ──────────────────────────────────────────────────────────────────────────────────
+function motsDe(b: Bloc): string {
+  switch (b.type) {
+    case 'heading': return b.text;
+    case 'text': return b.md.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*_`#>~|\\]/g, '');
+    case 'bullets': return b.items[0] ?? '';
+    case 'faq': return b.items[0]?.q ?? '';
+    case 'optin': return b.title || b.button;
+    case 'checkout': case 'button': return b.type === 'button' ? b.label : b.button;
+    case 'pricing': return b.plans.map((p) => p.name).join(', ');
+    case 'testimonial': return b.quote;
+    default: return '';
+  }
+}
+/** Où un bouton peut descendre dans sa page : ses blocs dans l'ordre, ses formulaires où qu'ils soient, et ce que vise déjà un bouton. */
+export function partiesDe(page: Page): { id: string; nom: string }[] {
+  const tous = [...tousLesBlocs(page.blocks)], racine = new Set(page.blocks.map((b) => b.id));
+  const vises = new Set(tous.flatMap((b) => (b.type === 'button' ? [b.block] : b.type === 'pricing' ? b.plans.map((p) => p.block) : [])));
+  return tous.filter((b) => (racine.has(b.id) && b.type !== 'divider' && b.type !== 'spacer') || ['optin', 'checkout', 'pricing'].includes(b.type) || vises.has(b.id)).map((b) => {
+    const mots = [...tousLesBlocs([b])].map((x) => motsDe(x).replace(/\s+/g, ' ').trim()).find(Boolean) ?? '';
+    return { id: b.id, nom: `${NOMS_BLOC[b.type]}${mots ? ` · ${mots.length > 40 ? `${mots.slice(0, 39).trimEnd()}…` : mots}` : ''}` };
+  });
+}
 
 // ── Blocs neufs ─────────────────────────────────────────────────────────────────────────────────────────────
 export const NOMS_BLOC: Record<TypeBloc, string> = {

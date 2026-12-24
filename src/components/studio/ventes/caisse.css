@@ -26,6 +26,7 @@
 .ve-option p { grid-column: 2 / -1; font-size: 14.5px; color: var(--label-2); }
 .ve-ajout { border-style: dashed; border-width: 1.5px; border-color: var(--label-4); background: var(--fill-3); }
 .ve-ajout:has(input:checked) { border-style: solid; }
+.ve-ajout p { white-space: pre-line; }
 .ve-ajout img { grid-column: 2 / -1; width: 100%; max-width: 180px; border-radius: 10px; margin-top: 8px; }
 
 /* Le récapitulatif. */

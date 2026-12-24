@@ -5,12 +5,14 @@
 //
 // Aucune lecture ici (ni base, ni réseau) : les images et les liens gardent leur adresse d'origine, que l'écriture
 // remplace ensuite (ecriture-tunnels.ts). Ce qui ne se traduit pas est noté, jamais passé sous silence.
+import { markdownVersHtml } from '../../markdown';
 import { lireVideo } from '../../video';
 import {
-  adresseSure, idBloc, IMAGE_MIN, lirePage, LIMITES, NOTE_INSCRIPTION, STYLE_DEFAUT, tousLesBlocs,
-  type Alignement, type Bloc, type BlocColonnes, type BlocInscription, type BlocSection, type BlocTitre, type ChampInscription, type StylePage, type Taille,
+  adresseSure, ancreDe, idBloc, IMAGE_MIN, lirePage, LIMITES, STYLE_DEFAUT, tousLesBlocs,
+  type Alignement, type Bloc, type BlocBouton, type BlocColonnes, type BlocInscription, type BlocSection, type BlocTitre, type ChampInscription, type StylePage, type Taille,
 } from '../tunnels/pages';
 import type { Genre } from '../tunnels/modeles';
+import { raccrocher } from './ancres';
 import { estObj, ident, objets, texte, type Obj } from './api';
 import { adresseEntiere, decoder, htmlVersMarkdown, texteDe } from './html';
 import { Carnet, type Note } from './phrases';
@@ -23,11 +25,12 @@ export function etatDeLaPage(html: string): Obj | null {
   const i = html.indexOf(MARQUE);
   const debut = i < 0 ? -1 : html.indexOf('{', i), fin = debut < 0 ? -1 : html.indexOf('</script', debut);
   if (fin < 0) return null;
-  // Du JSON écrit pour un script : « < » y est \x3c, que JSON ne connaît pas.
-  const json = html.slice(debut, fin).trim().replace(/;\s*$/, '').replace(/\\(\\|x([0-9a-fA-F]{2}))/g, (_, a: string, h?: string) => (h ? `\\u00${h}` : `\\${a}`));
+  // Du JSON écrit pour un script, qui échappe plus de signes que JSON n'en connaît : « < » y est \x3c, une apostrophe \'.
+  const json = html.slice(debut, fin).trim().replace(/;\s*$/, '').replace(/\\(?:x([0-9a-fA-F]{2})|([^]))/g, (tout, h?: string, c?: string) => (h ? `\\u00${h}` : /["\\/bfnrtu]/.test(c!) ? tout : c!));
   try {
     const o = JSON.parse(json) as unknown;
-    return estObj(o) && estObj(o.page) && estObj(o.page.entities) && o.page.type !== 'not_found' ? o : null;
+    // Une adresse sans page répond quand même : « not_found », ou « WebsiteNotFound » là où vit aussi un site web.
+    return estObj(o) && estObj(o.page) && estObj(o.page.entities) && !/not_?found/i.test(String(o.page.type)) ? o : null;
   } catch {
     return null;
   }
@@ -55,6 +58,8 @@ const alignDe = (v: unknown): Alignement => (v === 'right' || v === 'flex-end' ?
 const cotes = (e: Obj, ...noms: string[]): number => ['padding', 'margin'].reduce((t, k) => { const o = e[k]; return estObj(o) ? t + noms.reduce((s, n) => s + Math.max(0, nombre(o[`${k}${n}`]) ?? 0), 0) : t; }, 0);
 const premierDe = <T>(m: Map<T, number>): T | null => [...m].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 const compter = <T>(m: Map<T, number>, cle: T, n = 1): void => { m.set(cle, (m.get(cle) ?? 0) + n); };
+// « /conditions » ou « conditions » : une page du même site. Ni « exemple.com », ni une adresse e-mail, ni un numéro.
+const DU_SITE = /^(?:\/(?!\/)|\?|(?=[^/?#]*[a-z])[^\s:#?/.@]+(?:[/?#]|$))\S*$/i;
 const enPlace = (v: unknown): boolean => typeof v === 'string' && /^%[A-Z0-9_]+%$/.test(v.trim()); // une valeur que leur serveur remplit
 
 const SERIF = /georgia|times|garamond|playfair|merriweather|lora|serif$|baskerville|crimson|cormorant|bitter|slab|bodoni|caslon|didot|libre|spectral|cinzel|abril/i;
@@ -90,7 +95,11 @@ const CHAMPS_DE_COMMANDE = new Set(['email', 'first_name', 'surname', 'last_name
 const LIBELLES: Record<string, string> = { email: 'Email', first_name: 'First name', last_name: 'Last name', phone: 'Phone' };
 
 // Les pièces d'un bon de commande que le nôtre porte déjà.
-const DANS_LA_CAISSE = new Set(['CustomerType', 'PaymentMethod', 'OfferPrice', 'Coupon', 'ShippingFees', 'TwoStepPaymentForm', 'OrderBump', 'PaymentForm', 'OfferPrices', 'ShippingAddress', 'TaxNumber']);
+const DANS_LA_CAISSE = new Set(['CustomerType', 'PaymentMethod', 'OfferPrice', 'Product', 'Coupon', 'ShippingFees', 'PaymentForm', 'OfferPrices', 'ShippingAddress', 'TaxNumber']);
+// Une simple enveloppe : ce qu'elle contient dit tout. Un autre élément qui en contient se signale aussi, puisqu'il se perd.
+const ENVELOPPES = new Set(['InlineBody', 'RemotePopupBody', 'BookingCalendarForm']);
+// Les pièces d'un formulaire d'un seul tenant, sous le nom qu'elles ont quand elles sont posées sur la page.
+const PIECES: Record<string, string> = { field: 'Field', checkbox: 'Checkbox', dropdown: 'DropdownField', text_area: 'TextArea', recaptcha: 'Recaptcha' };
 
 export interface ContextePage {
   genre: Genre;
@@ -100,14 +109,36 @@ export interface ContextePage {
   personnel: (t: string) => string;
   /** Cette adresse est-elle celle d'une autre page du même tunnel ? */
   duTunnel?: (u: string) => boolean;
+  /** L'adresse de la page, d'où partent ses liens sans nom de site. */
+  adresse?: string;
 }
-export interface ReglagesPage { seo_title?: string; seo_description?: string; indexable: boolean; after_optin?: 'next' | 'url' | 'message'; redirect_url?: string; message?: string }
-export interface PageTraduite { blocks: Bloc[]; style: StylePage; reglages: ReglagesPage; /** Les prix d'un bon de commande, par leur identifiant là-bas. */ prix: string[]; notes: Note[] }
+export interface ReglagesPage { seo_title?: string; seo_description?: string; indexable: boolean; after_optin?: 'next' | 'url' | 'message'; redirect_url?: string; message?: string; double_optin?: boolean }
+/** L'option proposée sur un bon de commande, telle que sa page la présente ; `offre` : son identifiant là-bas. */
+export interface OptionLue { offre: string | null; titre: string; texte: string; image: string | null }
+export interface PageTraduite {
+  blocks: Bloc[]; style: StylePage; reglages: ReglagesPage; option: OptionLue | null; notes: Note[];
+  /** Les prix d'un bon de commande, par leur identifiant là-bas, et celui de chaque offre en option. */
+  prix: string[]; prixOptions: Map<string, string>;
+}
 
 /** Dans une colonne ou non, et la largeur de l'endroit chez eux, en pixels. */
 type Ou = { colonnes: boolean; largeur: number };
+// Ce qui ne se voit que rempli. Tout le reste se voit toujours : un compte à rebours, un calendrier, un formulaire de contact.
+const A_REMPLIR = new Set(['Body', 'Section', 'Row', 'Column', 'ContentBox', 'Popup', 'Carousel', 'CarouselItem', 'Faq', 'FaqItem', 'Text', 'Headline', 'BulletList', 'Image', 'Video', 'Button', 'Badge', 'Menu', 'Checkbox', 'HorizontalLine', 'RawHtml', 'Recaptcha', 'OptInRecaptcha', 'ContactUsRecaptcha']);
 // Une vraie page a quelques centaines d'éléments, sur une douzaine d'étages. Au-delà, son arbre tourne en rond.
 const ELEMENTS_MAX = 5000, ETAGES_MAX = 60, TEXTE_MAX = 200_000, CODE_MAX = 50_000;
+
+// Une page faite il y a longtemps garde des éléments d'un format d'avant, « FORM_INPUT » ou « BUTTON », aux réglages rangés à part.
+function auGoutDuJour(v: unknown): unknown {
+  if (!estObj(v) || typeof v.type !== 'string') return v;
+  let e = v;
+  if (/^[A-Z]+(?:_[A-Z]+)*$/.test(v.type) && estObj(v.options)) {
+    const styles = estObj(v.styles) ? v.styles : {};
+    e = { ...styles, textFontSize: styles.fontSize, ...v.options, ...v, type: v.type === 'FORM_INPUT' ? 'Field' : v.type.toLowerCase().replace(/(?:^|_)([a-z])/g, (_, c: string) => c.toUpperCase()) };
+  }
+  // Les mots d'un élément sont dans « content » et, à défaut, dans « html ».
+  return e.type !== 'RawHtml' && !texte(e.content) && texte(e.html) ? { ...e, content: e.html } : e;
+}
 
 class Traducteur {
   carnet = new Carnet();
@@ -116,13 +147,16 @@ class Traducteur {
   champs: ChampInscription[] = [];
   /** Ce que disaient les cases à cocher : les mots, et les mêmes avec leurs liens. */
   accords: { mots: string; md: string }[] = [];
-  suite: Pick<ReglagesPage, 'after_optin' | 'redirect_url' | 'message'> | null = null;
+  suite: Pick<ReglagesPage, 'after_optin' | 'redirect_url' | 'message' | 'double_optin'> | null = null;
   caisse = false;
   offre = false;
   recu = false;
+  option: OptionLue | null = null;
   popups = new Set<string>();
   boutons = new Map<string, number>();
   polices = new Map<string, number>();
+  /** Ce que chaque élément est devenu. */
+  private sorties = new Map<Obj, Bloc[]>();
   /** La largeur de chaque image chez eux, par bloc. */
   pixels = new Map<string, number>();
   fond = '#ffffff';
@@ -138,7 +172,7 @@ class Traducteur {
 
   constructor(etat: Obj, private ctx: ContextePage) {
     const page = etat.page as Obj;
-    this.entites = page.entities as Obj;
+    this.entites = Object.fromEntries(Object.entries(page.entities as Obj).map(([id, e]) => [id, auGoutDuJour(e)]));
     this.fichiers = estObj(etat.files) ? etat.files : {};
     this.defaut = (estObj(page.globalSettings) ? nombre(page.globalSettings.textFontSize) : null) ?? 16;
     const tailles = new Map<number, number>();
@@ -157,7 +191,7 @@ class Traducteur {
   // Sauf l'image d'une colonne vide sur un ordinateur, où le fond de la section en tenait lieu : elle prend la place.
   private visibles(e: Obj): Obj[] {
     const ici = this.dedans(e).filter((x) => !estObj(x.appearance) || x.appearance.desktop !== false);
-    if (e.type !== 'Column' || ici.some((x) => this.porteQuelqueChose(x))) return ici;
+    if (e.type !== 'Column' || ici.some((x) => x.type === 'HorizontalLine' || this.porteQuelqueChose(x))) return ici;
     return this.auTelephone(e).filter((x) => x.type === 'Image');
   }
   enfants(e: Obj): Obj[] {
@@ -169,12 +203,15 @@ class Traducteur {
     const deja = this.pleins.get(e);
     if (deja !== undefined || etage > ETAGES_MAX) return deja === true;
     this.pleins.set(e, false); // le temps de regarder dedans : un arbre peut tourner en rond
-    const oui = e.type === 'Field' || [e.content, e.html].some((x) => typeof x === 'string' && Boolean(texteDe(x.slice(0, TEXTE_MAX))))
+    const oui = !A_REMPLIR.has(String(e.type)) || this.titreDe(e) !== null || (typeof e.content === 'string' && Boolean(texteDe(e.content.slice(0, TEXTE_MAX)))) || (e.type === 'RawHtml' && texte(e.html) !== null)
       || Boolean(ident(e.fileId) ?? texte(e.text) ?? texte(e.url) ?? texte(e.externalUrl)) || objets(e.menuItems).length > 0 || this.imageDeFond(e) !== null
       || this.dedans(e).some((x) => this.porteQuelqueChose(x, etage + 1));
     this.pleins.set(e, oui);
     return oui;
   }
+
+  /** Le titre d'une question, ou celui d'une boîte quand elle le montre. */
+  private titreDe(e: Obj): string | null { return texte(e.type === 'FaqItem' ? e.title : e.type === 'ContentBox' && estObj(e.header) && e.header.visibility !== false ? e.header.title : null); }
 
   // La place que le contenu prend vraiment, et s'il s'y tient côte à côte. Des colonnes vides servent souvent de marges
   // (1, 10 et 1 sur 12), et une image seule n'a que sa propre largeur.
@@ -227,11 +264,11 @@ class Traducteur {
     this.pixels.set(id, ou.largeur);
     return [{ id, type: 'image', url, alt: '', width: 100, align: 'center', rounded: false, link: '' }];
   }
-  // Un lien de la page : https, sinon rien. « http:// » passe en https.
+  // Un lien de la page : https, sinon rien. « http:// » passe en https, et « /conditions » part du site de la page.
   lien(v: unknown): string | null {
-    const s = texte(v);
+    const s = texte(v), ici = this.ctx.adresse;
     if (!s || enPlace(s)) return null;
-    const entiere = adresseEntiere(s);
+    const entiere = ici && DU_SITE.test(s) && URL.canParse(s, ici) ? new URL(s, ici).toString() : adresseEntiere(s);
     if (/^(mailto|tel):/i.test(entiere)) return entiere;
     if (/^http:\/\//i.test(s)) this.carnet.noter('lien_http');
     return adresseSure(entiere);
@@ -240,8 +277,31 @@ class Traducteur {
     const image = (u: string) => { const l = this.lien(u); if (!l) this.carnet.noter('image_absente'); return l; };
     return htmlVersMarkdown(html, { lien: (u) => this.lienDuTexte(u), image, champs: this.ctx.personnel, titreMin: 2, tableaux: true });
   }
-  // Un lien qui descendait dans la page (« #prix »), ou sans adresse entière, ne mène nulle part ici.
-  private lienDuTexte(v: unknown): string | null {
+  /** « #section-12 », ou l'adresse de la page suivie de la même chose : le nom de l'élément visé, s'il existe. */
+  private cible(v: unknown): string | null {
+    const [avant, nom] = (texte(v) ?? '').split('#'), ici = this.ctx.adresse;
+    if (!nom || !/^[\w-]{1,80}$/.test(nom) || !this.nomme(nom)) return null;
+    if (!avant) return nom;
+    const nue = (u: string) => { const x = new URL(u, ici); return `${x.host}${x.pathname.replace(/\/+$/, '')}`; };
+    return ici && URL.canParse(avant, ici) && nue(avant) === nue(ici) ? nom : null;
+  }
+  private nomme(nom: string): Obj | null { return Object.values(this.entites).find((x): x is Obj => estObj(x) && x.htmlAttrId === nom) ?? null; }
+  /** Les boutons et les liens qui descendent dans la page mènent au bloc que l'élément visé est devenu, sinon à ce qui l'entourait. */
+  raccrocher(blocs: Bloc[]): Bloc[] {
+    const restent = new Set([...tousLesBlocs(blocs)].map((b) => b.id));
+    return raccrocher(blocs, (nom) => {
+      let e = this.nomme(nom);
+      for (let n = 0; e && n < ETAGES_MAX; n++, e = this.un(e.parentId)) {
+        const b = [...tousLesBlocs(this.sorties.get(e) ?? [])].find((x) => restent.has(x.id));
+        if (b) return b.id;
+      }
+      return null;
+    }, this.carnet);
+  }
+  // Un lien sans adresse entière ne mène nulle part ici. `dedans` : il peut descendre dans la page.
+  private lienDuTexte(v: unknown, dedans = true): string | null {
+    const nom = dedans ? this.cible(v) : null;
+    if (nom) return `#${ancreDe(nom)}`;
     const l = this.lien(v), brut = texte(v);
     if (!l && brut && brut !== '#' && !enPlace(brut)) this.carnet.noter('lien_perdu', brut);
     return l;
@@ -270,6 +330,7 @@ class Traducteur {
     }
     this.etage++;
     const sortie = this.traduire(e, ou);
+    this.sorties.set(e, sortie);
     this.etage--;
     // Un élément qui attendait quelques secondes, ou la fin d'une vidéo, pour se montrer.
     if (sortie.length && e.type !== 'Popup' && (nombre(e.delay) ?? 0) > 0) this.carnet.noter('element_delai', this.motsDe(e.text));
@@ -289,7 +350,7 @@ class Traducteur {
         const url = this.fichier(e.fileId) ?? this.lien(e.externalUrl) ?? this.lien(e.url);
         if (!url) { if (e.fileId || texte(e.externalUrl) || texte(e.url)) this.carnet.noter('image_absente'); return []; }
         this.pixels.set(id, Math.min(nombre(e.width) ?? ou.largeur, ou.largeur));
-        const image: Bloc = { id, type: 'image', url, alt: this.ligne(e.alt, 300), width: 100, align: alignDe(e.alignSelf), rounded: false, link: adresseSure(this.lienDuTexte(e.link)) ?? '' };
+        const image: Bloc = { id, type: 'image', url, alt: this.ligne(e.alt, 300), width: 100, align: alignDe(e.alignSelf), rounded: false, link: adresseSure(this.lienDuTexte(e.link, false)) ?? '' };
         return [image, ...(this.un(e.popupId) ? this.popup(String(e.popupId), '', ou) : [])];
       }
       case 'Badge': return this.court(this.ligne(e.text, 300), alignDe(e.alignSelf));
@@ -299,13 +360,20 @@ class Traducteur {
         return this.video(url, id);
       }
       case 'Button': return this.bouton(e, ou);
+      case 'OptInForm': return this.formulaireEntier(e, ou);
       case 'Field': return this.champ(e);
-      case 'Checkbox': {
+      case 'Checkbox': case 'WaiverCheckbox': {
         const html = String(e.content ?? '').slice(0, TEXTE_MAX), mots = texteDe(html);
         if (mots) { this.accords.push({ mots, md: this.markdown(html) }); this.carnet.noter('case_a_cocher'); }
         return [];
       }
-      case 'PaymentButton': return this.bonDeCommande(this.ligne(e.text, LIMITES.libelle));
+      case 'PaymentButton': return this.bonDeCommande(this.ligne(e.text, LIMITES.libelle), this.ligne(e.subText, 300));
+      // Un bon de commande en deux temps : le nôtre prend la place du second bouton, ce que les deux temps disaient reste au-dessus.
+      case 'TwoStepPaymentForm': {
+        const temps = this.enfants(e), fin = temps[temps.length - 1];
+        return [...temps.flatMap((x) => this.blocs(this.enfants(x), ou)), ...this.bonDeCommande(this.ligne(fin?.buttonText, LIMITES.libelle), this.ligne(fin?.buttonSubText, 300), this.ligne(fin?.footerText, 300))];
+      }
+      case 'OrderBump': this.lireOption(e, ou); return [];
       case 'UpsellAgreeButton': case 'UpsellDisagreeButton': return this.oui();
       case 'OrderSummary': {
         if (this.ctx.genre !== 'thankyou' || this.recu) return [];
@@ -313,7 +381,7 @@ class Traducteur {
         return [{ id, type: 'receipt' }];
       }
       case 'ContentBox': {
-        const titre = estObj(e.header) && e.header.visibility !== false ? this.ligne(e.header.title, LIMITES.titre) : '';
+        const titre = this.ligne(this.titreDe(e), LIMITES.titre);
         const dedans = this.blocs(this.enfants(e), { ...ou, largeur: Math.max(0, ou.largeur - cotes(e, 'Left', 'Right')) });
         return this.avecFond(e, [...(titre ? [{ id, type: 'heading', text: titre, level: 3, size: 'md', align: 'left' } as Bloc] : []), ...dedans], ou);
       }
@@ -330,14 +398,13 @@ class Traducteur {
       case 'SalesRedirectionButton': return this.bouton({ ...e, action: 'nextStepRedirection' }, ou);
       case 'DropdownField': case 'TextArea':
         if (this.ctx.champs.has(texte(e.slug) ?? '')) return this.champ(e);
-        this.carnet.noter(this.ctx.genre === 'checkout' ? 'champ_commande' : 'champ_formulaire', this.motsDe(e.placeholder));
+        this.carnet.noter(this.ctx.genre === 'checkout' ? 'champ_commande' : 'champ_formulaire', this.nomDuChamp(e));
         return [];
       default:
         if (DANS_LA_CAISSE.has(type)) return [];
-        if (Array.isArray(e.childIds) && e.childIds.length) return this.blocs(this.enfants(e), ou);
-        if (typeof e.content === 'string' && texteDe(e.content)) return this.ecrit(e, false);
-        if (type) this.carnet.noter('element', type.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase());
-        return [];
+        const dit = typeof e.content === 'string' && texteDe(e.content) ? this.ecrit(e, false) : [];
+        if (!dit.length && type && !ENVELOPPES.has(type)) this.carnet.noter('element', type.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase());
+        return [...dit, ...this.blocs(this.enfants(e), ou)];
     }
   }
 
@@ -383,11 +450,13 @@ class Traducteur {
   }
 
   ecrit(e: Obj, titre: boolean): Bloc[] {
-    const html = (typeof e.content === 'string' ? e.content : typeof e.html === 'string' ? e.html : '').slice(0, TEXTE_MAX);
+    const html = String(e.content ?? '').slice(0, TEXTE_MAX);
     const nu = texteDe(html);
     if (enPlace(nu)) return [];
+    const taille = nombre(e.fontSize) ?? (titre ? 32 : this.defaut), align = alignDe(e.textAlign), lie = /<a\b[^>]*\shref\s*=/i.test(html);
+    // Nos titres n'ont pas de lien : un petit titre qui en porte un devient un texte.
+    if (titre && lie && taille < 28) return this.ecrit({ ...e, content: html.replace(/<(\/?)h[1-6]\b/gi, '<$1p') }, false);
     this.police(e);
-    const taille = nombre(e.fontSize) ?? (titre ? 32 : this.defaut), align = alignDe(e.textAlign);
     // Un texte court et bien plus gros que le texte courant de la page est un titre, même s'il n'en porte pas le nom.
     const gros = taille >= 28 && taille >= this.courant * 1.4 && nu.length <= 200 && !/<a\b/i.test(html);
     if ((titre || gros) && !/<(ul|ol|img|table)\b/i.test(html)) {
@@ -395,7 +464,7 @@ class Traducteur {
       if (!text) return [];
       if (text.length <= LIMITES.titre) {
         const n = /<h([1-3])\b/i.exec(html), level = (n ? Number(n[1]) : titre ? 2 : 3) as 1 | 2 | 3;
-        if (/<a\b[^>]*\shref\s*=/i.test(html)) this.carnet.noter('titre_lien', nu);
+        if (lie) this.carnet.noter('titre_lien', nu);
         return [{ id: idBloc(), type: 'heading', text, level, size: tailleTitre(taille), align }];
       }
     }
@@ -408,13 +477,15 @@ class Traducteur {
   }
   /** Quelques mots sans mise en forme. */
   private court(mots: string, align: Alignement): Bloc[] {
-    return this.enTexte(htmlVersMarkdown(mots.replace(/&/g, '&amp;').replace(/</g, '&lt;')), 'sm', align);
+    return this.enTexte(enMd(mots), 'sm', align);
   }
 
   liste(e: Obj): Bloc[] {
-    const html = String(e.content ?? '').slice(0, TEXTE_MAX);
+    return autourDesListes(String(e.content ?? '').slice(0, TEXTE_MAX)).flatMap((x) => (x.liste ? this.points(e, x.html) : this.ecrit({ ...e, content: x.html }, false)));
+  }
+  private points(e: Obj, html: string): Bloc[] {
     const points = html.split(/<li\b[^>]*>/i).slice(1).map((x) => this.ctx.personnel(texteDe(x.replace(/<\/li>[\s\S]*$/i, '')))).filter(Boolean);
-    if (!points.length) return this.ecrit(e, false);
+    if (!points.length) return this.ecrit({ ...e, content: html }, false);
     this.police(e);
     const size = tailleTexte(nombre(e.fontSize) ?? this.defaut);
     const numeros = /<ol\b/i.test(html), debut = nombre(e.listStart) ?? 1;
@@ -451,15 +522,29 @@ class Traducteur {
   }
 
   // ── Formulaires et boutons ──
+  /** Ce que demande une question : les mots au-dessus du champ, sinon ceux écrits dedans. */
+  private nomDuChamp(e: Obj): string { return this.motsDe(e.label) || this.motsDe(e.placeholder); }
   champ(e: Obj): Bloc[] {
-    const slug = texte(e.slug) ?? 'email';
-    if (this.ctx.genre === 'checkout') { if (!CHAMPS_DE_COMMANDE.has(slug)) this.carnet.noter('champ_commande', this.motsDe(e.placeholder) || slug); return []; }
+    const slug = texte(e.slug) ?? 'email', mots = this.nomDuChamp(e);
+    if (this.ctx.genre === 'checkout') { if (!CHAMPS_DE_COMMANDE.has(slug)) this.carnet.noter('champ_commande', mots || slug); return []; }
     const name = CHAMPS_DE_BASE[slug] ?? this.ctx.champs.get(slug);
-    if (!name) { this.carnet.noter('champ_formulaire', this.motsDe(e.placeholder) || slug); return []; }
+    if (!name) { this.carnet.noter('champ_formulaire', mots || slug); return []; }
     if (!this.champs.some((c) => c.name === name)) {
-      this.champs.push({ name, label: this.ligne(e.placeholder, 80).replace(/[.…:]+$/, '').trim() || (LIBELLES[name] ?? slug.replace(/_/g, ' ')), required: name === 'email' || e.optional !== true, country: '' });
+      this.champs.push({ name, label: this.tenir(mots, 80).replace(/[.…:]+$/, '').trim() || (LIBELLES[name] ?? slug.replace(/_/g, ' ')), required: name === 'email' || e.optional !== true, country: '' });
     }
     return [];
+  }
+
+  // Un formulaire d'un seul tenant range dedans ses questions, ses cases et son bouton, que d'autres pages posent un à un.
+  formulaireEntier(e: Obj, ou: Ou): Bloc[] {
+    const pieces = objets(e.subEntities), fin = pieces.find((x) => x.type === 'submit_button');
+    if (!pieces.length) return this.blocs(this.enfants(e), ou);
+    const [champs, accords] = [this.champs, this.accords];
+    this.champs = []; this.accords = [];
+    for (const x of pieces) if (x !== fin) this.traduire({ ...x, type: PIECES[String(x.type)] ?? x.type }, ou);
+    const blocs = this.bouton({ ...(estObj(e.buttonCommonStyles) ? e.buttonCommonStyles : {}), ...fin, ...(estObj(e.action) ? e.action : {}), action: 'sendForm' }, ou);
+    this.champs = champs; this.accords = accords;
+    return blocs;
   }
 
   // Les mots des cases à cocher vont sous le bouton d'un formulaire, qui les garde avec l'inscription ; cette mention est
@@ -469,7 +554,7 @@ class Traducteur {
     this.champs = [];
     this.accords = [];
     const accord = this.tenir([note, ...accords.map((a) => a.mots)].filter(Boolean).join(' '), 600);
-    return [{ id: idBloc(), type: 'optin', title: '', fields, button: bouton || 'Sign up', note: accord || NOTE_INSCRIPTION, sms_text: '', look: 'card' }, ...this.mention(liensDe(accords))];
+    return [{ id: idBloc(), type: 'optin', title: '', fields, button: bouton || 'Sign up', note: accord, sms_text: '', look: 'card' }, ...this.mention(liensDe(accords))];
   }
   private mention(md: string): Bloc[] { return md ? [{ id: idBloc(), type: 'text', md, size: 'sm', align: 'center', muted: true }] : []; }
   /** Une case posée après le dernier bouton de la page. */
@@ -477,15 +562,20 @@ class Traducteur {
     const accords = this.accords, f = [...tousLesBlocs(blocs)].filter((b): b is BlocInscription => b.type === 'optin').pop();
     if (!accords.length) return blocs;
     this.accords = [];
-    if (f) f.note = this.tenir([f.note === NOTE_INSCRIPTION ? '' : f.note, ...accords.map((a) => a.mots)].filter(Boolean).join(' '), 600);
+    if (f) f.note = this.tenir([f.note, ...accords.map((a) => a.mots)].filter(Boolean).join(' '), 600);
     return blocs.concat(this.mention(f ? liensDe(accords) : accords.map((a) => a.md).join('\n\n')));
   }
 
-  // Où mène le visiteur après le formulaire : le premier bouton qui le dit décide pour l'étape.
+  // Où mène le visiteur après le formulaire : le premier bouton qui le dit décide pour l'étape. Sans l'adresse qu'il
+  // annonce, leur formulaire laisse le visiteur sur la page.
   apresFormulaire(e: Obj): void {
     if (this.suite) return;
-    const url = e.redirectionType === 'customUrl' ? adresseSure(this.lien(e.urlRedirect)) : null;
-    this.suite = url ? { after_optin: 'url', redirect_url: url } : e.redirectionType === 'none' ? { after_optin: 'message', message: 'Thank you, you’re signed up.' } : { after_optin: 'next' };
+    const url = e.redirectionType === 'customUrl' ? adresseSure(this.lien(e.urlRedirect)) : null, merci = estObj(e.successOptInScreen) ? e.successOptInScreen : {};
+    const mots = [e.optInSuccessText, merci.headingText, merci.text].map((x) => this.ligne(x, 300)).filter(Boolean).join('\n');
+    this.suite = {
+      ...(url ? { after_optin: 'url', redirect_url: url } : e.redirectionType === 'none' || e.redirectionType === 'customUrl' ? { after_optin: 'message', message: mots || 'Thank you, you’re signed up.' } : { after_optin: 'next' }),
+      ...(e.doubleOptIn === true ? { double_optin: true } : {}),
+    };
   }
 
   bouton(e: Obj, ou: Ou): Bloc[] {
@@ -493,33 +583,28 @@ class Traducteur {
     const c = couleurVue(e.background, this.fond) ?? couleurVue(e.backgroundColor, this.fond);
     if (c && c !== this.fond) compter(this.boutons, c);
     if (e.action === 'sendForm') {
-      if (this.ctx.genre === 'checkout') return this.bonDeCommande(label);
+      if (this.ctx.genre === 'checkout') return this.bonDeCommande(label, note);
       this.apresFormulaire(e);
       return this.inscription(label, note);
     }
-    if (e.action === 'showPopup') {
-      if (this.un(e.popup)) return this.popup(String(e.popup), label, ou);
-      this.carnet.noter('bouton_lien', label || undefined);
-    }
-    const bloc = (d: { action: 'next' | 'url'; url: string }): Bloc[] => [{
+    const bloc = (d: Pick<BlocBouton, 'action' | 'url' | 'block'>): Bloc[] => [{
       id: idBloc(), type: 'button', label: label || 'Continue', note, ...d, step: '', size: (nombre(e.textFontSize) ?? 18) >= 18 ? 'lg' : 'md', full: e.width === '100%', align: alignDe(e.alignSelf), look: 'solid',
     }];
+    const versUnLien = (v: unknown): Bloc[] => {
+      const url = adresseSure(v);
+      if (!url) this.carnet.noter('bouton_lien', label || undefined);
+      return bloc(url ? { action: 'url', url } : { action: 'block', url: '', block: '' });
+    };
+    if (e.action === 'showPopup') return this.un(e.popup) ? this.popup(String(e.popup), label, ou) : versUnLien(null);
     if (e.action === 'downloadFile') {
       const url = this.fichier(e.fileId);
-      this.carnet.noter(url ? 'bouton_fichier' : 'bouton_lien', label || undefined);
-      if (url) return bloc({ action: 'url', url });
+      if (url) this.carnet.noter('bouton_fichier', label || undefined);
+      return versUnLien(url);
     }
-    if (e.action === 'blogLink' || e.action === 'WebsitePageLink') {
-      const url = adresseSure(this.lien(e.websiteLink) ?? this.lien(e.linkUrl));
-      if (url) return bloc({ action: 'url', url });
-      this.carnet.noter('bouton_lien', label || undefined);
-    }
+    if (e.action === 'blogLink' || e.action === 'WebsitePageLink') return versUnLien(this.lien(e.websiteLink) ?? this.lien(e.linkUrl));
     if (e.action === 'openUrl' || (e.redirectionType === 'customUrl' && texte(e.urlRedirect))) {
-      const brut = texte(e.action === 'openUrl' ? e.linkUrl : e.urlRedirect);
-      const url = adresseSure(this.lien(brut));
-      if (url) return bloc({ action: 'url', url });
-      // « #section » : un bouton qui descendait dans la page.
-      this.carnet.noter(brut?.startsWith('#') ? 'bouton_ancre' : 'bouton_lien', label || undefined);
+      const brut = e.action === 'openUrl' ? e.linkUrl : e.urlRedirect, nom = this.cible(brut);
+      return nom ? bloc({ action: 'block', url: '', block: nom }) : versUnLien(this.lien(brut));
     }
     return bloc({ action: 'next', url: '' });
   }
@@ -544,12 +629,27 @@ class Traducteur {
     return Object.values(this.entites).some((e) => estObj(e) && [e.content, e.html].some((x) => typeof x === 'string' && x.includes(id)));
   }
 
-  bonDeCommande(label: string): Bloc[] {
+  bonDeCommande(label: string, ...dessous: string[]): Bloc[] {
     if (this.ctx.genre !== 'checkout' || this.caisse) return [];
     this.caisse = true;
     const accords = this.accords;
     this.accords = [];
-    return [{ id: idBloc(), type: 'checkout', button: label || 'Complete my order' }, ...this.mention(accords.map((a) => a.md).join('\n\n'))];
+    return [{ id: idBloc(), type: 'checkout', button: label || 'Complete my order' }, ...this.mention([...dessous.filter(Boolean).map(enMd), ...accords.map((a) => a.md)].join('\n\n'))];
+  }
+
+  // Les mots et l'image d'une option suivent le produit qu'elle ajoute : notre bon de commande les montre lui-même. Une page
+  // n'en a qu'une ; ses mots y sont sans mise en forme.
+  private lireOption(e: Obj, ou: Ou): void {
+    if (this.ctx.genre !== 'checkout' || this.option) return;
+    const dedans = [...tousLesBlocs(this.blocs(this.enfants(e), ou))], image = dedans.find((b) => b.type === 'image');
+    const dire = (b: Bloc): string => {
+      if (b.type === 'heading') return b.text;
+      if (b.type === 'bullets') return b.items.map((x) => `• ${x}`).join('\n');
+      if (b.type === 'text') return enClair(b.md);
+      if (b.type === 'button' || b.type === 'optin' || b.type === 'video' || b.type === 'countdown') this.carnet.noter('element', `${b.type === 'optin' ? 'form' : b.type} in an order bump`);
+      return '';
+    };
+    this.option = { offre: null, titre: this.ligne(e.title, 120), texte: this.tenir(dedans.map(dire).filter(Boolean).join('\n'), 600), image: image?.type === 'image' ? image.url : null };
   }
 
   oui(): Bloc[] {
@@ -609,6 +709,29 @@ function aPlat(blocs: Bloc[], pixels: Map<string, number>): Bloc[] {
   });
 }
 
+/** Des mots tout simples, dans l'écriture d'un texte. */
+const enMd = (mots: string): string => htmlVersMarkdown(mots.replace(/&/g, '&amp;').replace(/</g, '&lt;'));
+/** L'inverse : un texte sans sa mise en forme, une ligne par paragraphe ou par point. */
+const enClair = (md: string): string => markdownVersHtml(md).replace(/<li\b[^>]*>/gi, '• ').split(/<br\s*\/?>|<\/(?:p|h[1-6]|li|tr)>/i).map(texteDe).filter((x) => x && x !== '•').join('\n');
+
+/** Une liste et ce qui est écrit autour, dans l'ordre. Deux listes que rien ne sépare n'en font qu'une. */
+function autourDesListes(html: string): { liste: boolean; html: string }[] {
+  const sortie: { liste: boolean; html: string }[] = [];
+  let etage = 0, debut = 0;
+  const poser = (liste: boolean, fin: number) => {
+    const s = html.slice(debut, fin), d = sortie[sortie.length - 1];
+    debut = fin;
+    if (!texteDe(s) && !/<img\b/i.test(s)) return;
+    if (d?.liste === liste) d.html += s; else sortie.push({ liste, html: s });
+  };
+  for (const m of html.matchAll(/<(\/?)(?:ul|ol)\b[^>]*>/gi)) {
+    if (!m[1]) { if (!etage++) poser(false, m.index); }
+    else if (etage && !--etage) poser(true, m.index + m[0].length);
+  }
+  poser(etage > 0, html.length);
+  return sortie;
+}
+
 /** Les liens de quelques textes, sur une ligne. */
 const liensDe = (a: { md: string }[]): string => a.flatMap((x) => x.md.match(/(?<!!)\[(?:[^\]\\]|\\.)*\]\([^)\s]+\)/g) ?? []).join('\u00a0· ');
 
@@ -617,6 +740,9 @@ const partDe = (c: Obj): number => Math.min(12, Math.max(1, nombre(c.size) ?? 12
 // La plus proche de nos tailles, sur un ordinateur : titres de 60, 40, 27 et 18 pixels, textes de 21, 17 et 15.
 const tailleTitre = (px: number): BlocTitre['size'] => (px >= 50 ? 'xl' : px >= 34 ? 'lg' : px >= 23 ? 'md' : 'sm');
 const tailleTexte = (px: number): Taille => (px < 16 ? 'sm' : px >= 20 ? 'lg' : 'md');
+
+// Les blocs où nos propres mots s'ajoutent à ceux de la page : ils sont en anglais.
+const EN_ANGLAIS = new Set<Bloc['type']>(['optin', 'checkout', 'offer', 'receipt', 'countdown']);
 
 // Un texte trop long se coupe entre deux paragraphes.
 function couper(md: string): string[] {
@@ -651,7 +777,7 @@ export function traduirePage(etat: Obj, ctx: ContextePage): PageTraduite {
   // Le bouton qui encaisse manque : une page de commande ou une offre ne sert à rien sans lui.
   if (ctx.genre === 'checkout' && !t.caisse) blocks.push(...t.bonDeCommande(''));
   if ((ctx.genre === 'upsell' || ctx.genre === 'downsell') && !t.offre) blocks.push(...t.oui());
-  blocks = t.finirAccords(blocks);
+  blocks = t.raccrocher(t.finirAccords(blocks));
 
   ajuster(blocks, ICI[t.largeur], t.largeur, t.pixels);
   const police = premierDe(t.polices) ?? (estObj(page.globalSettings) ? texte(page.globalSettings.fontFamily) : null) ?? '';
@@ -659,10 +785,19 @@ export function traduirePage(etat: Obj, ctx: ContextePage): PageTraduite {
   const { page: lue, problemes } = lirePage({ blocks, style });
   for (const p of problemes) t.carnet.noter('page_coupee', p.message);
 
+  if (!/^en([-_]|$)/i.test(texte(page.locale) ?? 'en') && [...tousLesBlocs(lue.blocks)].some((b) => EN_ANGLAIS.has(b.type))) t.carnet.noter('page_langue');
+
   const seo = estObj(page.seo) ? page.seo : {};
-  const offre = estObj(etat.payment) ? lireOffre(etat.payment.offer) : null;
+  const achat = estObj(etat.payment) ? etat.payment : {}, enOption = lireJson(achat.offerBump);
+  const prixDe = (offre: unknown) => (estObj(offre) ? objets(offre.pricePlans) : []).map((p) => ident(p.id)).filter((x): x is string => x !== null);
   return {
-    blocks: lue.blocks, style: lue.style, notes: t.carnet.notes(), prix: objets(offre?.pricePlans).map((p) => ident(p.id)).filter((x): x is string => x !== null),
+    blocks: lue.blocks, style: lue.style, notes: t.carnet.notes(), prix: prixDe(lireJson(achat.offer)),
+    option: t.option && { ...t.option, offre: estObj(enOption) ? ident(enOption.id) : null },
+    // Une option n'a qu'un prix : le premier de l'offre, ou celui du produit physique lui-même, quelle que soit sa version.
+    prixOptions: new Map(objets(lireJson(achat.offerBumps)).flatMap((o) => {
+      const id = ident(o.id), prix = prixDe(o)[0] ?? (estObj(o.product) && estObj(o.product.pricePlan) ? ident(o.product.pricePlan.id) : null);
+      return id && prix ? [[id, prix] as const] : [];
+    })),
     reglages: {
       seo_title: t.ligne(seo.title, 120), seo_description: t.ligne(seo.description, 300), indexable: seo.index === true,
       ...(formulaire(lue.blocks) ? t.suite ?? { after_optin: 'next' as const } : {}),
@@ -670,8 +805,7 @@ export function traduirePage(etat: Obj, ctx: ContextePage): PageTraduite {
   };
 }
 
-function lireOffre(v: unknown): Obj | null {
-  if (estObj(v)) return v;
-  if (typeof v !== 'string') return null;
-  try { const o = JSON.parse(v) as unknown; return estObj(o) ? o : null; } catch { return null; }
+function lireJson(v: unknown): unknown {
+  if (typeof v !== 'string') return v;
+  try { return JSON.parse(v) as unknown; } catch { return null; }
 }
