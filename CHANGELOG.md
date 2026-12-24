@@ -22,6 +22,9 @@ Everything published on GitHub, the latest first. OpenFunnel and OpenSkool are t
 - It now takes the same time to answer any address. An address with an account used to wait a little longer, and that could give it away.
 - After too many wrong codes, the link in the same email still works. It used to be canceled too.
 
+### openfunnel.org
+- Every comparison now says if your customers can use the platform in their own language. OpenFunnel's own screens are in English for now.
+
 ## 2026-12-22
 
 ### Security, explained
