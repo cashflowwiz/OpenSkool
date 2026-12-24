@@ -14,6 +14,10 @@ Everything published on GitHub, the latest first. OpenFunnel and OpenSkool are t
 - On phones, a logo or an icon keeps the size it has on a computer. It used to shrink with the screen.
 - A yellow or light blue button keeps its color on a white page. It used to turn black.
 
+### The login page gives nobody away
+- It now takes the same time to answer any address. An address with an account used to wait a little longer, and that could give it away.
+- After too many wrong codes, the link in the same email still works. It used to be canceled too.
+
 ## 2026-12-22
 
 ### Security, explained
