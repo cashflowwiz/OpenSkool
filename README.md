@@ -375,7 +375,7 @@ It is a list of landmarks: not everything has to be built, least of all at the s
 - Open a member's access from another tool (Zapier, automatic address): without going through the admin. *To do.*
 - Already there, as on Skool: custom address, support e-mail, dashboard, Meta pixel, Google Ads tracking, access opened on payment with no approval step.
 
-**Compared with Skool's two plans** (Skool's pricing page, help center and interface, read on December 19, 2026)
+**Compared with Skool's two plans** (Skool's pricing page, help center and interface, read on December 19 and 24, 2026)
 
 |  | OpenSkool | Skool Hobby | Skool Pro |
 | --- | --- | --- | --- |
@@ -395,6 +395,7 @@ It is a list of landmarks: not everything has to be built, least of all at the s
 | Webinars | To do | No | Yes |
 | Analytics | MRR, ARR, revenue per subscriber, churn, activity, sales page conversion | Members, revenue, traffic, conversion | Plus revenue per member, lifetime value, retention cohorts |
 | "Powered by Skool" banner, other communities suggested to your members | Never shown | Shown | Can be hidden |
+| Screens in other languages | To do: in English only for now | 11 languages | 11 languages |
 | **Plugins** | | | |
 | Questions asked on joining | To do | Yes | Yes |
 | Chat unlocked from a level | To do | Yes | Yes |
@@ -788,7 +789,7 @@ C'est une liste de repères : tout n'est pas à faire, et surtout pas au début.
 - Ouvrir l'accès d'un membre depuis un autre outil (Zapier, adresse automatique) : sans passer par l'admin. *À faire.*
 - Déjà là, comme chez Skool : adresse personnalisée, e-mail du support, tableau de bord, pixel Meta, suivi Google Ads, accès ouvert dès le paiement sans validation.
 
-**Face aux deux forfaits de Skool** (page des prix, aide et interface de Skool, lues le 19 décembre 2026)
+**Face aux deux forfaits de Skool** (page des prix, aide et interface de Skool, lues les 19 et 24 décembre 2026)
 
 |  | OpenSkool | Skool Hobby | Skool Pro |
 | --- | --- | --- | --- |
@@ -808,6 +809,7 @@ C'est une liste de repères : tout n'est pas à faire, et surtout pas au début.
 | Webinaires | À faire | Non | Oui |
 | Statistiques | MRR, ARR, revenu par abonné, départs, activité, conversion de la page de vente | Membres, revenus, trafic, conversion | En plus : revenu par membre, valeur sur la durée, cohortes de rétention |
 | Bandeau « Powered by Skool », autres communautés suggérées à vos membres | Jamais affichés | Affichés | Masquables |
+| Écrans dans d'autres langues | À faire : en anglais seulement pour l'instant | 11 langues | 11 langues |
 | **Plugins** | | | |
 | Questions posées à l'entrée | À faire | Oui | Oui |
 | Messages privés ouverts à partir d'un niveau | À faire | Oui | Oui |
