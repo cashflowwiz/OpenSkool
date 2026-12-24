@@ -20,25 +20,23 @@ export async function creerJetonConnexion(userId: string, validiteMs = VALIDITE_
 }
 
 // Essaie un code : l'identifiant de la personne s'il est juste (il ne sert qu'une fois), sinon null, toujours sans dire
-// pourquoi. Une adresse inconnue, un mauvais code et un code qui a épuisé ses essais ont la même réponse : une autre dirait
-// que l'adresse est cliente.
+// pourquoi. Une adresse inconnue, un mauvais code et un code qui a épuisé ses essais ont la même réponse, après autant de
+// requêtes : une autre réponse, ou une réponse plus lente, dirait que l'adresse est cliente.
 export async function essayerCode(email: string, code: string): Promise<string | null> {
-  const t = await one<{ id: string; user_id: string; code_hash: string }>(
-    `select t.id, t.user_id, t.code_hash from login_tokens t join users u on u.id = t.user_id
-     where u.email = $1 and t.used_at is null and t.expires_at > now()
-     order by t.created_at desc limit 1`,
-    [email],
-  );
-  if (!t) return null;
-  // Au plus 10 codes faux par adresse et par jour, tous jetons confondus : au-delà, tout est grillé.
-  if (!(await limiter(`code-email:${email}`, 10, 86400))) {
-    await q(`update login_tokens set used_at = now() where user_id = $1 and used_at is null`, [t.user_id]);
-    return null;
-  }
+  // Au plus 10 essais par adresse et par jour, tous codes confondus : au-delà, seul le lien de l'e-mail ouvre l'espace.
+  if (!(await limiter(`code-email:${email}`, 10, 86400))) return null;
   // L'essai est compté avant la comparaison, en une seule requête : des envois simultanés ne
   // peuvent pas dépasser les 5 essais d'un code.
-  const essai = await one(`update login_tokens set attempts = attempts + 1 where id = $1 and used_at is null and attempts < $2 returning id`, [t.id, ESSAIS_CODE]);
-  if (!essai || !egaux(empreinte(`${t.user_id}:${code}`), t.code_hash)) return null;
+  const t = await one<{ id: string; user_id: string; code_hash: string }>(
+    `update login_tokens set attempts = attempts + 1
+     where used_at is null and attempts < $2 and id = (
+       select t.id from login_tokens t join users u on u.id = t.user_id
+       where u.email = $1 and t.used_at is null and t.expires_at > now()
+       order by t.created_at desc limit 1)
+     returning id, user_id, code_hash`,
+    [email, ESSAIS_CODE],
+  );
+  if (!t || !egaux(empreinte(`${t.user_id}:${code}`), t.code_hash)) return null;
   return (await one(`update login_tokens set used_at = now() where id = $1 and used_at is null returning id`, [t.id])) ? t.user_id : null;
 }
 

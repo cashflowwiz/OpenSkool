@@ -4,7 +4,8 @@
 // - Le code sert quand l'e-mail est lu sur un autre appareil (téléphone) que celui où l'on se connecte.
 // - Jeton et code ne sont stockés que par leur empreinte, servent une fois, expirent en 15 minutes
 //   (72 heures pour le lien de bienvenue envoyé après un achat). Le code tolère 5 essais.
-// - La réponse à une demande, puis à un code, est la même que l'adresse soit connue ou non : rien ne révèle qui est client.
+// - La réponse à une demande, puis à un code, est la même que l'adresse soit connue ou non, après
+//   autant de requêtes à la base : rien ne révèle qui est client.
 // - La session est un jeton aléatoire dans un cookie httpOnly, stocké par empreinte : elle se révoque
 //   en base (bouton « Déconnecter tous mes appareils »).
 import 'server-only';
@@ -59,16 +60,19 @@ export async function demanderConnexion(emailBrut: unknown, suite: string): Prom
   if (!(await limiter(`demande-ip:${ip}`, 20, 900))) return { resultat: 'trop', email };
   if (!email) return { resultat: 'envoye', email: null };
   if (!(await limiter(`demande-email:${email}`, 5, 900))) return { resultat: 'trop', email };
+  // L'adresse n'est cherchée qu'après la réponse : ni son texte ni son temps ne disent si elle est cliente.
+  after(() => envoyerLien(email, suite).catch((e) => console.error('[connexion] email not sent:', (e as Error).message)));
+  return { resultat: 'envoye', email };
+}
+
+async function envoyerLien(email: string, suite: string): Promise<void> {
   await rafraichirAdmins();
   let user = await one<{ id: string }>(`select id from users where email = $1`, [email]);
   // Les administrateurs peuvent se connecter avant toute vente.
   if (!user && estAdmin(email)) user = await creerUtilisateur(email, null);
-  if (user) {
-    const { lien, code } = await creerJetonConnexion(user.id);
-    // Envoyé après la réponse : le temps de réponse ne trahit pas qu'une adresse est cliente.
-    after(() => envoyerConnexion(email, lien, code, suite).catch((e) => console.error('[connexion] email not sent:', (e as Error).message)));
-  }
-  return { resultat: 'envoye', email };
+  if (!user) return;
+  const { lien, code } = await creerJetonConnexion(user.id);
+  await envoyerConnexion(email, lien, code, suite);
 }
 
 // Consomme un lien : renvoie l'utilisateur si le jeton est valable (et le grille).

@@ -166,21 +166,37 @@ test('redirection après connexion : jamais vers un autre site', () => {
   }
 });
 
+// Le nombre de requêtes d'une action, sans le ménage que `limiter` fait de temps en temps.
+async function requetes(action: () => Promise<unknown>): Promise<number> {
+  const base = await (globalThis as unknown as { __db: Promise<{ query: (texte: string, params?: unknown[]) => Promise<unknown[]> }> }).__db;
+  const vraie = base.query; let n = 0;
+  base.query = (texte, params) => { if (!texte.startsWith('delete from rate_limits')) n++; return vraie(texte, params); };
+  try { await action(); } finally { base.query = vraie; }
+  return n;
+}
+
 test('un code de connexion ne sert qu\'une fois, et ses refus ne disent jamais qu\'une adresse est cliente', async () => {
   const { id } = await creerUtilisateur('cliente@example.com', null);
   const autre = (c: string) => (c === '000000' ? '111111' : '000000');
+  const essais = async () => (await q<{ attempts: number }>(`select attempts from login_tokens where user_id = $1 order by created_at desc limit 1`, [id]))[0].attempts;
   const un = await creerJetonConnexion(id);
   // Une inconnue et une cliente reçoivent la même réponse, du premier au dernier essai, et après.
-  for (let i = 0; i < 7; i++) assert.equal(await essayerCode('inconnue@example.com', '123456'), null);
-  for (let i = 0; i < 5; i++) assert.equal(await essayerCode('cliente@example.com', autre(un.code)), null);
+  const inconnue: number[] = [], cliente: number[] = [];
+  for (let i = 0; i < 5; i++) {
+    inconnue.push(await requetes(async () => assert.equal(await essayerCode('inconnue@example.com', '123456'), null)));
+    cliente.push(await requetes(async () => assert.equal(await essayerCode('cliente@example.com', autre(un.code)), null)));
+  }
+  assert.deepEqual(cliente, inconnue, 'autant de requêtes à la base : le temps de réponse ne dit rien non plus');
   assert.equal(await essayerCode('cliente@example.com', un.code), null, 'cinq erreurs, et le bon code ne vaut plus rien');
+  assert.equal(await essais(), 5, 'un essai refusé ne se compte plus');
   const deux = await creerJetonConnexion(id);
   assert.equal(await essayerCode('cliente@example.com', deux.code), id);
   assert.equal(await essayerCode('cliente@example.com', deux.code), null, 'déjà servi');
-  // Dix essais par jour, tous codes confondus : le onzième grille même un code juste.
-  for (let i = 0; i < 4; i++) assert.equal(await essayerCode('cliente@example.com', autre((await creerJetonConnexion(id)).code)), null);
+  // Dix essais par jour, tous codes confondus : le onzième refuse même un code juste, et le lien de l'e-mail reste bon.
+  for (let i = 0; i < 2; i++) assert.equal(await essayerCode('cliente@example.com', autre((await creerJetonConnexion(id)).code)), null);
   const trop = await creerJetonConnexion(id);
   assert.equal(await essayerCode('cliente@example.com', trop.code), null);
+  assert.equal((await q(`select 1 from login_tokens where user_id = $1 and used_at is null`, [id])).length, 1, 'le lien de l\'e-mail reste bon');
 });
 
 test('adresses e-mail et liens saisis', () => {

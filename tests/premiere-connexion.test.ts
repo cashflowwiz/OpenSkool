@@ -40,7 +40,7 @@ for (const origine of ['posé dans SETUP_TOKEN', 'tiré au premier démarrage'])
     const { id } = (await db.one<{ id: string }>(`select id from users where is_admin`))!;
     assert.equal(await ins.adminParCode('owner@example.com', code), id);
     assert.equal(await ins.adminParCode(' Owner@Example.com ', code.toLowerCase().replaceAll('-', ' ')), id, 'recopié à la main');
-    for (const [email, c] of [['member@example.com', code], ['nobody@example.com', code], ['', code], [null, code], ['owner@example.com', `${code.slice(0, -1)}A`.replace(/AA$/, 'BB')], ['owner@example.com', ''], ['owner@example.com', code.slice(0, 5)]] as const) {
+    for (const [email, c] of [['member@example.com', code], ['nobody@example.com', code], ['', code], [null, code], ['owner@example.com', `${code.slice(0, -1)}${code.endsWith('A') ? 'B' : 'A'}`], ['owner@example.com', ''], ['owner@example.com', code.slice(0, 5)]] as const) {
       assert.equal(await ins.adminParCode(email, c), null, `${email} ${c}`);
     }
     for (const [nom, reglages] of Object.entries(SERVICES)) { regler({ ...sans, ...reglages }); assert.equal(await ins.adminParCode('owner@example.com', code), null, nom); }
