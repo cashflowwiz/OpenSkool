@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { exigerAdmin } from '@/lib/auth';
 import { q, one } from '@/lib/db';
+import { studioOuvert } from '@/lib/outils';
 import FormAdmin from '@/components/FormAdmin';
 import BoutonEnvoi from '@/components/BoutonEnvoi';
 import { Coche, PouceHaut, PouceBas, Bulle } from '@/components/icones';
@@ -120,7 +121,7 @@ export default async function AdminProduit({ params }: { params: Promise<{ id: s
           <summary className="small muted" style={{ cursor: 'pointer' }}>Delete this course</summary>
           <form action={supprimerProduit} className="form" style={{ marginTop: 14 }}>
             <input type="hidden" name="id" value={p.id} />
-            <p className="small muted">Deletes its sections, lessons, their comments and member progress. Payments stay with your payment provider.</p>
+            <p className="small muted">Deletes its sections, lessons, their comments and member progress. It doesn’t stop subscriptions: end them first {(await studioOuvert()) ? <>in <Link className="lien" href="/studio/ventes?onglet=subscriptions">Sales</Link></> : 'with your payment provider'}, or people keep paying for a course they no longer have.</p>
             <label className="champ"><span>Type DELETE to confirm</span><input className="input" name="confirmation" required pattern="DELETE" autoComplete="off" /></label>
             <div><BoutonEnvoi className="btn danger">Delete permanently</BoutonEnvoi></div>
           </form>

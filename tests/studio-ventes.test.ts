@@ -425,6 +425,9 @@ test('effacer un client : pas tant qu\'il paie un abonnement ; ensuite, son acc�
   assert.equal((await one<{ email: string }>(`select email from contacts where id = $1`, [caisse.contact_id]))!.email, commande.email);
   await resilierAbonnement(id, 'periode');
   assert.equal(await effacerContact(caisse.contact_id), true);
+  // Elle se cherche sous le nom que les écrans lui donnent.
+  assert.ok((await chercherAbonnements({ texte: 'Deleted contact' })).some((a) => a.id === id));
+  assert.ok((await chercherVentes({ texte: 'deleted contact' }, 'UTC', 1)).some((v) => v.id === caisse.sale_id));
   assert.ok(await ouvert(commande.email, c1));
   await avancer(id); await renouveler(id);
   assert.deepEqual([(await lireAbonnement(id))!.status, (await debits(caisse.sale_id)).length, await ouvert(commande.email, c1)], ['canceled', 1, false]);
@@ -738,6 +741,32 @@ test('Stripe : remboursement fait chez Stripe, litige ouvert puis gagné, puis p
   assert.equal(await ouvert(commande.email, c1), false);
   assert.deepEqual((await evenements('charge.refunded', caisse.sale_id)).map((e) => e.amount_cents), [2500, 500, 7000]);
   assert.equal((await one<{ status: string }>(`select status from sales where id = $1`, [caisse.sale_id]))!.status, 'refunded');
+}));
+
+test('Stripe : un litige perdu sur une seule échéance ferme l\'accès, et arrête aussi l\'abonnement', () => avecStripe(async (s) => {
+  const c1 = await cours('Disputed month');
+  const p = await prixDe(await offre({ grants: { courses: [c1] } }), { type: 'subscription', interval: 'month', amount_cents: 4900 });
+  const m = await tunnel([p]);
+  const commande = bon(m, p, 4900);
+  const { caisse, url } = await acheter(commande);
+  s.payer(sessionDe(url)); await finaliserSession(sessionDe(url));
+  const id = await aboDe(caisse.sale_id), ref = (await lireAbonnement(id))!.provider_ref!;
+  await evenement('invoice.paid', s.facture(ref, 4900));
+  const deuxieme = (await debits(caisse.sale_id)).find((d) => d.kind === 'renewal')!;
+  const litige = { id: 'dp_mois', payment_intent: deuxieme.provider_ref, status: 'needs_response', amount: 4900 };
+  s.litiges.set('dp_mois', litige);
+  await evenement('charge.dispute.created', litige);
+  assert.equal(await ouvert(commande.email, c1), false);
+  assert.equal((await lireAbonnement(id))!.status, 'active');
+  litige.status = 'won';
+  await evenement('charge.dispute.closed', litige);
+  assert.equal(await ouvert(commande.email, c1), true);
+  litige.status = 'lost';
+  await evenement('charge.dispute.closed', litige); await evenement('charge.dispute.closed', litige);
+  assert.equal(await ouvert(commande.email, c1), false);
+  assert.equal((await lireAbonnement(id))!.status, 'canceled');
+  assert.equal(s.abonnements.get(ref)!.status, 'canceled');
+  assert.deepEqual((await evenements('charge.refunded', caisse.sale_id)).map((e) => e.amount_cents), [4900]);
 }));
 
 test('Stripe : les événements de l\'espace membre et les signatures fausses ne sont pas pris', () => avecStripe(async () => {

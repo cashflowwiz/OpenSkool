@@ -15,6 +15,9 @@ export interface VenteListee {
 export const ETATS: [string, string][] = [['', 'All orders'], ['paid', 'Paid'], ['partially_refunded', 'Partly refunded'], ['refunded', 'Refunded'], ['test', 'Test orders']];
 export const PAR_PAGE = 50;
 
+// Une personne effacée se cherche sous le nom que les écrans lui donnent.
+const EFFACEE = `case when k.deleted_at is not null then 'Deleted contact' end`;
+
 // Les conditions d'une liste, en paramètres numérotés. Une vente jamais payée n'est pas une commande.
 function conditions(f: FiltreVentes, fuseau: string): { sql: string; params: unknown[] } {
   const params: unknown[] = [], c = [`s.paid_at is not null`];
@@ -30,7 +33,7 @@ function conditions(f: FiltreVentes, fuseau: string): { sql: string; params: unk
   if (t?.startsWith('#')) c.push(`s.number::text = ${p(t.slice(1).trim())}`);
   else if (t) {
     const motif = p(`%${t.replace(/[\\%_]/g, (x) => `\\${x}`)}%`);
-    c.push(`(k.email ilike ${motif} or coalesce(k.first_name,'') || ' ' || coalesce(k.last_name,'') ilike ${motif} or s.number::text = ${p(t)})`);
+    c.push(`(k.email ilike ${motif} or coalesce(k.first_name,'') || ' ' || coalesce(k.last_name,'') ilike ${motif} or ${EFFACEE} ilike ${motif} or s.number::text = ${p(t)})`);
   }
   return { sql: c.join(' and '), params };
 }
@@ -59,7 +62,7 @@ export async function resumeVentes(f: FiltreVentes, fuseau: string): Promise<{ n
 
 // ── Abonnements ─────────────────────────────────────────────────────────────────────────────────────────────
 export interface AbonnementListe {
-  id: string; sale_id: string; number: string; contact_id: string; nom: string | null; email: string; titre: string; status: string; amount_cents: number; currency: string; interval: string;
+  id: string; sale_id: string; sale_item_id: string; number: string; contact_id: string; nom: string | null; email: string; titre: string; status: string; amount_cents: number; currency: string; interval: string;
   interval_count: number; installments_total: number | null; installments_paid: number; current_period_end: string | null; next_retry_at: string | null; cancel_at: string | null; canceled_at: string | null; sync_error: string | null; test: boolean;
 }
 export const ETATS_ABO: [string, string][] = [['', 'All'], ['active', 'Active'], ['trialing', 'Trial'], ['past_due', 'Payment failed'], ['ended', 'Ended']];
@@ -71,9 +74,9 @@ export async function chercherAbonnements(o: { etat?: string; texte?: string; ve
   else if (o.etat === 'active') c.push(`a.status in ('active','canceling')`);
   else if (o.etat === 'trialing' || o.etat === 'past_due') c.push(`a.status = ${p(o.etat)}`);
   const t = o.texte?.trim().slice(0, 100);
-  if (t) { const m = p(`%${t.replace(/[\\%_]/g, (x) => `\\${x}`)}%`); c.push(`(k.email ilike ${m} or i.title ilike ${m} or coalesce(k.first_name,'') || ' ' || coalesce(k.last_name,'') ilike ${m})`); }
+  if (t) { const m = p(`%${t.replace(/[\\%_]/g, (x) => `\\${x}`)}%`); c.push(`(k.email ilike ${m} or i.title ilike ${m} or coalesce(k.first_name,'') || ' ' || coalesce(k.last_name,'') ilike ${m} or ${EFFACEE} ilike ${m})`); }
   return q<AbonnementListe>(
-    `select a.id, a.sale_id, s.number, a.contact_id, nullif(trim(coalesce(k.first_name,'') || ' ' || coalesce(k.last_name,'')), '') as nom, k.email, i.title as titre, a.status, a.amount_cents, a.currency, a.interval,
+    `select a.id, a.sale_id, a.sale_item_id, s.number, a.contact_id, nullif(trim(coalesce(k.first_name,'') || ' ' || coalesce(k.last_name,'')), '') as nom, k.email, i.title as titre, a.status, a.amount_cents, a.currency, a.interval,
        a.interval_count, a.installments_total, a.installments_paid, a.current_period_end, a.next_retry_at, a.cancel_at, a.canceled_at, a.sync_error, s.test
      from subscriptions a join sales s on s.id = a.sale_id join contacts k on k.id = a.contact_id join sale_items i on i.id = a.sale_item_id
      where ${c.join(' and ')} order by a.status = 'past_due' desc, a.created_at desc limit 300`, params);

@@ -45,7 +45,7 @@ export default async function Commande({ params, searchParams }: { params: Promi
         <b className="titre-page tnum">{montant(net, v.currency)}</b>
       </div>
       <Onglets base={`/studio/ventes/${v.id}`} actif={onglet} onglets={onglets} />
-      {onglet === 'items' ? <Articles v={v} lignes={lignes} /> : onglet === 'payments' ? <Paiements v={v} debits={debits} /> : onglet === 'subscriptions' ? (
+      {onglet === 'items' ? <Articles v={v} lignes={lignes} /> : onglet === 'payments' ? <Paiements v={v} debits={debits} courent={abos.filter((a) => ['trialing', 'active', 'past_due'].includes(a.status)).map((a) => a.sale_item_id)} /> : onglet === 'subscriptions' ? (
         <div className="carte">{abos.map((a) => { const [t, k] = ETAT_ABO[a.status]; return (
           <div key={a.id} className="va-ligne"><div className="t"><b>{a.titre}</b><small>{suiteAbo(a)}</small>{a.sync_error ? <small>Not set up in Stripe: {a.sync_error}</small> : null}</div>
             <span className={`badge ${k}`}>{t}</span><span className="m">{montant(a.amount_cents, a.currency)} <span className="small muted">{chaque(a.interval, a.interval_count)}</span></span><GestesAbonnement a={a} /></div>); })}</div>
@@ -70,7 +70,7 @@ function Articles({ v, lignes }: { v: Fiche; lignes: LigneFiche[] }) {
   );
 }
 
-function Paiements({ v, debits }: { v: Fiche; debits: DebitFiche[] }) {
+function Paiements({ v, debits, courent }: { v: Fiche; debits: DebitFiche[]; courent: string[] }) {
   if (debits.length === 0) return <div className="carte vide"><b>Nothing was charged</b>This order was free, or its free trial is still running.</div>;
   return (
     <div className="carte">{debits.map((d) => {
@@ -78,7 +78,8 @@ function Paiements({ v, debits }: { v: Fiche; debits: DebitFiche[] }) {
       return (
         <div key={d.id} className="va-ligne">
           <div className="t"><b>{DEBIT[d.kind]}</b><small>{dateHeure(d.at)}{d.failure ? ` · ${d.failure}` : ''}{/^(pi|pay)_/.test(d.provider_ref ?? '') ? ` · ${d.provider_ref}` : ''}</small>
-            {d.remboursements.map((r) => <small key={r.id}>{montant(r.amount_cents, v.currency)} {r.status === 'pending' ? 'refund in progress' : 'refunded'} on {dateCourte(r.at)}{r.reason ? `: ${r.reason}` : ''}</small>)}</div>
+            {d.remboursements.map((r) => <small key={r.id}>{montant(r.amount_cents, v.currency)} {r.status === 'pending' ? 'refund in progress' : 'refunded'} on {dateCourte(r.at)}{r.reason ? `: ${r.reason}` : ''}</small>)}
+            {d.dispute_status === 'open' ? <small>Access is closed until the bank decides.{d.lignes.some((l) => courent.includes(l.id)) ? <> The subscription still runs: <Link className="lien" href={`/studio/ventes/${v.id}?onglet=subscriptions`}>end it</Link> if you don’t want to charge this card again.</> : null}</small> : null}</div>
           {d.status === 'failed' ? <span className="badge rouge">Failed</span> : d.dispute_status ? <span className="badge orange">{{ open: 'Disputed', won: 'Dispute won', lost: 'Dispute lost' }[d.dispute_status]}</span> : d.status === 'refunded' ? <span className="badge rouge">Refunded</span> : null}
           <span className="m">{montant(d.amount_cents, v.currency)}</span>
           {d.status !== 'failed' && reste.length && d.dispute_status !== 'open' ? (

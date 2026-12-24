@@ -20,6 +20,12 @@ Everything published on GitHub, the latest first. OpenFunnel and OpenSkool are t
 - Refunding someone you deleted no longer adds a member who doesn't exist.
 - When you act on several contacts at once and it can't be done, the page now says why, and keeps your selection.
 
+### Disputes and deleted courses
+- When you lose a dispute on one payment of a subscription, the subscription now ends. Before, your customer lost access and was still charged.
+- If you've lost one before, find that customer in *Sales*, then *Subscriptions*, and end what's still running.
+- While a dispute is open, the order now says that access is closed and that the subscription still runs.
+- The box where you delete a course now tells you to end its subscriptions first.
+
 ### Your communities come over from systeme.io
 - The import brings them with their members. Each one becomes a course without lessons, which lets its members into the community of your site.
 - The report also covers websites, A/B tests, quizzes and rules that send a text.

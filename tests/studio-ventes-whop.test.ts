@@ -489,6 +489,21 @@ test('Whop : litige ouvert, gagné, puis évité par un remboursement', () => av
   assert.equal(await ouvert(c.email, c1), false);
 }));
 
+test('Whop : un litige perdu sur une échéance arrête l\'abonnement, plus rien n\'est débité', () => avecWhop(async (w) => {
+  const c1 = await cours(), p = await prix({ type: 'subscription', cents: 4900, cours: c1 }), m = await tunnel(p);
+  const c = bon(m, p, 4900);
+  const { caisse } = await acheter(c), id = await aboDe(caisse.sale_id);
+  await avancer(id); await renouveler(id);
+  assert.deepEqual(await reussis(caisse.sale_id), [4900, 4900]);
+  const pay = w.paiements[1];
+  w.litiges.set('dspt_mois', { id: 'dspt_mois', status: 'lost', amount: 49, currency: 'eur', payment: { id: pay.id, amount: 49, currency: 'eur' } });
+  assert.equal((await evenement('dispute.updated', { id: 'dspt_mois', payment: { id: pay.id } }))?.statut, 200);
+  assert.equal(await ouvert(c.email, c1), false);
+  assert.equal((await lireAbonnement(id))!.status, 'canceled');
+  await avancer(id); await renouveler(id);
+  assert.equal(w.paiements.length, 2);
+}));
+
 test('Whop : l\'événement seul suffit à livrer ; ceux de l\'espace membre et les fausses signatures passent leur chemin', () => avecWhop(async (w) => {
   const p = await prix(), m = await tunnel(p);
   const { caisse, page } = await commander(bon(m, p, 10000));

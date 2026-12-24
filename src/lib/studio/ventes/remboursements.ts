@@ -130,7 +130,10 @@ export async function synchroniserRemboursements(debit: string): Promise<boolean
   return true;
 }
 
-/** Relit un litige chez le prestataire : ouvert, l'accès se ferme ; gagné, il revient ; perdu, il compte comme un remboursement. */
+/**
+ * Relit un litige chez le prestataire : ouvert, l'accès se ferme ; gagné, il revient ; perdu, il compte comme un
+ * remboursement, et l'abonnement s'arrête, même quand d'autres échéances restent payées : l'accès ne reviendra plus.
+ */
 export async function synchroniserLitige(id: string, provider: IdFournisseur): Promise<boolean> {
   const d = await fournisseurVentes(provider).litige?.(id);
   const c = d?.debit ? await debitDe(d.debit) : null;
@@ -139,6 +142,9 @@ export async function synchroniserLitige(id: string, provider: IdFournisseur): P
   if (d.etat === 'question') return true;
   await q(`update charges set dispute_status = $2, disputed_at = coalesce(disputed_at, now()) where id = $1`, [c.id, d.etat]);
   if (d.etat === 'lost') await noterExterne(c.id, d.reference, d.montant_cents, 'Dispute lost');
-  for (const l of await q<{ sale_item_id: string }>(`select sale_item_id from charge_items where charge_id = $1`, [c.id])) await majAcces(l.sale_item_id);
+  for (const l of await q<{ sale_item_id: string }>(`select sale_item_id from charge_items where charge_id = $1`, [c.id])) {
+    await majAcces(l.sale_item_id);
+    if (d.etat === 'lost') await arreterAbonnementDe(l.sale_item_id);
+  }
   return true;
 }
