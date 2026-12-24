@@ -2,6 +2,18 @@
 
 Everything published on GitHub, the latest first. OpenFunnel and OpenSkool are the same software since December 19, 2026.
 
+## 2026-12-24
+
+### Pages from systeme.io look more like the originals
+- They keep their columns, their widths and the size of their images. Small tables and numbered lists come over, and a countdown to a date keeps that date.
+
+### Try a funnel before you publish it
+- On a step that isn't published yet, buttons and forms now lead to the next one, as they will for your visitors. Only you can see it.
+
+### Images and buttons
+- On phones, a logo or an icon keeps the size it has on a computer. It used to shrink with the screen.
+- A yellow or light blue button keeps its color on a white page. It used to turn black.
+
 ## 2026-12-22
 
 ### Security, explained

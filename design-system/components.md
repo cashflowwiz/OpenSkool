@@ -188,6 +188,17 @@ what it is doing, how far it is, and "You can close this page, it keeps going." 
 
 What an empty list shows: one bold line saying what is missing, one sentence saying what to do (`vide`).
 
+## Funnel page
+
+What a visitor sees, built from blocks (`src/components/studio/tunnels/Rendu.tsx`, `page.css`). Its colors are the owner's:
+one background, one color for all the buttons, and a background per section.
+
+- **Image**: its width is a share of its column, from 2 to 100%. On phones it keeps the size it has on a computer, as long as
+  it fits: a logo stays a logo, a photo takes the full width.
+- **Button**: in the color of the page. Where that color would disappear into the background (`seConfond`: hardly any
+  contrast and a neighboring color), it turns black or white. A bright color on white is only pale: it stays.
+- **Unpublished step**: its owner walks through the funnel as a visitor will. A visitor gets "not found".
+
 ## Public site
 
 The pages of `site/`: plain HTML that reads without JavaScript, in the colours and type of the product. OpenSkool has one

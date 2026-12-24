@@ -13,11 +13,13 @@ import { arriveeDe, arrivees, imagesIci, reecrire, suivre, type Arrivee } from '
 import { Carnet } from './phrases';
 import { butDuTunnel, ceQueVend, genreEtape, type PrixConnu } from './traduire';
 
-// L'adresse d'une étape reprend la fin de l'ancienne, quand elle veut dire quelque chose (« 52f9b6c3 » n'est qu'un numéro).
+// L'adresse d'une étape reprend la fin de l'ancienne, quand elle veut dire quelque chose : « 52f9b6c3 » ou
+// « 16634ae3-f18f5ca3 » ne sont que des numéros tirés au hasard.
+const NUMERO = /^(?=[a-f]*\d)[0-9a-f]{6,}(?:-(?=[a-f]*\d)[0-9a-f]{4,})*$/;
 function adresseDe(url: string | null, nom: string, prises: Set<string>): string {
   let s = '';
   try { s = slugifier(decodeURIComponent(new URL(url ?? '').pathname.split('/').filter(Boolean).pop() ?? '')); } catch { /* sans adresse, le nom suffit */ }
-  if (!s || s === 'untitled' || /^\d+$/.test(s) || /^(?=.*\d)[0-9a-f]{6,}$/.test(s)) s = slugifier(nom);
+  if (!s || s === 'untitled' || /^\d+$/.test(s) || NUMERO.test(s)) s = slugifier(nom);
   let libre = s;
   for (let n = 2; prises.has(libre); n++) libre = `${s.slice(0, 55)}-${n}`;
   prises.add(libre);

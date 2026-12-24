@@ -104,9 +104,10 @@ function UnBloc({ b, page, ctx, envelopper }: { b: Bloc; page: Page; ctx: Contex
     case 'image': {
       const url = imageSure(b.url);
       if (!url) return ctx.apercu ? <Vide>Add an image in the panel.</Vide> : null;
-      const img = <img src={url} alt={b.alt} style={{ width: `${b.width}%` }} data-rond={b.rounded || undefined} decoding="async" />;
+      const largeur = { width: `${b.width}%`, '--part': b.width } as CSSProperties;
+      const img = <img src={url} alt={b.alt} style={largeur} data-rond={b.rounded || undefined} decoding="async" />;
       const u = adresseSure(b.link);
-      return <div className="tp-image" data-align={b.align}>{u && !ctx.apercu ? <a href={u} rel="noopener" style={{ width: `${b.width}%` }}><img src={url} alt={b.alt} data-rond={b.rounded || undefined} decoding="async" /></a> : img}</div>;
+      return <div className="tp-image" data-align={b.align}>{u && !ctx.apercu ? <a href={u} rel="noopener" style={largeur}><img src={url} alt={b.alt} data-rond={b.rounded || undefined} decoding="async" /></a> : img}</div>;
     }
     case 'video': {
       const v = lireVideo(b.url);

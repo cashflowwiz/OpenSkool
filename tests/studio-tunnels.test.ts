@@ -287,6 +287,10 @@ test('l\'étape suivante : oui saute le downsell, non y mène, une étape dépub
   assert.equal(await etapeSuivante(e.downsell.id, 'yes'), '/f/sell/thank-you');
   assert.equal(await etapeSuivante(e.downsell.id, 'no'), '/f/sell/thank-you');
 
+  // Un tunnel pas encore publié : l'administrateur qui l'essaie passe d'une étape à l'autre, un visiteur non.
+  for (const k of ['sales', 'checkout']) await publierEtape(e[k].id, false);
+  assert.deepEqual([await etapeSuivante(e.sales.id), await etapeSuivante(e.sales.id, undefined, true)], ['/f/sell/upgrade', '/f/sell/checkout']);
+
   assert.equal(await etapeSuivante('pas-un-id'), null);
   await archiverTunnel(id, true);
   assert.equal(await etapeSuivante(e.sales.id), null);

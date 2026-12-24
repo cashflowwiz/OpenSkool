@@ -8,7 +8,7 @@ import { Carnet } from '../src/lib/studio/reprise/phrases';
 import {
   adresseNue, cleDeChamp, personnel, traduireAcces, traduireAction, traduireCode, traduireContact, traduireDeclencheurs, traduireMail, traduireNumerique, traduirePrix, traduireRythme, type Champs,
 } from '../src/lib/studio/reprise/traduire';
-import { lirePage, tousLesBlocs, type Bloc } from '../src/lib/studio/tunnels/pages';
+import { lirePage, seConfond, tousLesBlocs, type Bloc } from '../src/lib/studio/tunnels/pages';
 import { pagePublique } from './faux-systeme';
 
 const CHAMPS: Champs = new Map([['camera', { cle: 'camera', ici: null }]]);
@@ -28,8 +28,8 @@ test('une page garde ses titres, ses textes, ses colonnes et ses questions', () 
     { type: 'RawHtml', html: '<iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ"></iframe>' },
     { type: 'Countdown', countdownType: 'delay', hours: 2 },
   ], 'sales');
-  assert.deepEqual(types(p.blocks), [['section', 'heading'], ['columns', ['text'], ['bullets']], 'faq', 'video', 'countdown']);
-  const [s, c, f, , r] = p.blocks;
+  assert.deepEqual(types(p.blocks), [['section', 'heading'], ['section', ['columns', ['text'], ['bullets']]], 'faq', 'video', 'countdown']);
+  const [s, d, f, , r] = p.blocks, c = d.type === 'section' ? d.blocks[0] : d;
   assert.ok(s.type === 'section' && s.background === '#141414' && s.blocks[0].type === 'heading' && s.blocks[0].text === 'Two\nlines' && s.blocks[0].level === 1);
   assert.ok(c.type === 'columns' && c.ratio === '2-1' && c.cols[0][0].type === 'text' && c.cols[0][0].md === 'One **bold** word.\n\nSecond.');
   assert.ok(c.type === 'columns' && c.cols[1][0].type === 'bullets' && c.cols[1][0].items[1] === 'Second & last');
@@ -40,7 +40,7 @@ test('une page garde ses titres, ses textes, ses colonnes et ses questions', () 
 
 test('une fenêtre laisse son formulaire dans la page, et chaque sorte d\'étape a sa pièce', () => {
   const p = page([{ type: 'Section', enfants: [{ type: 'Button', text: 'Get it', action: 'showPopup', popup: 'gone' }] }]);
-  assert.deepEqual([types(p.blocks), codes(p)], [['button'], ['bouton_lien']], 'un bouton dont la fenêtre a disparu reste, et se signale');
+  assert.deepEqual([types(p.blocks), codes(p)], [[['section', 'button']], ['bouton_lien']], 'un bouton dont la fenêtre a disparu reste, et se signale');
   const etat = etatDeLaPage(pagePublique([{ type: 'Button', text: 'Get it', action: 'showPopup', popup: 'fen' }]))!;
   const entites = (etat.page as { entities: Record<string, unknown> }).entities;
   entites.fen = { id: 'fen', type: 'Popup', childIds: ['ch', 'bt'] };
@@ -56,6 +56,97 @@ test('une fenêtre laisse son formulaire dans la page, et chaque sorte d\'étape
   assert.deepEqual(types(page(pieces, 'upsell').blocks), ['offer']);
   assert.deepEqual(types(page(pieces, 'thankyou').blocks), ['receipt']);
   assert.deepEqual(types(page([], 'checkout').blocks), ['checkout'], 'sans lui, la page ne vendrait rien');
+});
+
+type Element = Parameters<typeof pagePublique>[0][number];
+const section = (o: Omit<Element, 'type'>, ...enfants: Element[]): Element => ({ ...o, type: 'Section', enfants });
+const rangee = (...cols: [number, ...Element[]][]): Element => ({ type: 'Row', enfants: cols.map(([size, ...enfants]) => ({ type: 'Column', size, enfants })) });
+const mots = (content: string, o: Omit<Element, 'type'> = {}): Element => ({ ...o, type: 'Text', content: `<p>${content}</p>` });
+const blocDe = <T extends Bloc['type']>(p: PageTraduite, type: T, n = 0) => [...tousLesBlocs(p.blocks)].filter((b): b is Extract<Bloc, { type: T }> => b.type === type)[n];
+
+test('une page garde ses largeurs, ses alignements et la taille de ses images', () => {
+  const image = (o: Omit<Element, 'type'>): Element => ({ type: 'Image', externalUrl: 'https://img.example.com/a.png', ...o });
+  const p = page([
+    section({ contentWidth: 'wide' }, mots('Across'), image({ width: 280 })),
+    section({ contentWidth: 'wide', padding: { paddingTop: 100, paddingBottom: 100 } }, rangee([6, mots('Left', { textAlign: 'left' })], [6, image({ width: 270, alignSelf: 'flex-end' })])),
+    section({ contentWidth: 'extraSmall' }, mots('Tight')),
+    section({ contentWidth: 'wide' }, rangee([1], [10, mots('Empty columns are margins')], [1])),
+  ], 'sales');
+  assert.equal(p.style.width, 'wide', 'la largeur de la plupart des sections');
+  assert.deepEqual(p.blocks.map((b) => b.type === 'section' && [b.width, b.padding]), [['page', 'sm'], ['page', 'lg'], ['narrow', 'sm'], ['normal', 'sm']]);
+  assert.deepEqual([blocDe(p, 'text')!.align, blocDe(p, 'text', 1)!.align], ['center', 'left'], 'sans réglage, un texte est centré');
+  assert.deepEqual([blocDe(p, 'image')!.width, blocDe(p, 'image', 1)!.width, blocDe(p, 'image', 1)!.align], [25, 50, 'right'], 'des pixels, en part de la colonne');
+
+  // Une icône à côté d'un texte, dans une colonne : empilée, elle reste du côté du texte, et reste petite.
+  const q = page([section({}, rangee([6, rangee([2, image({ width: 40 })], [10, mots('One', { textAlign: 'left' })])], [6, mots('Two')]))], 'sales');
+  assert.deepEqual(types(q.blocks), [['section', ['columns', ['image', 'text'], ['text']]]]);
+  assert.deepEqual([blocDe(q, 'image')!.align, blocDe(q, 'image')!.width], ['left', 7]);
+
+  // Ce qui n'est montré que sur un téléphone se laisse, sauf l'image qui remplit une colonne vide sur un ordinateur.
+  const tel = { appearance: { desktop: false, mobile: true } };
+  const r = page([section({}, rangee([6, mots('Text')], [6, image({ width: 300, ...tel })])), section(tel, mots('Again, for phones'))], 'sales');
+  assert.deepEqual([types(r.blocks), codes(r)], [[['section', ['columns', ['text'], ['image']]]], ['page_mobile']]);
+});
+
+test('un gros texte est un titre, et une liste garde ses numéros et ses liens', () => {
+  const p = page([
+    mots('A long enough paragraph, the size of most texts on the page.'), mots('Big words', { fontSize: 40 }), mots('Bold by its font', { fontFamily: 'OutfitSemiBold33' }),
+    { type: 'Headline', content: '<h2>See <a href="https://example.com/">this</a></h2>', fontSize: 30 },
+    { type: 'BulletList', content: '<ol><li>One</li><li>Two</li></ol>' },
+    { type: 'BulletList', content: '<ol><li>Three</li><li>Four</li></ol>', listStart: 3 },
+    { type: 'BulletList', content: '<ul><li>With a <a href="https://example.com/a">link</a></li></ul>' },
+  ], 'sales', { reglages: { textFontSize: 18 } });
+  assert.deepEqual(types(p.blocks), ['text', 'heading', 'text', 'heading', 'bullets', 'text', 'text']);
+  assert.deepEqual([blocDe(p, 'heading')!.level, blocDe(p, 'heading')!.size, blocDe(p, 'text')!.size], [3, 'lg', 'md']);
+  assert.equal(blocDe(p, 'text', 1)!.md, '**Bold by its font**');
+  assert.equal(blocDe(p, 'bullets')!.icon, 'number');
+  assert.match(markdownVersHtml(blocDe(p, 'text', 2)!.md), /<ol start="3">/);
+  assert.equal(blocDe(p, 'text', 3)!.md, '- With a [link](https://example.com/a)');
+  assert.deepEqual(codes(p), ['titre_lien']);
+});
+
+test('chaque pièce plus rare devient la nôtre la plus proche, ou se signale', () => {
+  const fichiers = { 7: { id: 7, path: 'https://files.example.com/guide.pdf' }, 8: { id: 8, path: 'https://img.example.com/back.jpg' } };
+  const p = page([
+    { type: 'Badge', text: 'New <3' },
+    { type: 'Menu', menuItems: [{ text: 'Shop', link: 'https://example.com/shop', subMenuItems: [{ text: 'Books', link: 'https://example.com/books' }] }] },
+    { type: 'Button', text: 'Get the PDF', action: 'downloadFile', fileId: 7, background: 'linear-gradient(90deg, rgb(200, 0, 0) 0%, rgb(0, 0, 200) 100%)' },
+    { type: 'Countdown', countdownType: 'fixed', fixed: { date: '2030-01-02T03:04:05+00:00' } },
+    { type: 'Countdown', countdownType: 'delay', delay: { days: 1, hours: 2 } },
+    { type: 'Carousel', enfants: [{ type: 'CarouselItem', enfants: [mots('Slide 1')] }, { type: 'CarouselItem', enfants: [mots('Slide 2')] }] },
+    { type: 'Row', backgroundFileId: 8, enfants: [{ type: 'Column', size: 12 }] },
+    { type: 'Section', backgroundFileId: 8, enfants: [mots('On a picture')] },
+    { ...mots('Later'), delay: 30 }, { type: 'Recaptcha' }, { type: 'OptInRecaptcha' },
+    { type: 'RawHtml', html: '<table><tr><th>Plan</th><th>Price</th></tr><tr><td>Free</td><td>$0 | month</td></tr></table>' },
+  ], 'sales', { fichiers });
+  assert.deepEqual(types(p.blocks), ['text', 'text', 'button', 'countdown', 'countdown', 'text', 'text', 'image', ['section', 'text'], 'text', 'text']);
+  assert.equal(blocDe(p, 'text', 1)!.md, '[Shop](https://example.com/shop)\u00a0· [Books](https://example.com/books)');
+  assert.deepEqual([blocDe(p, 'button')!.url, p.style.accent], ['https://files.example.com/guide.pdf', '#c80000'], 'la première couleur d\'un dégradé');
+  assert.deepEqual([blocDe(p, 'countdown')!.mode, blocDe(p, 'countdown')!.until], ['fixed', '2030-01-02T03:04:05.000Z']);
+  assert.deepEqual([blocDe(p, 'countdown', 1)!.mode, blocDe(p, 'countdown', 1)!.minutes], ['visitor', 1560]);
+  assert.equal(blocDe(p, 'image')!.url, 'https://img.example.com/back.jpg', 'une boîte vide avec une image de fond est une image');
+  const html = markdownVersHtml(blocDe(p, 'text', 6)!.md);
+  assert.ok(/<th[^>]*>Plan<\/th>/.test(html) && /<td[^>]*>\$0 \| month<\/td>/.test(html), html);
+  assert.deepEqual(codes(p).sort(), ['bouton_fichier', 'carrousel', 'code', 'element_delai', 'fond_image']);
+
+  // Une fenêtre qu'ouvre un lien dans un texte : ses mots ne sont plus nulle part, et c'est dit.
+  const etat = etatDeLaPage(pagePublique([mots('Read <span popupid="fen">the terms</span>')]))!;
+  Object.assign((etat.page as { entities: Record<string, unknown> }).entities, { fen: { id: 'fen', type: 'Popup', title: 'Terms', childIds: ['t'] }, t: { id: 't', type: 'Text', content: 'Our terms', parentId: 'fen' } });
+  assert.deepEqual(codes(traduirePage(etat, { genre: 'sales', champs: new Map(), personnel: (t) => t })), ['fenetre_perdue']);
+});
+
+test('un tableau de valeurs reste un tableau, sauf dans un e-mail', () => {
+  const t = '<table><caption>Plans</caption><thead><tr><th>Plan</th><th colspan="2">Price</th></tr></thead><tbody><tr><td>Free</td><td>$0</td><td></td></tr><tr><td><b>Pro</b></td><td>$9</td><td>month</td></tr></tbody></table>';
+  assert.equal(htmlVersMarkdown(t, { tableaux: true }), 'Plans\n\n| Plan | Price |  |\n| --- | --- | --- |\n| Free | $0 |  |\n| **Pro** | $9 | month |');
+  assert.ok(!htmlVersMarkdown(t).includes('|'));
+  for (const mise of [`<table><tr><td>${'word '.repeat(80)}</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></table>`, '<table><tr><td><table><tr><td>a</td><td>b</td></tr></table></td><td>c</td></tr><tr><td>d</td><td>e</td></tr></table>', '<table><tr><td>one</td></tr><tr><td>two</td></tr></table>']) {
+    assert.ok(!htmlVersMarkdown(mise, { tableaux: true }).includes('|'), mise.slice(0, 40));
+  }
+});
+
+test('un bouton garde sa couleur tant qu\'il se voit sur son fond', () => {
+  assert.deepEqual([['#ffd700', '#ffffff'], ['#00ecff', '#f8f8f8'], ['#111111', '#ffffff']].map(([a, f]) => seConfond(a, f)), [false, false, false]);
+  assert.deepEqual([['#111111', '#0a0a0a'], ['#111111', '#333333'], ['#ffffff', '#f8f8f8'], ['#111111', '#00205b']].map(([a, f]) => seConfond(a, f)), [true, true, true, true]);
 });
 
 test('rien d\'exécutable ne traverse, et tout passe par la validation des pages', () => {

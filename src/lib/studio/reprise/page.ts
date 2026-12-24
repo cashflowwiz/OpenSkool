@@ -1,14 +1,14 @@
 // Une page publiée chez systeme.io, vers les blocs d'une page de tunnel. L'API ne rend pas le contenu d'une page ; la page
-// publique, elle, le porte en entier dans son HTML, sous la forme d'un arbre d'éléments. On en reprend les textes, les
-// titres, les listes, les images, les vidéos, les boutons, les formulaires, les questions et les colonnes ; les polices,
-// les espacements et les animations suivent notre style.
+// publique, elle, le porte en entier dans son HTML, sous la forme d'un arbre d'éléments. On en reprend les sections avec
+// leur largeur et leur fond, les textes, les titres, les listes, les images, les vidéos, les boutons, les formulaires, les
+// questions et les colonnes ; les polices, les couleurs des textes et les animations suivent notre style.
 //
 // Aucune lecture ici (ni base, ni réseau) : les images et les liens gardent leur adresse d'origine, que l'écriture
 // remplace ensuite (ecriture-tunnels.ts). Ce qui ne se traduit pas est noté, jamais passé sous silence.
 import { lireVideo } from '../../video';
 import {
-  adresseSure, idBloc, lirePage, LIMITES, NOTE_INSCRIPTION, STYLE_DEFAUT,
-  type Alignement, type Bloc, type BlocInscription, type ChampInscription, type StylePage, type Taille,
+  adresseSure, idBloc, IMAGE_MIN, lirePage, LIMITES, NOTE_INSCRIPTION, STYLE_DEFAUT,
+  type Alignement, type Bloc, type BlocColonnes, type BlocInscription, type BlocSection, type BlocTitre, type ChampInscription, type StylePage, type Taille,
 } from '../tunnels/pages';
 import type { Genre } from '../tunnels/modeles';
 import { estObj, ident, objets, texte, type Obj } from './api';
@@ -34,9 +34,10 @@ export function etatDeLaPage(html: string): Obj | null {
 }
 
 // ── Couleurs et tailles ─────────────────────────────────────────────────────────────────────────────────────
-/** « rgba(0, 0, 0, 0.8) » posé sur un fond : la couleur qu'on voit. null : transparente ou illisible. */
+/** « rgba(0, 0, 0, 0.8) » posé sur un fond : la couleur qu'on voit, la première pour un dégradé. null : transparente ou illisible. */
 export function couleurVue(v: unknown, fond = '#ffffff'): string | null {
   if (typeof v !== 'string') return null;
+  if (/gradient\(/i.test(v)) return couleurVue(/rgba?\([^()]{1,60}\)|#[0-9a-f]{6}\b/i.exec(v.slice(0, 1000))?.[0], fond);
   const hexa = /^#([0-9a-f]{6})$/i.exec(v.trim());
   if (hexa) return `#${hexa[1].toLowerCase()}`;
   const m = /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*(?:,\s*([\d.]+)\s*)?\)$/i.exec(v.trim());
@@ -48,11 +49,39 @@ export function couleurVue(v: unknown, fond = '#ffffff'): string | null {
 }
 
 const nombre = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'string' && /^\d+(\.\d+)?(px|%)?$/.test(v.trim()) ? parseFloat(v) : null);
-const alignDe = (v: unknown): Alignement => (v === 'center' ? 'center' : v === 'right' || v === 'flex-end' ? 'right' : 'left');
+// Sans réglage, un titre, un texte, une image et un bouton sont centrés chez eux.
+const alignDe = (v: unknown): Alignement => (v === 'right' || v === 'flex-end' ? 'right' : v === undefined || v === null || v === '' || v === 'center' ? 'center' : 'left');
+/** La place prise autour d'un élément, en pixels : cotes(e, 'Left', 'Right'). */
+const cotes = (e: Obj, ...noms: string[]): number => ['padding', 'margin'].reduce((t, k) => { const o = e[k]; return estObj(o) ? t + noms.reduce((s, n) => s + Math.max(0, nombre(o[`${k}${n}`]) ?? 0), 0) : t; }, 0);
+const premierDe = <T>(m: Map<T, number>): T | null => [...m].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+const compter = <T>(m: Map<T, number>, cle: T, n = 1): void => { m.set(cle, (m.get(cle) ?? 0) + n); };
 const enPlace = (v: unknown): boolean => typeof v === 'string' && /^%[A-Z0-9_]+%$/.test(v.trim()); // une valeur que leur serveur remplit
 
 const SERIF = /georgia|times|garamond|playfair|merriweather|lora|serif$|baskerville|crimson|cormorant|bitter|slab|bodoni|caslon|didot|libre|spectral|cinzel|abril/i;
 const RONDE = /nunito|quicksand|varela round|rounded|comfortaa|fredoka|baloo|dosis/i;
+
+// ── Largeurs ────────────────────────────────────────────────────────────────────────────────────────────────
+// En pixels, sur un ordinateur. Chez eux : celle du contenu d'une section, selon son réglage (mesurée sur leurs pages).
+const LA_BAS: Record<string, number> = { fullPage: 1440, wide: 1120, medium: 960, small: 720, extraSmall: 550 }, ECRAN = 1440;
+// Ici : les trois largeurs d'une page, et l'espace entre ses colonnes (components/studio/tunnels/page.css).
+const ICI = { narrow: 600, normal: 800, wide: 1120 } as const, ENTRE_DEUX = 40, ENTRE_TROIS = 28;
+type Largeur = keyof typeof ICI;
+/** La plus proche des nôtres. Entre les deux grandes, des colonnes demandent de la place, un texte seul se lit mieux étroit. */
+const largeurPour = (px: number, cote: boolean): Largeur => (px < 700 ? 'narrow' : px < (cote ? 880 : 1000) ? 'normal' : 'wide');
+
+function colonnesEnPixels(b: BlocColonnes, ici: number): number[] {
+  if (b.cols.length > 2) return b.cols.map(() => (ici - ENTRE_TROIS * (b.cols.length - 1)) / b.cols.length);
+  const [x, y] = b.ratio === '2-1' ? [2, 1] : b.ratio === '1-2' ? [1, 2] : [1, 1];
+  return [x, y].map((n) => ((ici - ENTRE_DEUX) * n) / (x + y));
+}
+/** Une image a sa largeur en pixels chez eux, en part de sa colonne ici : la part se compte une fois la page montée. */
+function ajuster(blocs: Bloc[], ici: number, page: Largeur, pixels: Map<string, number>): void {
+  for (const b of blocs) {
+    if (b.type === 'section') ajuster(b.blocks, ICI[b.width === 'page' ? page : b.width], page, pixels);
+    else if (b.type === 'columns') { const l = colonnesEnPixels(b, ici); b.cols.forEach((c, i) => ajuster(c, l[i], page, pixels)); }
+    else if (b.type === 'image') { const part = Math.round(((pixels.get(b.id) ?? ici) / ici) * 100); b.width = part >= 90 ? 100 : Math.max(IMAGE_MIN, part); }
+  }
+}
 
 // ── Les champs d'un formulaire ──────────────────────────────────────────────────────────────────────────────
 export const CHAMPS_DE_BASE: Record<string, string> = { email: 'email', first_name: 'first_name', surname: 'last_name', last_name: 'last_name', phone_number: 'phone' };
@@ -73,6 +102,7 @@ export interface ContextePage {
 export interface ReglagesPage { seo_title?: string; seo_description?: string; indexable: boolean; after_optin?: 'next' | 'url' | 'message'; redirect_url?: string; message?: string }
 export interface PageTraduite { blocks: Bloc[]; style: StylePage; reglages: ReglagesPage; /** Les prix d'un bon de commande, par leur identifiant là-bas. */ prix: string[]; notes: Note[] }
 
+/** Dans une colonne ou non, et la largeur de l'endroit chez eux, en pixels. */
 type Ou = { colonnes: boolean; largeur: number };
 // Une vraie page a quelques centaines d'éléments, sur une douzaine d'étages. Au-delà, son arbre tourne en rond.
 const ELEMENTS_MAX = 5000, ETAGES_MAX = 60, TEXTE_MAX = 200_000, CODE_MAX = 50_000;
@@ -90,40 +120,108 @@ class Traducteur {
   popups = new Set<string>();
   boutons = new Map<string, number>();
   polices = new Map<string, number>();
+  /** La largeur de chaque image chez eux, par bloc. */
+  pixels = new Map<string, number>();
   fond = '#ffffff';
+  largeur: Largeur = 'normal';
+  /** La taille d'un texte sans réglage, et celle du texte courant de la page. */
+  private defaut = 16;
+  private courant = 16;
+  private pleins = new Map<Obj, boolean>();
   private vus = 0;
   private etage = 0;
+  private mesures = 0;
 
   constructor(etat: Obj, private ctx: ContextePage) {
-    this.entites = (etat.page as Obj).entities as Obj;
+    const page = etat.page as Obj;
+    this.entites = page.entities as Obj;
     this.fichiers = estObj(etat.files) ? etat.files : {};
+    this.defaut = (estObj(page.globalSettings) ? nombre(page.globalSettings.textFontSize) : null) ?? 16;
+    const tailles = new Map<number, number>();
+    for (const e of Object.values(this.entites)) if (estObj(e) && (e.type === 'Text' || e.type === 'BulletList') && typeof e.content === 'string') compter(tailles, nombre(e.fontSize) ?? this.defaut, e.content.replace(/<[^<>]*>/g, '').length);
+    this.courant = premierDe(tailles) ?? this.defaut;
   }
 
   un(id: unknown): Obj | null {
     const e = typeof id === 'string' && Object.prototype.hasOwnProperty.call(this.entites, id) ? this.entites[id] : null;
     return estObj(e) ? e : null;
   }
-  // Les enfants visibles : ce qui n'est montré que sur téléphone double presque toujours ce qui est montré sur ordinateur.
-  enfants(e: Obj): Obj[] {
-    const tous = (Array.isArray(e.childIds) ? e.childIds : []).map((id) => this.un(id)).filter((x): x is Obj => x !== null);
-    return tous.filter((x) => {
-      const a = estObj(x.appearance) ? x.appearance : {};
-      if (a.desktop !== false) return true;
-      if (a.mobile !== false && this.porteQuelqueChose(x)) this.carnet.noter('page_mobile');
-      return false;
-    });
+  /** Tout ce qu'il porte, sur un ordinateur et sur un téléphone. */
+  private dedans(e: Obj): Obj[] { return (Array.isArray(e.childIds) ? e.childIds : []).map((id) => this.un(id)).filter((x): x is Obj => x !== null); }
+  private auTelephone(e: Obj): Obj[] { return this.dedans(e).filter((x) => estObj(x.appearance) && x.appearance.desktop === false && x.appearance.mobile !== false && this.porteQuelqueChose(x)); }
+  // Ce qui n'est montré que sur un téléphone double presque toujours ce qui est montré sur un ordinateur : on le laisse.
+  // Sauf l'image d'une colonne vide sur un ordinateur, où le fond de la section en tenait lieu : elle prend la place.
+  private visibles(e: Obj): Obj[] {
+    const ici = this.dedans(e).filter((x) => !estObj(x.appearance) || x.appearance.desktop !== false);
+    if (e.type !== 'Column' || ici.some((x) => this.porteQuelqueChose(x))) return ici;
+    return this.auTelephone(e).filter((x) => x.type === 'Image');
   }
-  porteQuelqueChose(e: Obj, vus = new Set<Obj>()): boolean {
-    if (vus.has(e) || vus.size > ELEMENTS_MAX) return false;
-    vus.add(e);
-    return (typeof e.content === 'string' && Boolean(texteDe(e.content))) || Boolean(ident(e.fileId)) || Boolean(texte(e.text)) || Boolean(texte(e.url))
-      || (Array.isArray(e.childIds) ? e.childIds : []).some((id) => { const x = this.un(id); return x ? this.porteQuelqueChose(x, vus) : false; });
+  enfants(e: Obj): Obj[] {
+    const ici = this.visibles(e);
+    for (const x of this.auTelephone(e)) if (!ici.includes(x)) this.carnet.noter('page_mobile');
+    return ici;
+  }
+  porteQuelqueChose(e: Obj, etage = 0): boolean {
+    const deja = this.pleins.get(e);
+    if (deja !== undefined || etage > ETAGES_MAX) return deja === true;
+    this.pleins.set(e, false); // le temps de regarder dedans : un arbre peut tourner en rond
+    const oui = e.type === 'Field' || [e.content, e.html].some((x) => typeof x === 'string' && Boolean(texteDe(x.slice(0, TEXTE_MAX))))
+      || Boolean(ident(e.fileId) ?? texte(e.text) ?? texte(e.url) ?? texte(e.externalUrl)) || objets(e.menuItems).length > 0 || this.imageDeFond(e) !== null
+      || this.dedans(e).some((x) => this.porteQuelqueChose(x, etage + 1));
+    this.pleins.set(e, oui);
+    return oui;
+  }
+
+  // La place que le contenu prend vraiment, et s'il s'y tient côte à côte. Des colonnes vides servent souvent de marges
+  // (1, 10 et 1 sur 12), et une image seule n'a que sa propre largeur.
+  private place(e: Obj, la: number, etage = 0): { px: number; cote: boolean } {
+    if (etage > ETAGES_MAX || ++this.mesures > ELEMENTS_MAX * 4) return { px: la, cote: false };
+    const large = Math.max(0, la - cotes(e, 'Left', 'Right'));
+    if (e.type === 'Row') {
+      const pleines: { c: Obj; de: number; part: number }[] = [];
+      let de = 0;
+      for (const c of this.visibles(e)) { const part = partDe(c); if (this.imageDeFond(c) || this.visibles(c).some((x) => this.porteQuelqueChose(x))) pleines.push({ c, de, part }); de += part; }
+      if (!pleines.length) return { px: this.imageDeFond(e) ? large : 0, cote: false };
+      if (pleines.length === 1) return this.place(pleines[0].c, (large * pleines[0].part) / 12, etage + 1);
+      const fin = pleines[pleines.length - 1];
+      return { px: (large * Math.min(12, fin.de + fin.part - pleines[0].de)) / 12, cote: true };
+    }
+    if (e.type === 'Image') return { px: Math.min(nombre(e.width) ?? la, la), cote: false };
+    const enfants = this.visibles(e).filter((x) => this.porteQuelqueChose(x));
+    if (!enfants.length) return { px: la, cote: false };
+    return enfants.map((x) => this.place(x, large, etage + 1)).reduce((a, b) => ({ px: Math.max(a.px, b.px), cote: a.cote || b.cote }));
+  }
+  /** La largeur du contenu d'une section chez eux, puis la nôtre. */
+  private contenu(e: Obj): number { return Math.min(LA_BAS[String(e.contentWidth)] ?? LA_BAS.wide, Math.max(300, ECRAN - cotes(e, 'Left', 'Right'))); }
+  largeurDe(e: Obj): Largeur {
+    // Ses marges sont déjà comptées par contenu().
+    const { px, cote } = this.place({ ...e, padding: null, margin: null }, this.contenu(e));
+    return largeurPour(px, cote);
+  }
+  /** La largeur de la page : celle du plus grand nombre de ses sections. */
+  reglerLargeur(corps: Obj): void {
+    const m = new Map<Largeur, number>();
+    for (const e of this.visibles(corps)) if (e.type === 'Section' && this.porteQuelqueChose(e)) compter(m, this.largeurDe(e));
+    this.largeur = premierDe(m) ?? 'normal';
   }
 
   fichier(id: unknown): string | null {
     const cle = ident(id);
     const f = cle && Object.prototype.hasOwnProperty.call(this.fichiers, cle) ? this.fichiers[cle] : null;
     return estObj(f) ? adresseSure(f.path) ?? adresseSure(f.url) : null;
+  }
+  // Une image de fond n'existe pas ici.
+  imageDeFond(e: Obj): string | null {
+    return this.fichier(e.backgroundFileId) ?? (texte(e.backgroundExternalUrl) ? this.lien(e.backgroundExternalUrl) : null);
+  }
+  // Une boîte vide avec une image de fond est une illustration : elle devient une image. Sous un contenu, l'image est notée.
+  avecFond(e: Obj, blocs: Bloc[], ou: Ou): Bloc[] {
+    const url = this.imageDeFond(e);
+    if (!url) return blocs;
+    if (blocs.length) { this.carnet.noter('fond_image'); return blocs; }
+    const id = idBloc();
+    this.pixels.set(id, ou.largeur);
+    return [{ id, type: 'image', url, alt: '', width: 100, align: 'center', rounded: false, link: '' }];
   }
   // Un lien de la page : https, sinon rien. « http:// » passe en https.
   lien(v: unknown): string | null {
@@ -134,13 +232,13 @@ class Traducteur {
     return adresseSure(s.replace(/^http:\/\//i, 'https://').replace(/^\/\/(?=\w)/, 'https://'));
   }
   markdown(html: string): string {
-    return htmlVersMarkdown(html, { lien: (u) => this.lien(u), image: (u) => this.lien(u), champs: this.ctx.personnel, titreMin: 2 });
+    return htmlVersMarkdown(html, { lien: (u) => this.lien(u), image: (u) => this.lien(u), champs: this.ctx.personnel, titreMin: 2, tableaux: true });
   }
   ligne(v: unknown, max: number): string {
     const s = typeof v === 'string' && !enPlace(v) ? this.ctx.personnel(/<[a-z/]/i.test(v) ? texteDe(v) : decoder(v)).replace(/[\s\u00a0]+/g, ' ').trim() : '';
     return s.slice(0, max);
   }
-  police(e: Obj): void { const p = texte(e.fontFamily); if (p) this.polices.set(p, (this.polices.get(p) ?? 0) + 1); }
+  police(e: Obj): void { const p = texte(e.fontFamily); if (p) compter(this.polices, p); }
 
   // ── Les éléments ──
   blocs(elements: Obj[], ou: Ou): Bloc[] {
@@ -157,6 +255,8 @@ class Traducteur {
     this.etage++;
     const sortie = this.traduire(e, ou);
     this.etage--;
+    // Un élément qui attendait quelques secondes, ou la fin d'une vidéo, pour se montrer.
+    if (sortie.length && e.type !== 'Popup' && (nombre(e.delay) ?? 0) > 0) this.carnet.noter('element_delai', this.ligne(e.text, 80) || undefined);
     return sortie;
   }
   traduire(e: Obj, ou: Ou): Bloc[] {
@@ -165,16 +265,18 @@ class Traducteur {
     switch (type) {
       case 'Section': return this.section(e, ou);
       case 'Row': return this.rangee(e, ou);
-      case 'Column': case 'Carousel': case 'CarouselItem': return this.blocs(this.enfants(e), ou);
+      case 'Column': case 'CarouselItem': return this.avecFond(e, this.blocs(this.enfants(e), { ...ou, largeur: Math.max(0, ou.largeur - cotes(e, 'Left', 'Right')) }), ou);
+      case 'Carousel': { const vues = this.blocs(this.enfants(e), ou); if (vues.length > 1) this.carnet.noter('carrousel'); return vues; }
       case 'Headline': case 'Text': return this.ecrit(e, type === 'Headline');
       case 'BulletList': return this.liste(e);
       case 'Image': {
-        const url = this.fichier(e.fileId) ?? this.lien(e.url);
-        if (!url) { if (e.fileId || texte(e.url)) this.carnet.noter('image_absente'); return []; }
-        const px = nombre(e.width);
-        const width = px === null ? 100 : Math.min(100, Math.max(10, Math.round((px / ou.largeur) * 100)));
-        return [{ id, type: 'image', url, alt: this.ligne(e.alt, 300), width: width >= 90 ? 100 : width, align: e.alignSelf === undefined ? 'center' : alignDe(e.alignSelf), rounded: false, link: adresseSure(this.lien(e.link)) ?? '' }];
+        const url = this.fichier(e.fileId) ?? this.lien(e.externalUrl) ?? this.lien(e.url);
+        if (!url) { if (e.fileId || texte(e.externalUrl) || texte(e.url)) this.carnet.noter('image_absente'); return []; }
+        this.pixels.set(id, Math.min(nombre(e.width) ?? ou.largeur, ou.largeur));
+        const image: Bloc = { id, type: 'image', url, alt: this.ligne(e.alt, 300), width: 100, align: alignDe(e.alignSelf), rounded: false, link: adresseSure(this.lien(e.link)) ?? '' };
+        return [image, ...(this.un(e.popupId) ? this.popup(String(e.popupId), '', ou) : [])];
       }
+      case 'Badge': return this.court(this.ligne(e.text, 300), alignDe(e.alignSelf));
       case 'Video': return this.video(texte(e.url) ?? this.fichier(e.fileId), id);
       case 'Button': return this.bouton(e, ou);
       case 'Field': return this.champ(e);
@@ -188,17 +290,24 @@ class Traducteur {
       }
       case 'ContentBox': {
         const titre = estObj(e.header) && e.header.visibility !== false ? this.ligne(e.header.title, LIMITES.titre) : '';
-        return [...(titre ? [{ id, type: 'heading', text: titre, level: 3, size: 'md', align: 'left' } as Bloc] : []), ...this.blocs(this.enfants(e), ou)];
+        const dedans = this.blocs(this.enfants(e), { ...ou, largeur: Math.max(0, ou.largeur - cotes(e, 'Left', 'Right')) });
+        return this.avecFond(e, [...(titre ? [{ id, type: 'heading', text: titre, level: 3, size: 'md', align: 'left' } as Bloc] : []), ...dedans], ou);
       }
       case 'Faq': return this.questions(e, ou);
       case 'Countdown': return this.rebours(e);
       case 'HorizontalLine': return [{ id, type: 'divider' }];
       case 'Menu': {
-        const liens = objets(e.menuItems).map((x) => { const u = this.lien(x.link), t = this.ligne(x.text, 80); return t && u ? `[${t.replace(/[[\]]/g, '')}](${u})` : ''; }).filter(Boolean);
-        return liens.length ? [{ id, type: 'text', md: liens.join(' · '), size: 'sm', align: 'center', muted: false }] : [];
+        const liens = objets(e.menuItems).flatMap((x) => [x, ...objets(x.subMenuItems)]).map((x) => { const u = this.lien(x.link), t = this.ligne(x.text, 80); return t && u ? `[${t.replace(/[[\]]/g, '')}](${u})` : ''; }).filter(Boolean);
+        return liens.length ? [{ id, type: 'text', md: liens.join('\u00a0· '), size: 'sm', align: 'center', muted: false }] : [];
       }
       case 'RawHtml': return this.codeLibre(String(e.html ?? '').slice(0, CODE_MAX), id);
-      case 'LanguageSwitcher': case 'BlogContentPlaceholder': return [];
+      // Le contrôle anti-robot de leurs formulaires : les nôtres ont le leur.
+      case 'LanguageSwitcher': case 'BlogContentPlaceholder': case 'Recaptcha': case 'OptInRecaptcha': case 'ContactUsRecaptcha': return [];
+      case 'SalesRedirectionButton': return this.bouton({ ...e, action: 'nextStepRedirection' }, ou);
+      case 'DropdownField': case 'TextArea':
+        if (this.ctx.champs.has(texte(e.slug) ?? '')) return this.champ(e);
+        this.carnet.noter(this.ctx.genre === 'checkout' ? 'champ_commande' : 'champ_formulaire', this.ligne(e.placeholder, 80) || undefined);
+        return [];
       default:
         if (DANS_LA_CAISSE.has(type)) return [];
         if (Array.isArray(e.childIds) && e.childIds.length) return this.blocs(this.enfants(e), ou);
@@ -208,23 +317,31 @@ class Traducteur {
     }
   }
 
+  // Une section reste une section : son fond, sa largeur, l'air qu'elle laisse autour de son contenu.
   section(e: Obj, ou: Ou): Bloc[] {
-    const enfants = this.enfants(e);
-    const dedans = this.blocs(enfants, ou);
-    if (!dedans.length) return [];
-    if (this.fichier(e.backgroundFileId) || (estObj(e.background) && texte(e.background.backgroundImage))) this.carnet.noter('fond_image');
+    const enfants = this.enfants(e), la = this.contenu(e);
+    const blocks = this.avecFond(e, this.blocs(enfants, { ...ou, largeur: la }), { ...ou, largeur: la }).flatMap((b) => (b.type === 'section' ? b.blocks : [b]));
+    if (!blocks.length || ou.colonnes) return blocks;
     // Le fond de la section, ou celui de sa seule rangée.
     const teinte = couleurVue(e.backgroundColor, this.fond) ?? (enfants.length === 1 ? couleurVue(enfants[0].backgroundColor, this.fond) : null);
-    if (ou.colonnes || !teinte || teinte === this.fond) return dedans;
-    return [{ id: idBloc(), type: 'section', background: teinte, padding: 'md', width: 'page', blocks: dedans.filter((b) => b.type !== 'section') }];
+    const largeur = this.largeurDe(e);
+    return [{ id: idBloc(), type: 'section', background: teinte && teinte !== this.fond ? teinte : '', padding: this.air(e, enfants, blocks), width: largeur === this.largeur ? 'page' : largeur, blocks }];
+  }
+  // L'air au-dessus et au-dessous : celui de la section, plus celui de sa première et de sa dernière rangée.
+  private air(e: Obj, enfants: Obj[], blocs: Bloc[]): BlocSection['padding'] {
+    const bout = (x: Obj | undefined, cote: string) => (x?.type === 'Row' ? cotes(x, cote) : 0);
+    const px = (cotes(e, 'Top', 'Bottom') + bout(enfants[0], 'Top') + bout(enfants[enfants.length - 1], 'Bottom')) / 2;
+    return px < 8 && blocs.every((b) => b.type === 'image') ? 'none' : px < 44 ? 'sm' : px < 88 ? 'md' : 'lg';
   }
 
   rangee(e: Obj, ou: Ou): Bloc[] {
-    const cols = this.enfants(e).map((c) => ({ c, part: Math.min(12, Math.max(1, nombre(c.size) ?? 12)) }));
+    const largeur = Math.max(0, ou.largeur - cotes(e, 'Left', 'Right'));
+    const cols = this.enfants(e).map((c) => ({ c, part: partDe(c) }));
     // Des colonnes dans une colonne : empilées.
-    if (ou.colonnes || cols.length < 2) return cols.flatMap(({ c, part }) => this.element(c, { ...ou, largeur: (ou.largeur * part) / 12 }));
-    const pleines = cols.map(({ c, part }) => ({ part, centre: c.alignSelf === 'center', blocs: this.element(c, { colonnes: false, largeur: (ou.largeur * part) / 12 }) })).filter((x) => x.blocs.length);
-    if (pleines.length < 2) return pleines.flatMap((x) => x.blocs);
+    if (ou.colonnes || cols.length < 2) return this.avecFond(e, cols.flatMap(({ c, part }) => this.element(c, { ...ou, largeur: (largeur * part) / 12 })), ou);
+    const pleines = cols.map(({ c, part }) => ({ part, centre: c.alignSelf === 'center', blocs: this.element(c, { colonnes: false, largeur: (largeur * part) / 12 }) })).filter((x) => x.blocs.length);
+    if (pleines.length < 2) return this.avecFond(e, pleines.flatMap((x) => x.blocs), ou);
+    this.avecFond(e, pleines[0].blocs, ou);
     // Une rangée de quatre devient deux rangées de deux.
     const parRang = pleines.length <= 3 ? pleines.length : pleines.length % 2 === 0 ? 2 : 3;
     const sortie: Bloc[] = [];
@@ -233,8 +350,9 @@ class Traducteur {
       if (rang.length === 1) { sortie.push(...rang[0].blocs); continue; }
       const [a, b] = rang;
       sortie.push({
-        id: idBloc(), type: 'columns', cols: rang.map((x) => aPlat(x.blocs)), valign: rang.some((x) => x.centre) ? 'center' : 'top',
-        ratio: rang.length === 2 && a.part >= b.part * 1.4 ? '2-1' : rang.length === 2 && b.part >= a.part * 1.4 ? '1-2' : '1-1',
+        id: idBloc(), type: 'columns', cols: rang.map((x) => aPlat(x.blocs, this.pixels)), valign: rang.some((x) => x.centre) ? 'center' : 'top',
+        // 7 et 5 sur 12 restent deux moitiés ; 8 et 4 font deux tiers et un tiers.
+        ratio: rang.length === 2 && a.part >= b.part * 1.45 ? '2-1' : rang.length === 2 && b.part >= a.part * 1.45 ? '1-2' : '1-1',
       });
     }
     return sortie;
@@ -242,32 +360,46 @@ class Traducteur {
 
   ecrit(e: Obj, titre: boolean): Bloc[] {
     const html = (typeof e.content === 'string' ? e.content : typeof e.html === 'string' ? e.html : '').slice(0, TEXTE_MAX);
-    if (enPlace(texteDe(html))) return [];
+    const nu = texteDe(html);
+    if (enPlace(nu)) return [];
     this.police(e);
-    const taille = nombre(e.fontSize) ?? (titre ? 32 : 18);
-    const align = alignDe(e.textAlign);
-    if (titre && !/<(ul|ol|img|table)\b/i.test(html)) {
-      const lignes = this.ctx.personnel(html.split(/<br\s*\/?>|<\/(?:p|h[1-6]|div)>/i).map(texteDe).filter(Boolean).join('\n'));
-      if (!lignes) return [];
-      if (lignes.length <= LIMITES.titre) {
-        const n = /<h([1-3])\b/i.exec(html);
-        return [{ id: idBloc(), type: 'heading', text: lignes, level: (n ? Number(n[1]) : 2) as 1 | 2 | 3, size: taille >= 44 ? 'xl' : taille >= 30 ? 'lg' : taille >= 22 ? 'md' : 'sm', align }];
+    const taille = nombre(e.fontSize) ?? (titre ? 32 : this.defaut), align = alignDe(e.textAlign);
+    // Un texte court et bien plus gros que le texte courant de la page est un titre, même s'il n'en porte pas le nom.
+    const gros = taille >= 28 && taille >= this.courant * 1.4 && nu.length <= 200 && !/<a\b/i.test(html);
+    if ((titre || gros) && !/<(ul|ol|img|table)\b/i.test(html)) {
+      const text = this.ctx.personnel(html.split(/<br\s*\/?>|<\/(?:p|h[1-6]|div)>/i).map(texteDe).filter(Boolean).join('\n'));
+      if (!text) return [];
+      if (text.length <= LIMITES.titre) {
+        const n = /<h([1-3])\b/i.exec(html), level = (n ? Number(n[1]) : titre ? 2 : 3) as 1 | 2 | 3;
+        if (/<a\b[^>]*\shref\s*=/i.test(html)) this.carnet.noter('titre_lien', nu.slice(0, 80));
+        return [{ id: idBloc(), type: 'heading', text, level, size: tailleTitre(taille), align }];
       }
     }
-    const size: Taille = taille <= 14 ? 'sm' : taille >= 22 ? 'lg' : 'md';
-    return couper(this.markdown(html)).map((md) => ({ id: idBloc(), type: 'text', md, size, align, muted: false }));
+    // Le gras du texte entier est un réglage de l'élément, ou le nom de sa police (« OutfitSemiBold »).
+    const gras = (nombre(e.fontWeight) ?? 400) >= 600 || /bold|black|heavy/i.test(texte(e.fontFamily) ?? '');
+    return this.enTexte(this.markdown(gras ? `<strong>${html}</strong>` : html), tailleTexte(taille), align);
+  }
+  private enTexte(md: string, size: Taille, align: Alignement): Bloc[] {
+    return couper(md).map((x) => ({ id: idBloc(), type: 'text', md: x, size, align, muted: false }));
+  }
+  /** Quelques mots sans mise en forme. */
+  private court(mots: string, align: Alignement): Bloc[] {
+    return this.enTexte(htmlVersMarkdown(mots.replace(/&/g, '&amp;').replace(/</g, '&lt;')), 'sm', align);
   }
 
   liste(e: Obj): Bloc[] {
     const html = String(e.content ?? '').slice(0, TEXTE_MAX);
     const points = html.split(/<li\b[^>]*>/i).slice(1).map((x) => this.ctx.personnel(texteDe(x.replace(/<\/li>[\s\S]*$/i, '')))).filter(Boolean);
-    this.police(e);
-    const taille = nombre(e.fontSize) ?? 18;
-    const size: Taille = taille <= 14 ? 'sm' : taille >= 22 ? 'lg' : 'md';
     if (!points.length) return this.ecrit(e, false);
+    this.police(e);
+    const size = tailleTexte(nombre(e.fontSize) ?? this.defaut);
+    const numeros = /<ol\b/i.test(html), debut = nombre(e.listStart) ?? 1;
+    // Un texte garde les liens, un numéro de départ et les longs points ; nos listes, non.
+    if (points.length > LIMITES.elements || points.some((p) => p.length > 400) || (numeros && debut !== 1) || /<a\b[^>]*\shref\s*=/i.test(html)) {
+      return this.enTexte(this.markdown(numeros ? html.replace(/<ol\b/i, `<ol start="${Math.round(debut)}"`) : html), size, 'left');
+    }
     const classe = `${e.listItemClassName ?? ''}`;
-    const icon = /times|xmark|ban|close/.test(classe) ? 'cross' : /circle(?!-)|dot|minus|arrow|chevron|angle/.test(classe) && !/check/.test(classe) ? 'dot' : 'check';
-    if (points.length > LIMITES.elements || points.some((p) => p.length > 400)) return couper(points.map((p) => `- ${p}`).join('\n')).map((md) => ({ id: idBloc(), type: 'text', md, size, align: 'left', muted: false }));
+    const icon = numeros ? 'number' : /times|xmark|ban|close/.test(classe) ? 'cross' : /circle(?!-)|dot|minus|arrow|chevron|angle/.test(classe) && !/check/.test(classe) ? 'dot' : 'check';
     return [{ id: idBloc(), type: 'bullets', items: points, icon, size }];
   }
 
@@ -324,7 +456,7 @@ class Traducteur {
   bouton(e: Obj, ou: Ou): Bloc[] {
     const label = this.ligne(e.text, LIMITES.libelle), note = this.ligne(e.subText, 200);
     const c = couleurVue(e.background, this.fond) ?? couleurVue(e.backgroundColor, this.fond);
-    if (c && c !== this.fond) this.boutons.set(c, (this.boutons.get(c) ?? 0) + 1);
+    if (c && c !== this.fond) compter(this.boutons, c);
     if (e.action === 'sendForm') {
       if (this.ctx.genre === 'checkout') return this.bonDeCommande(label);
       this.apresFormulaire(e);
@@ -335,8 +467,18 @@ class Traducteur {
       this.carnet.noter('bouton_lien', label || undefined);
     }
     const bloc = (d: { action: 'next' | 'url'; url: string }): Bloc[] => [{
-      id: idBloc(), type: 'button', label: label || 'Continue', note, ...d, step: '', size: (nombre(e.textFontSize) ?? 18) >= 18 ? 'lg' : 'md', full: e.width === '100%', align: e.alignSelf === undefined ? 'center' : alignDe(e.alignSelf), look: 'solid',
+      id: idBloc(), type: 'button', label: label || 'Continue', note, ...d, step: '', size: (nombre(e.textFontSize) ?? 18) >= 18 ? 'lg' : 'md', full: e.width === '100%', align: alignDe(e.alignSelf), look: 'solid',
     }];
+    if (e.action === 'downloadFile') {
+      const url = this.fichier(e.fileId);
+      this.carnet.noter(url ? 'bouton_fichier' : 'bouton_lien', label || undefined);
+      if (url) return bloc({ action: 'url', url });
+    }
+    if (e.action === 'blogLink' || e.action === 'WebsitePageLink') {
+      const url = adresseSure(this.lien(e.websiteLink) ?? this.lien(e.linkUrl));
+      if (url) return bloc({ action: 'url', url });
+      this.carnet.noter('bouton_lien', label || undefined);
+    }
     if (e.action === 'openUrl' || (e.redirectionType === 'customUrl' && texte(e.urlRedirect))) {
       const brut = texte(e.action === 'openUrl' ? e.linkUrl : e.urlRedirect);
       const url = adresseSure(this.lien(brut));
@@ -360,6 +502,11 @@ class Traducteur {
     this.popups.delete(`ici:${id}`);
     this.carnet.noter('fenetre', label || undefined);
     return dedans.flatMap((b) => (b.type === 'section' ? b.blocks : [b]));
+  }
+
+  /** Une fenêtre que rien d'autre n'ouvre qu'un lien dans un texte. */
+  ouverteParUnTexte(id: string): boolean {
+    return Object.values(this.entites).some((e) => estObj(e) && [e.content, e.html].some((x) => typeof x === 'string' && x.includes(id)));
   }
 
   bonDeCommande(label: string): Bloc[] {
@@ -397,9 +544,11 @@ class Traducteur {
   }
 
   rebours(e: Obj): Bloc[] {
-    const n = (k: string) => Math.max(0, nombre(e[k]) ?? nombre(estObj(e.delay) ? e.delay[k] : null) ?? 0);
-    const date = texte(e.date) ?? texte(e.endDate);
-    const fixe = e.countdownType === 'fixed' && date && Number.isFinite(Date.parse(date)) ? new Date(date).toISOString() : '';
+    // Les réglages de chaque sorte de compte à rebours sont rangés sous son nom : { countdownType: 'fixed', fixed: { date } }.
+    const sorte = estObj(e[String(e.countdownType)]) ? (e[String(e.countdownType)] as Obj) : {};
+    const n = (k: string) => Math.max(0, nombre(sorte[k]) ?? nombre(e[k]) ?? 0);
+    const date = [sorte.date, e.date, e.endDate].map((d) => (typeof d === 'number' ? d : Date.parse(texte(d) ?? ''))).find((d) => Number.isFinite(d) && Math.abs(d) < 8e15);
+    const fixe = e.countdownType === 'fixed' && date !== undefined ? new Date(date).toISOString() : '';
     const minutes = Math.round(n('days') * 1440 + n('hours') * 60 + n('minutes') + n('seconds') / 60);
     if (!fixe && !(e.countdownType === 'delay' && minutes > 0)) this.carnet.noter('rebours');
     const fin = e.action === 'redirection' ? adresseSure(this.lien(e.redirectUrl)) : null;
@@ -408,10 +557,22 @@ class Traducteur {
   }
 }
 
-// Dans une colonne, ni colonnes ni section.
-function aPlat(blocs: Bloc[]): Bloc[] {
-  return blocs.flatMap((b) => (b.type === 'columns' ? b.cols.flatMap(aPlat) : b.type === 'section' ? aPlat(b.blocks) : [b]));
+// Dans une colonne, ni colonnes ni section : leurs blocs s'empilent. Une icône posée à côté d'un texte passe au-dessus,
+// du même côté que lui.
+function aPlat(blocs: Bloc[], pixels: Map<string, number>): Bloc[] {
+  return blocs.flatMap((b) => {
+    if (b.type === 'section') return aPlat(b.blocks, pixels);
+    if (b.type !== 'columns') return [b];
+    const plat = b.cols.flatMap((c) => aPlat(c, pixels)), mots = plat.find((x) => x.type === 'heading' || x.type === 'text');
+    return plat.map((x) => (mots && x.type === 'image' && (pixels.get(x.id) ?? ECRAN) < 120 ? { ...x, align: (mots as BlocTitre).align } : x));
+  });
 }
+
+/** La part d'une colonne, sur douze. */
+const partDe = (c: Obj): number => Math.min(12, Math.max(1, nombre(c.size) ?? 12));
+// La plus proche de nos tailles, sur un ordinateur : titres de 60, 40, 27 et 18 pixels, textes de 21, 17 et 15.
+const tailleTitre = (px: number): BlocTitre['size'] => (px >= 50 ? 'xl' : px >= 34 ? 'lg' : px >= 23 ? 'md' : 'sm');
+const tailleTexte = (px: number): Taille => (px < 16 ? 'sm' : px >= 20 ? 'lg' : 'md');
 
 // Un texte trop long se coupe entre deux paragraphes.
 function couper(md: string): string[] {
@@ -424,31 +585,32 @@ function couper(md: string): string[] {
   return sortie;
 }
 
-const plusFrequent = (m: Map<string, number>): string | null => [...m].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
-
 export function traduirePage(etat: Obj, ctx: ContextePage): PageTraduite {
   const t = new Traducteur(etat, ctx);
   const page = etat.page as Obj;
   const racines = Object.values(t.entites).filter((e): e is Obj => estObj(e) && !texte(e.parentId));
   const corps = racines.find((e) => e.type === 'Body');
   t.fond = couleurVue(corps?.backgroundColor) ?? STYLE_DEFAUT.background;
-  const ou: Ou = { colonnes: false, largeur: 1000 };
+  if (corps) t.reglerLargeur(corps);
+  const ou: Ou = { colonnes: false, largeur: LA_BAS.wide };
   let blocks = corps ? t.blocs(t.enfants(corps), ou) : [];
 
   // Une fenêtre qui s'ouvrait seule, avec un formulaire : sans elle, la page n'inscrirait personne.
   const formulaire = (b: Bloc[]): boolean => JSON.stringify(b).includes('"type":"optin"');
   for (const p of racines.filter((e) => e.type === 'Popup' && !t.popups.has(String(e.id)))) {
     if (!t.porteQuelqueChose(p)) continue;
-    if ((p.openAutomatically === true || p.openOnExit === true || !formulaire(blocks)) && ctx.genre === 'optin') blocks = blocks.concat(t.popup(String(p.id), texte(p.title) ?? '', ou));
-    else if (p.openAutomatically === true || p.openOnExit === true) t.carnet.noter('fenetre_perdue', texte(p.title) ?? undefined);
+    const seule = p.openAutomatically === true || p.openOnExit === true;
+    if ((seule || !formulaire(blocks)) && ctx.genre === 'optin') blocks = blocks.concat(t.popup(String(p.id), texte(p.title) ?? '', ou));
+    else if (seule || t.ouverteParUnTexte(String(p.id))) t.carnet.noter('fenetre_perdue', texte(p.title) ?? undefined);
   }
   if (t.champs.length && ctx.genre !== 'checkout') blocks.push(t.inscription('', ''));
   // Le bouton qui encaisse manque : une page de commande ou une offre ne sert à rien sans lui.
   if (ctx.genre === 'checkout' && !t.caisse) blocks.push(...t.bonDeCommande(''));
   if ((ctx.genre === 'upsell' || ctx.genre === 'downsell') && !t.offre) blocks.push(...t.oui());
 
-  const police = plusFrequent(t.polices) ?? (estObj(page.globalSettings) ? texte(page.globalSettings.fontFamily) : null) ?? '';
-  const style: StylePage = { ...STYLE_DEFAUT, accent: plusFrequent(t.boutons) ?? STYLE_DEFAUT.accent, background: t.fond, font: RONDE.test(police) ? 'rounded' : SERIF.test(police) && !/sans/i.test(police) ? 'serif' : 'system' };
+  ajuster(blocks, ICI[t.largeur], t.largeur, t.pixels);
+  const police = premierDe(t.polices) ?? (estObj(page.globalSettings) ? texte(page.globalSettings.fontFamily) : null) ?? '';
+  const style: StylePage = { ...STYLE_DEFAUT, accent: premierDe(t.boutons) ?? STYLE_DEFAUT.accent, background: t.fond, width: t.largeur, font: RONDE.test(police) ? 'rounded' : SERIF.test(police) && !/sans/i.test(police) ? 'serif' : 'system' };
   const { page: lue, problemes } = lirePage({ blocks, style });
   for (const p of problemes) t.carnet.noter('page_coupee', p.message);
 

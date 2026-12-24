@@ -77,6 +77,8 @@ export const STYLE_DEFAUT: StylePage = { accent: '#111111', background: '#ffffff
 export const pageVide = (): Page => ({ blocks: [], style: { ...STYLE_DEFAUT } });
 
 // ── Bornes ──────────────────────────────────────────────────────────────────────────────────────────────────
+/** La plus petite largeur d'une image, en part de sa colonne : une icône de 30 pixels dans une page large. */
+export const IMAGE_MIN = 2;
 export const LIMITES = { octets: 400_000, blocs: 300, texte: 20_000, titre: 300, libelle: 120, elements: 50, formules: 4, champs: 12 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -216,7 +218,7 @@ function lireBloc(l: Lecteur, v: unknown, dans: 'page' | 'section' | 'columns'):
   switch (type) {
     case 'heading': return { id, type, text: l.texte(o.text, LIMITES.titre, 'Heading'), level: l.parmi(o.level, [1, 2, 3] as const, 2), size: l.parmi(o.size, ['sm', 'md', 'lg', 'xl'] as const, 'lg'), align: l.parmi(o.align, ALIGN, 'left') };
     case 'text': return { id, type, md: l.texte(o.md, LIMITES.texte, 'Text'), size: l.parmi(o.size, TAILLES, 'md'), align: l.parmi(o.align, ALIGN, 'left'), muted: o.muted === true };
-    case 'image': return { id, type, url: l.image(o.url, 'Image'), alt: l.ligne(o.alt, 300, 'Description'), width: l.nombre(o.width, 10, 100, 100), align: l.parmi(o.align, ALIGN, 'center'), rounded: o.rounded !== false, link: l.lien(o.link, 'Image link') };
+    case 'image': return { id, type, url: l.image(o.url, 'Image'), alt: l.ligne(o.alt, 300, 'Description'), width: l.nombre(o.width, IMAGE_MIN, 100, 100), align: l.parmi(o.align, ALIGN, 'center'), rounded: o.rounded !== false, link: l.lien(o.link, 'Image link') };
     case 'video': return { id, type, url: l.video(o.url) };
     case 'button': return { id, type, label: l.ligne(o.label, LIMITES.libelle, 'Button text'), note: l.ligne(o.note, 200, 'Text under the button'), ...l.destination(o, 'Button'), size: l.parmi(o.size, ['md', 'lg'] as const, 'lg'), full: o.full === true, align: l.parmi(o.align, ALIGN, 'left'), look: l.parmi(o.look, ['solid', 'outline'] as const, 'solid') };
     case 'optin': return { id, type, title: l.ligne(o.title, LIMITES.titre, 'Form title'), fields: lireChamps(l, o.fields), button: l.ligne(o.button, LIMITES.libelle, 'Button text'), note: l.ligne(o.note, 600, 'Text under the button'), sms_text: l.ligne(o.sms_text, 900, 'SMS agreement'), look: l.parmi(o.look, ['card', 'plain'] as const, 'card') };
@@ -336,8 +338,12 @@ const contraste = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(
 export const estSombre = (hex: string): boolean => contraste(luminance(hex), 1) > contraste(luminance(hex), 0.012);
 /** La couleur du texte posé sur un bouton de cette couleur. */
 export const encreSur = (hex: string): string => (contraste(luminance(hex), 1) >= 3 ? '#ffffff' : '#111111');
-/** L'accent se confond avec le fond (un bouton noir dans une section noire) : le bouton prend alors la couleur du texte. */
-export const seConfond = (accent: string, fond: string): boolean => contraste(luminance(accent), luminance(fond)) < 1.6;
+/**
+ * L'accent se confond avec le fond (un bouton noir dans une section noire) : le bouton prend alors la couleur du texte.
+ * Un jaune ou un turquoise vif, aussi clair que le blanc, s'en détache par sa couleur.
+ */
+export const seConfond = (accent: string, fond: string): boolean => contraste(luminance(accent), luminance(fond)) < 1.6
+  && Math.hypot(...[1, 3, 5].map((i) => parseInt(accent.slice(i, i + 2), 16) - parseInt(fond.slice(i, i + 2), 16))) < 120;
 
 // ── Blocs neufs ─────────────────────────────────────────────────────────────────────────────────────────────
 export const NOMS_BLOC: Record<TypeBloc, string> = {

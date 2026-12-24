@@ -96,6 +96,8 @@ export interface Options {
   titreMin?: number;
   /** Un lien habillé en bouton devient un bouton ([texte](adresse "button"), compris des e-mails). */
   boutons?: boolean;
+  /** Un tableau de valeurs reste un tableau. Pas dans un e-mail : là, un tableau ne sert qu'à placer des blocs. */
+  tableaux?: boolean;
 }
 
 /** Un bout de ligne : du texte avec sa mise en forme, une image, ou un retour à la ligne. */
@@ -223,6 +225,34 @@ function ligneMarkdown(bouts: Bout[], o: { titre?: boolean } = {}): string {
 const NU: Style = { gras: false, ital: false, barre: false, lien: null };
 const aDesBlocs = (n: Noeud): boolean => typeof n !== 'string' && (BLOCS.has(n.nom) || n.enfants.some(aDesBlocs));
 
+// Des lignes de même longueur et des cellules courtes : un tableau de valeurs. null pour le reste, lu bloc par bloc.
+function tableau(b: Balise, s: Style, o: Options): string[] | null {
+  const rangs: string[][] = [], legende: string[] = [];
+  const mots = (n: Balise): string => { const v: Bout[] = []; for (const e of n.enfants) boutsDe(e, { ...styleDe(n, s, o), gras: false }, o, v); return ligneMarkdown(v).replace(/\s*\n\s*/g, ' '); };
+  const lire = (n: Noeud): boolean => {
+    if (typeof n === 'string' || cachee(n)) return true;
+    if (n.nom === 'table') return false; // un tableau dans un tableau : de la mise en page
+    if (n.nom === 'caption') { const t = mots(n); if (t) legende.push(t); return true; }
+    if (n.nom !== 'tr') return n.enfants.every(lire);
+    const cases: string[] = [];
+    for (const c of n.enfants) {
+      if (typeof c === 'string' || (c.nom !== 'td' && c.nom !== 'th')) continue;
+      if (!c.enfants.every(sansTable)) return false;
+      const t = mots(c);
+      if (t.length > 300) return false;
+      cases.push(t.replace(/\|/g, '\\|'), ...Array<string>(Math.min(11, Math.max(0, (Number(c.attrs.colspan) || 1) - 1))).fill(''));
+    }
+    if (cases.some(Boolean)) rangs.push(cases);
+    return true;
+  };
+  if (!b.enfants.every(lire)) return null;
+  const n = Math.max(0, ...rangs.map((r) => r.length));
+  if (rangs.length < 2 || n < 2 || n > 12 || rangs.filter((r) => r.length === n).length * 2 < rangs.length) return null;
+  const ligne = (r: string[]) => `| ${Array.from({ length: n }, (_, i) => r[i] ?? '').join(' | ')} |`;
+  return [...legende, [ligne(rangs[0]), `|${' --- |'.repeat(n)}`, ...rangs.slice(1).map(ligne)].join('\n')];
+}
+const sansTable = (n: Noeud): boolean => typeof n === 'string' || (n.nom !== 'table' && n.enfants.every(sansTable));
+
 function blocsDe(noeuds: Noeud[], s: Style, o: Options, titres: { min: number }): string[] {
   const sortie: string[] = [];
   let attente: Bout[] = [];
@@ -254,6 +284,8 @@ function blocsDe(noeuds: Noeud[], s: Style, o: Options, titres: { min: number })
       continue;
     }
     if (n.nom === 'hr') { vider(); sortie.push('---'); continue; }
+    const t = n.nom === 'table' && o.tableaux ? tableau(n, dedans, o) : null;
+    if (t) { vider(); sortie.push(...t); continue; }
     if (n.nom === 'blockquote') {
       vider();
       const c = blocsDe(n.enfants, dedans, o, titres).join('\n\n');

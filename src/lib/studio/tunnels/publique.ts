@@ -5,7 +5,7 @@ import { cache } from 'react';
 import { q, one } from '../../db';
 import { champsPersonnalises } from '../contacts-outils/champs';
 import { pagePourRendu, tousLesBlocs, type Page } from './pages';
-import { cheminEtape, suivante } from './parcours';
+import { cheminEtape, commePubliees, suivante } from './parcours';
 import { prixParId, type Etape, type Tunnel } from './etapes';
 import { contactCourant, delaiPasse, premierPassage, variablesDe, visiteurCourant } from './visiteur';
 
@@ -26,14 +26,16 @@ export const etapePublique = cache(async (slugTunnel: string, slugEtape: string 
 const JOUR_MS = 86400e3;
 
 /** Le contexte du rendu, et l'adresse où mener le visiteur si son délai est passé. */
-export async function contextePublic({ tunnel, etapes, etape, page }: EtapePublique) {
+export async function contextePublic({ tunnel, etapes: toutes, etape, page }: EtapePublique) {
+  // Seul un administrateur ouvre une étape pas encore publiée (PagePublique) : il parcourt le tunnel comme s'il l'était.
+  const etapes = etape.published ? toutes : commePubliees(toutes);
   const blocs = [...tousLesBlocs(page.blocks)];
   const delai = tunnel.settings?.deadline ?? null;
   const [visiteur, contact] = await Promise.all([visiteurCourant(), contactCourant()]);
   const date = delai || blocs.some((b) => b.type === 'countdown' && b.mode !== 'fixed') ? await premierPassage(tunnel.id, visiteur, contact?.id ?? null) : null;
   const maintenant = Date.now();
   const debut = date?.getTime() ?? maintenant;
-  const cible = delaiPasse(etape, delai, date, maintenant) ? etapes.find((e) => e.id === delai!.redirect_step && e.published) : null;
+  const cible = delaiPasse(etape, delai, date, maintenant) ? toutes.find((e) => e.id === delai!.redirect_step && e.published) : null;
   const [champs, prix] = await Promise.all([
     blocs.some((b) => b.type === 'optin' && b.fields.some((f) => f.name.startsWith('custom:'))) ? champsPersonnalises() : [],
     prixParId(blocs.flatMap((b) => (b.type === 'pricing' ? b.plans.map((p) => p.price_id) : []))),

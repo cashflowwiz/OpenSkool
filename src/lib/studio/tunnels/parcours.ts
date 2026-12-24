@@ -26,21 +26,25 @@ export function suivante<T extends EtapeOrdonnee>(etapes: T[], courantId: string
   return etapes.slice(j).find((e) => e.published) ?? null;
 }
 
+/** Pour l'administrateur qui essaie un tunnel avant de le publier : une étape en attente se suit comme une autre. */
+export const commePubliees = <T extends EtapeOrdonnee>(etapes: T[]): T[] => etapes.map((e) => ({ ...e, published: true }));
+
 export const cheminEtape = (tunnel: string, etape: string): string => `/f/${tunnel}/${etape}`;
 
 /**
  * Le chemin de l'étape qui suit (« /f/<tunnel>/<étape> »), ou null à la fin du tunnel.
  * - sans décision : après une inscription ou un paiement ;
  * - 'yes' ou 'no' : la réponse à une offre (upsell, downsell), qui suit settings.yes_step ou settings.no_step, à défaut
- *   l'ordre des étapes (un « oui » à un upsell saute le downsell qui le suit).
+ *   l'ordre des étapes (un « oui » à un upsell saute le downsell qui le suit) ;
+ * - `essai` : un administrateur parcourt un tunnel pas encore publié.
  */
-export async function etapeSuivante(etapeId: string, decision?: 'yes' | 'no'): Promise<string | null> {
+export async function etapeSuivante(etapeId: string, decision?: 'yes' | 'no', essai = false): Promise<string | null> {
   if (!estUuid(etapeId)) return null;
   const etapes = await q<EtapeOrdonnee & { tunnel: string }>(
     `select s.id, s.kind, s.slug, s.published, s.settings, f.slug as tunnel
      from funnel_steps s join funnels f on f.id = s.funnel_id
      where f.archived_at is null and s.funnel_id = (select funnel_id from funnel_steps where id = $1)
      order by s.position, s.created_at, s.id`, [etapeId]);
-  const e = suivante(etapes, etapeId.toLowerCase(), decision);
+  const e = suivante(essai ? commePubliees(etapes) : etapes, etapeId.toLowerCase(), decision);
   return e ? cheminEtape(e.tunnel, e.slug) : null;
 }

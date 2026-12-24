@@ -17,7 +17,7 @@ const contenu = (subject: string, bodyHtml: string, editorType = 'classic') => (
 let rang = 0;
 type Noeud = O & { enfants?: Noeud[] };
 /** Le HTML d'une page publique : un arbre d'éléments rangé à plat, écrit pour un script. */
-export function pagePublique(noeuds: Noeud[], o: { fichiers?: O; seo?: O; offre?: O; corps?: O } = {}): string {
+export function pagePublique(noeuds: Noeud[], o: { fichiers?: O; seo?: O; offre?: O; corps?: O; reglages?: O } = {}): string {
   const entities: Record<string, O> = {};
   const ranger = (n: Noeud, parentId: string | null): string => {
     const { enfants, ...reste } = n, id = String(n.id ?? `e${++rang}`);
@@ -26,7 +26,7 @@ export function pagePublique(noeuds: Noeud[], o: { fichiers?: O; seo?: O; offre?
     return id;
   };
   ranger({ type: 'Body', ...o.corps, enfants: noeuds }, null);
-  const etat = { page: { type: 'page', entities, seo: o.seo ?? {}, globalSettings: {} }, files: o.fichiers ?? {}, payment: o.offre ? { offer: JSON.stringify(o.offre) } : {} };
+  const etat = { page: { type: 'page', entities, seo: o.seo ?? {}, globalSettings: o.reglages ?? {} }, files: o.fichiers ?? {}, payment: o.offre ? { offer: JSON.stringify(o.offre) } : {} };
   return `<!doctype html><html><head><title>x</title></head><body><script>window.__PRELOADED_STATE__ = ${JSON.stringify(etat).replace(/</g, '\\x3c')};</script></body></html>`;
 }
 const texte = (content: string, o: O = {}): Noeud => ({ type: 'Text', content, ...o });
@@ -42,9 +42,9 @@ const pages = (): Record<string, string> => ({
   ], { fichiers: { 1: { id: 1, path: PHOTO } }, seo: { title: 'Free photo guide', description: 'Ten tips.', index: true } }),
   'https://photo.example.com/thanks': pagePublique([section(titre('<h2>Check your inbox</h2>'), { type: 'Button', text: 'See the course', action: 'openUrl', linkUrl: 'https://photo.example.com/the-course' })]),
   'https://photo.example.com/the-course': pagePublique([section(titre('<h1>The photo course</h1>'), { type: 'Button', text: 'Join', action: 'openUrl', linkUrl: 'https://elsewhere.example.org/join' }, { type: 'Survey', text: 'Which camera?' })]),
-  'https://photo.example.com/12ab34cd': pagePublique([section(titre('<h1>Order</h1>'), { type: 'PaymentButton', text: 'Pay now' })], { offre: { pricePlans: [{ id: 31 }, { id: 33 }] } }),
+  'https://photo.example.com/12ab34cd-f18f5ca3-719ea6ee': pagePublique([section(titre('<h1>Order</h1>'), { type: 'PaymentButton', text: 'Pay now' })], { offre: { pricePlans: [{ id: 31 }, { id: 33 }] } }),
   'https://photo.example.com/one-more': pagePublique([section(titre('<h1>One more thing</h1>'), { type: 'UpsellAgreeButton', text: 'Yes please' }, { type: 'UpsellDisagreeButton', text: 'No thanks' })]),
-  'https://photo.example.com/receipt': pagePublique([section(titre('<h1>Thank you</h1>'), { type: 'OrderSummary' })]),
+  'https://photo.example.com/90ab12cd': pagePublique([section(titre('<h1>Thank you</h1>'), { type: 'OrderSummary' })]),
 });
 
 // ── Le compte ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -64,9 +64,9 @@ export function compteEssai(): Compte {
     { id: 81, name: 'Free guide', type: 'squeeze', url: 'https://photo.example.com/free-guide', position: 1, offerId: null },
     { id: 82, name: 'Thanks', type: 'opt_in_thank_you_page', url: 'https://photo.example.com/thanks', position: 2, offerId: null },
     { id: 83, name: 'The course', type: 'sales_page', url: 'https://photo.example.com/the-course', position: 3, offerId: null },
-    { id: 84, name: 'Order form', type: 'offer-form', url: 'https://photo.example.com/12ab34cd', position: 4, offerId: 61 },
+    { id: 84, name: 'Order form', type: 'offer-form', url: 'https://photo.example.com/12ab34cd-f18f5ca3-719ea6ee', position: 4, offerId: 61 },
     { id: 85, name: 'One more thing', type: 'upsell', url: 'https://photo.example.com/one-more', position: 5, offerId: 62 },
-    { id: 86, name: 'Receipt', type: 'order_thank_you_page', url: 'https://photo.example.com/receipt', position: 6, offerId: null },
+    { id: 86, name: 'Receipt', type: 'order_thank_you_page', url: 'https://photo.example.com/90ab12cd', position: 6, offerId: null },
   ];
   const inscrit = (id: number, { fields: _f, tags: _t, ...c }: O, courseId: number, o: O = {}) => ({ id, contact: c, course: { id: courseId, name: `course ${courseId}` }, accessType: 'full_access', active: true, ...o });
   const contacts = [

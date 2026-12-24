@@ -7,7 +7,7 @@ import { lireVideo } from '@/lib/video';
 import type { Champ } from '@/lib/studio/contacts-outils/champs';
 import type { PrixAffiche } from '@/lib/studio/tunnels/etapes';
 import { PAYS } from '@/lib/studio/tunnels/pays';
-import { adresseSure, formuleVide, LIMITES, type Alignement, type Bloc, type BlocInscription, type ChampInscription, type Destination, type Formule, type StylePage } from '@/lib/studio/tunnels/pages';
+import { adresseSure, formuleVide, IMAGE_MIN, LIMITES, type Alignement, type Bloc, type BlocInscription, type ChampInscription, type Destination, type Formule, type StylePage } from '@/lib/studio/tunnels/pages';
 import { deposerImage } from '@/app/studio/tunnels/actions';
 import { Croix } from '@/components/icones';
 
@@ -174,7 +174,7 @@ export default function ReglagesBloc({ b, maj, outils }: { b: Bloc; maj: Maj; ou
       <>
         <ChampImage label="Image" valeur={b.url} change={ecrire('url')} />
         <Ligne label="Description" valeur={b.alt} change={ecrire('alt')} aide="Read aloud to people who can’t see the image." />
-        <div className="grille-2"><Nombre label="Width" min={10} max={100} suffixe="%" valeur={b.width} change={(width) => maj({ width }, `${b.id}:width`)} /><Aligner valeur={b.align} maj={maj} /></div>
+        <div className="grille-2"><Nombre label="Width" min={IMAGE_MIN} max={100} suffixe="%" valeur={b.width} change={(width) => maj({ width }, `${b.id}:width`)} /><Aligner valeur={b.align} maj={maj} /></div>
         <Cases label="Rounded corners" coche={b.rounded} change={(rounded) => maj({ rounded })} />
         <Ligne label="Link" type="url" max={1000} placeholder="https://example.com" valeur={b.link} change={ecrire('link')} aide={b.link && !adresseSure(b.link) ? MAUVAISE : undefined} />
       </>

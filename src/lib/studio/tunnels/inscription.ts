@@ -39,10 +39,10 @@ export type Inscription =
 
 const refus = (erreur: string): Inscription => ({ ok: false, erreur });
 
-async function suiteDe(etapeId: string, r: ReglagesEtape): Promise<Suite> {
+async function suiteDe(etapeId: string, r: ReglagesEtape, essai: boolean): Promise<Suite> {
   if (r.after_optin === 'url') { const u = adresseSure(r.redirect_url); if (u) return { type: 'adresse', adresse: u }; }
   if (r.after_optin === 'message' && r.message) return { type: 'message', message: r.message };
-  const suivante = await etapeSuivante(etapeId);
+  const suivante = await etapeSuivante(etapeId, undefined, essai);
   return suivante ? { type: 'adresse', adresse: suivante } : { type: 'message', message: r.message || 'Thank you, you’re signed up.' };
 }
 
@@ -65,7 +65,7 @@ export async function inscrire(e: EntreeInscription): Promise<Inscription> {
   const r = etape.settings ?? {};
 
   // Un robot reçoit la même réponse qu'un inscrit, et rien n'est gardé.
-  if (e.valeurs[PIEGE]) return { ok: true, suite: await suiteDe(etape.id, r), contact: null, saisie: null };
+  if (e.valeurs[PIEGE]) return { ok: true, suite: await suiteDe(etape.id, r, !etape.published), contact: null, saisie: null };
   if (!(await limiter(`inscription-ip:${e.ip}`, 30, 600))) return refus('Too many attempts. Try again in a few minutes.');
 
   // ── Ce que le visiteur a écrit ──
@@ -147,5 +147,5 @@ export async function inscrire(e: EntreeInscription): Promise<Inscription> {
     });
     if (r.sequence && !attente) await inscrireSequence(contact.id, r.sequence);
   }
-  return { ok: true, suite: await suiteDe(etape.id, r), contact: final, saisie: cree ? null : saisie };
+  return { ok: true, suite: await suiteDe(etape.id, r, !etape.published), contact: final, saisie: cree ? null : saisie };
 }
