@@ -1,5 +1,5 @@
-// Les adresses d'un compte systeme.io, vers les nôtres : une page ou une formation reprise, une image copiée. Un lien qui
-// mène ailleurs ne bouge pas.
+// Les adresses d'un compte systeme.io, vers les nôtres : une page, une formation ou une communauté reprise, une image copiée.
+// Un lien qui mène ailleurs ne bouge pas.
 import 'server-only';
 import { q } from '../../db';
 import { siteUrl } from '../../config';
@@ -13,8 +13,8 @@ export interface Arrivee { chemin: string; etape: string | null; tunnel: string 
 export async function arrivees(): Promise<Map<string, Arrivee>> {
   const lignes = await q<{ url: string; tunnel: string | null; etape: string | null; a: string; b: string | null; ouverte: boolean }>(
     `select i.data->>'url' as url, f.id as tunnel, s.id as etape, f.slug as a, s.slug as b, s.published and f.archived_at is null as ouverte from import_items i join funnel_steps s on s.id = i.local_id join funnels f on f.id = s.funnel_id where i.kind = 'step' and i.data ? 'url'
-     union all select i.data->>'url', null, null, p.slug, null, p.published from import_items i join products p on p.id = i.local_id where i.kind = 'course' and i.data ? 'url'`);
-  return new Map(lignes.flatMap((l) => { const a = adresseNue(l.url); return a ? [[a, { chemin: l.b ? cheminEtape(l.a, l.b) : `/p/${l.a}`, etape: l.etape, tunnel: l.tunnel, ouverte: l.ouverte }] as const] : []; }));
+     union all select i.data->>'url', null, null, case when i.remote_id like 'c%' then '/communaute' else '/p/' || p.slug end, null, p.published from import_items i join products p on p.id = i.local_id where i.kind = 'course' and i.data ? 'url'`);
+  return new Map(lignes.flatMap((l) => { const a = adresseNue(l.url); return a ? [[a, { chemin: l.b ? cheminEtape(l.a, l.b) : l.a, etape: l.etape, tunnel: l.tunnel, ouverte: l.ouverte }] as const] : []; }));
 }
 export const arriveeDe = (u: string, vers: Map<string, Arrivee>): Arrivee | null => { const a = adresseNue(u); return (a ? vers.get(a) : null) ?? null; };
 /** La nouvelle adresse d'un lien, ou la sienne s'il mène ailleurs. */

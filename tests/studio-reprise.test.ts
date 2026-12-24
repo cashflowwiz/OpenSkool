@@ -7,6 +7,7 @@ import { ecrireOutils } from '../src/lib/outils';
 import { changerStatutEmail, contactParEmail, effacerContact, enregistrerContact, retirerTag, tagsDuContact } from '../src/lib/studio/contacts';
 import { avancer, commencer, confirmer, continuer, dernierPassage, interrompre, lePassage, type Passage } from '../src/lib/studio/reprise/moteur';
 import { avancement, bilan, type Bilan } from '../src/lib/studio/reprise/bilan';
+import { accesCommunaute } from '../src/lib/communaute';
 import { accueilRepris, remplacante } from '../src/lib/studio/reprise/liens';
 import { LISTE_CHAPITRES, phrase, type Chapitre } from '../src/lib/studio/reprise/phrases';
 import { executerTaches } from '../src/lib/studio/taches';
@@ -71,7 +72,7 @@ test('tout le compte est lu sans rien écrire ici, puis repris après un oui', a
   assert.deepEqual([await n('contacts'), await n('products'), await n('funnels')], avant, 'l\'aperçu n\'écrit rien');
   const apercu = await bilan(lu);
   assert.deepEqual(ligne(apercu, 'contact'), [126, 0, 2, 1]);
-  assert.deepEqual(ligne(apercu, 'course'), [2, 0, 0, 0]);
+  assert.deepEqual([ligne(apercu, 'course'), ligne(apercu, 'community'), ligne(apercu, 'member')], [[2, 0, 0, 0], [1, 0, 0, 0], [3, 0, 0, 0]]);
 
   assert.equal(await confirmer(id), true);
   assert.equal(await confirmer(id), false, 'un seul oui');
@@ -109,11 +110,27 @@ test('une formation arrive hors ligne, dans l\'ordre, avec ses élèves', async 
   assert.match(p.cover_url, /^\/api\/image\//);
   const programme = await q<{ section: string; lecon: string; published: boolean }>(`select s.title as section, l.title as lecon, l.published from lessons l join sections s on s.id = l.section_id where l.product_id = $1 order by s.position, l.position`, [p.id]);
   assert.deepEqual(programme.map((l) => [l.section, l.lecon, l.published]), [['Start here', 'Welcome', false], ['Start here', 'Your camera', false], ['Light', 'Golden hour', false]]);
-  const eleves = await q<{ email: string; name: string | null; email_notifications: boolean }>(`select email, name, email_notifications from users order by 1`);
+  const eleves = await q<{ email: string; name: string | null; email_notifications: boolean }>(`select distinct u.email, u.name, u.email_notifications from users u join orders o on o.user_id = u.id join order_items i on i.order_uuid = o.uuid where i.product_uuid = $1 order by 1`, [`formation:${p.id}`]);
   assert.deepEqual(eleves.map((e) => [e.email, e.name, e.email_notifications]), [['ana@example.com', 'Anna Reed', true], ['ben@example.com', 'Ben', false]], 'ni accès partiel, ni accès fermé, ni formation absente');
   const c = codes(premier.fin);
   assert.deepEqual([c.lecon_delai, c.acces_partiel, c.acces_ferme, c.acces_sans_cours], [1, 1, 1, 1]);
   assert.deepEqual([c.cours_certificat, c.cours_rappel, c.cours_langue], [1, 1, 1], 'ce que la formation faisait de plus là-bas');
+});
+
+test('une communauté devient une formation sans leçon, qui en ouvre l\'entrée à ses membres', async () => {
+  const p = (await one<{ id: string; slug: string; cover_url: string; published: boolean }>(`select * from products where title = 'Photo club'`))!;
+  assert.deepEqual([p.slug, p.published, await n('sections', `product_id = '${p.id}'`)], ['photo-club', false, 0]);
+  assert.match(p.cover_url, /^\/api\/image\//);
+  assert.ok(await n('products', `position > (select position from products where id = '${p.id}')`) === 0, 'après les formations');
+  // Ni la fiche sans adresse, ni celle qui n'existe plus. Les droits se lisent hors ligne aussi.
+  const membres = await q<{ id: string; email: string; email_notifications: boolean }>(`select u.id, u.email, u.email_notifications from users u join orders o on o.user_id = u.id join order_items i on i.order_uuid = o.uuid where i.product_uuid = $1 order by 2`, [`formation:${p.id}`]);
+  assert.deepEqual(membres.map((m) => [m.email, m.email_notifications]), [['ana@example.com', true], ['cleo@example.com', false], ['reader0@example.com', true]]);
+  const cleo = membres[1];
+  assert.equal(await accesCommunaute({ id: cleo.id, email: cleo.email, name: null, email_notifications: false, prenom: null, photo_maj: null, admin: false, vraiAdmin: false, vueClient: false }), true);
+  assert.deepEqual((await one<{ grants: object }>(`select grants from offers where name = 'Community pass'`))!.grants, { courses: [p.id] }, 'ce que vendait la communauté l\'ouvre encore');
+  const dit = premier.fin.manques.flatMap((x) => x.manques).find((m) => m.code === 'communaute')!;
+  assert.deepEqual([dit.n, dit.details], [1, [{ texte: 'Photo club', lien: `/admin/produits/${p.id}` }]]);
+  assert.equal(await remplacante('/community/club'), '/communaute');
 });
 
 test('les produits, leurs prix et leurs codes', async () => {
@@ -130,7 +147,7 @@ test('les produits, leurs prix et leurs codes', async () => {
   // Un code que nulle page n'acceptait vaudrait ici pour toutes les offres : il naît éteint. Un code éteint le reste.
   assert.equal(await n('coupons', `code in ('NOWHERE','OLD5') and archived_at is not null`), 2);
   const c = codes(premier.fin);
-  assert.deepEqual([c.code_forme, c.code_detache, c.prix_detache, c.prix_devise, c.produit_communaute, c.produit_stock, c.produit_mail], [1, 1, 1, 1, 1, 1, 1]);
+  assert.deepEqual([c.code_forme, c.code_detache, c.prix_detache, c.prix_devise, c.produit_communaute, c.produit_stock, c.produit_mail], [1, 1, 1, 1, undefined, 1, 1]);
 });
 
 test('un tunnel arrive hors ligne, avec ses pages, ses prix et ses liens', async () => {
@@ -357,12 +374,14 @@ test('sur un site qui n\'ouvre que les cours, les élèves arrivent sans créer 
   await q(`delete from import_items`);
   const g = new FauxSysteme(compteEssai());
   const r = await reprendre(g, ['courses']);
-  assert.deepEqual([await n('products'), await n('contacts'), await n('users', 'not is_admin')], [2, 0, 2]);
-  assert.deepEqual((await q<{ email: string; email_notifications: boolean }>(`select email, email_notifications from users where not is_admin order by 1`)).map((u) => [u.email, u.email_notifications]), [['ana@example.com', true], ['ben@example.com', false]]);
+  assert.deepEqual([await n('products'), await n('contacts'), await n('users', 'not is_admin')], [3, 0, 4]);
+  assert.deepEqual((await q<{ email: string; email_notifications: boolean }>(`select email, email_notifications from users where not is_admin order by 1`)).map((u) => [u.email, u.email_notifications]),
+    [['ana@example.com', true], ['ben@example.com', false], ['cleo@example.com', false], ['reader0@example.com', true]]);
   assert.deepEqual(r.fin.chapitres.map((c) => c.chapitre), ['courses']);
-  // Ni tags ni champs ici : ils ne se lisent pas, et le bilan n'en parle pas.
+  // Ni tags ni champs ici : ils ne se lisent pas, et le bilan n'en parle pas. Les contacts ne servent qu'à trouver l'adresse des membres.
   assert.deepEqual(r.fin.manques.map((c) => c.chapitre), ['courses']);
-  assert.ok(!g.demandes.some((d) => ['/tags', '/contact_fields', '/contacts'].includes(d.chemin)));
+  assert.ok(!g.demandes.some((d) => ['/tags', '/contact_fields'].includes(d.chemin)));
+  assert.equal(await n('import_items', `kind = 'contact'`), 0);
   // Une formation supprimée en entier revient, avec ses élèves déjà là qui gardent un seul accès.
   const ouverts = () => n('order_items i join orders o on o.uuid = i.order_uuid join products p on i.product_uuid = \'formation:\' || p.id', `p.title = 'Photo basics' and o.deleted_at is null`);
   await q(`delete from products where title = 'Photo basics'`);

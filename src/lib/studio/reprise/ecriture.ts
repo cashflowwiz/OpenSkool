@@ -22,7 +22,7 @@ import { arrivees, imagesIci, reecrire, suivre } from './liens';
 import { unePage, unTunnel } from './ecriture-tunnels';
 import { Carnet } from './phrases';
 import { monter, nommer, sansRien, type Trouver } from './regles';
-import { CLE_TELEPHONE, couper, type AccesLu, type CodeLu, type ContactLu, type CoursLu, type MailLu, type PrixLu, type ProduitLu, type RegleLue, type RythmeLu } from './traduire';
+import { CLE_TELEPHONE, couper, estCommunaute, type AccesLu, type CodeLu, type ContactLu, type CoursLu, type MailLu, type PrixLu, type ProduitLu, type RegleLue, type RythmeLu } from './traduire';
 
 const SOURCE = 'systeme.io';
 
@@ -234,7 +234,7 @@ const produits = (x: Contexte) => un<ProduitLu>(x, 'product', async (l) => {
   const dons: Dons = {};
   if (!ici) {
     const ouverts: string[] = [], poses: string[] = [];
-    for (const c of d.cours) { const f = await local('course', c); if (await existe('products', f)) ouverts.push(f!); else carnet.noter('produit_cours', (await element('course', c))?.name || undefined); }
+    for (const c of d.cours) { const f = await local('course', c); if (await existe('products', f)) ouverts.push(f!); else carnet.noter(estCommunaute(c) ? 'produit_communaute' : 'produit_cours', (await element('course', c))?.name || undefined); }
     for (const g of d.tags) { const f = await tagIci(g); if (f) poses.push(f); }
     Object.assign(dons, ouverts.length ? { courses: ouverts } : {}, poses.length ? { tags: poses } : {}, d.files.length ? { files: d.files } : {});
   }

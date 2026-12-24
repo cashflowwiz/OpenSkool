@@ -261,9 +261,10 @@ test('les e-mails, leur rythme et les règles', () => {
   ], carnet);
   assert.deepEqual(d.map((x) => [x.type, x.cible?.id]), [['lesson.completed', '3'], ['charge.refunded', '4'], ['subscription.canceled', '4'], ['form.submitted', '5']], 'une cible absente voudrait dire « n\'importe laquelle »');
   assert.deepEqual(carnet.notes().map((n) => n.c), ['regle_cible', 'regle_declencheur', 'regle_bouton', 'regle_declencheur']);
-  const a = (type: string, details: object, message: object | null = null) => traduireAction({ type, details }, message as never, CHAMPS, new Carnet());
+  const note = new Carnet(), a = (type: string, details: object, message: object | null = null) => traduireAction({ type, details }, message as never, CHAMPS, note);
   assert.equal(a('enroll_in_course', { courseId: 1, courseAccessType: 'partial_access' }), null, 'jamais toute la formation à qui n\'en avait qu\'une part');
   assert.deepEqual(a('send_sms', { smsTemplateId: 1 }, { content: 'Hi {first_name}' }), { type: 'send_sms', body: 'Hi {{first_name}}' });
+  assert.ok(note.notes().some((x) => x.c === 'regle_sms'), 'un accord pour les SMS ne se lit pas là-bas');
   assert.equal(a('send_webhook', { webhookUrl: 'http://127.0.0.1/x' }), null);
   assert.equal(adresseNue('https://WWW.Example.com/a/?x=1#y'), 'example.com/a');
 });

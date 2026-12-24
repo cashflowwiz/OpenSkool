@@ -4,6 +4,10 @@ Everything published on GitHub, the latest first. OpenFunnel and OpenSkool are t
 
 ## 2026-12-24
 
+### Your communities come over from systeme.io
+- The import brings them with their members. Each one becomes a course without lessons, which lets its members into the community of your site.
+- The report also covers websites, A/B tests, quizzes and rules that send a text.
+
 ### Your old links open your new pages
 - Connect the domain you had at systeme.io to your OpenFunnel site, and the links to your old pages open the ones you brought over.
 - The import's report now has a tab for each part of your account, and says more about what's left for you: certificates, reminders to students, ways to pay, and newsletters that systeme.io would still send.
@@ -24,6 +28,7 @@ Everything published on GitHub, the latest first. OpenFunnel and OpenSkool are t
 
 ### openfunnel.org
 - Every comparison now says if your customers can use the platform in their own language. OpenFunnel's own screens are in English for now.
+- The comparison with systeme.io also lists its sales pipelines, helpdesk, quizzes, stock and shipping fees, which OpenFunnel doesn't have yet.
 
 ## 2026-12-22
 

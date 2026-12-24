@@ -4,7 +4,7 @@
 
 export const CHAPITRES = {
   contacts: { nom: 'Contacts', detail: 'People, tags, fields and unsubscribes' },
-  courses: { nom: 'Courses', detail: 'Modules, lesson titles and who has access' },
+  courses: { nom: 'Courses', detail: 'Modules, lesson titles, communities and who has access' },
   products: { nom: 'Products', detail: 'Prices, coupon codes and what each product opens' },
   funnels: { nom: 'Funnels', detail: 'Steps, pages and order forms' },
   emails: { nom: 'Emails', detail: 'Campaigns and unsent newsletters' },
@@ -35,6 +35,7 @@ const PHRASES = {
   cours_certificat: { chapitre: 'courses', titre: 'Courses that gave a certificate', aide: 'There are no certificates here.' },
   cours_rappel: { chapitre: 'courses', titre: 'Courses that sent reminders to students', aide: 'Here, an automation can do it: start it with “Got access to a course”, then add a wait and an email.' },
   cours_langue: { chapitre: 'courses', titre: 'Courses whose screens weren’t in English', aide: 'Here, the screens around your lessons are in English. What you write stays in your language.' },
+  communaute: { chapitre: 'courses', titre: 'Communities', aide: 'Here, there’s one community, and any course opens it. Each community comes as a course without lessons, which lets its members in. You can leave that course offline.' },
   acces_partiel: { chapitre: 'courses', titre: 'People who had part of a course', aide: 'systeme.io doesn’t say which modules they had, so nothing opens for them. Give them access from Admin › Members.' },
   acces_progressif: { chapitre: 'courses', titre: 'People who received a course little by little', aide: 'Here, they get every lesson you publish.' },
   acces_ferme: { chapitre: 'courses', titre: 'Enrollments that were turned off', aide: 'Nothing opens for these people.' },
@@ -108,6 +109,7 @@ const PHRASES = {
   regle_declencheur: { chapitre: 'rules', titre: 'Triggers that don’t exist here', aide: 'The automation comes without this trigger, or is left out if it had no other.' },
   regle_action: { chapitre: 'rules', titre: 'Actions that don’t exist here', aide: 'The automation comes without this action, or is left out if it had no other.' },
   regle_bouton: { chapitre: 'rules', titre: 'Rules that followed one button of a form', aide: 'Here, they run for everyone who signs up on that page.' },
+  regle_sms: { chapitre: 'rules', titre: 'Rules that send a text', aide: 'Here, texts only go to people who agreed to get them, and systeme.io doesn’t say who did. Ask for it on a form, next to the phone number.' },
   regle_vide: { chapitre: 'rules', titre: 'Rules without a trigger or an action', aide: 'They did nothing, so they’re left out.' },
   regle_cible: { chapitre: 'rules', titre: 'Rules about something that isn’t here', aide: 'A tag, a course, a page or a campaign is missing. The automation comes without that part, or is left out if nothing remains.' },
 } as const satisfies Record<string, Phrase>;
@@ -143,7 +145,7 @@ export type Arret = keyof typeof ARRETS;
 
 /** Les parties du compte, quand systeme.io n'a pas voulu les montrer avec cette clé. */
 export const PARTIES: Record<string, string> = {
-  tags: 'Tags', fields: 'Contact fields', contacts: 'Contacts', courses: 'Courses', enrollments: 'Enrollments', files: 'Files', products: 'Products and prices', coupons: 'Coupon codes',
+  tags: 'Tags', fields: 'Contact fields', contacts: 'Contacts', courses: 'Courses', enrollments: 'Enrollments', communities: 'Communities', members: 'Community members', files: 'Files', products: 'Products and prices', coupons: 'Coupon codes',
   funnels: 'Funnels', pages: 'Pages', campaigns: 'Campaigns', newsletters: 'Newsletters', rules: 'Automation rules',
 };
 
@@ -151,12 +153,16 @@ export const PARTIES: Record<string, string> = {
 export const ABSENTS: { chapitre: Chapitre | null; titre: string; aide: string }[] = [
   { chapitre: 'courses', titre: 'What’s inside each lesson', aide: 'systeme.io doesn’t say which text or video goes with which lesson. Every lesson comes with its title: open it, then add its video and its text.' },
   { chapitre: 'courses', titre: 'Students’ progress', aide: 'Everyone starts with no finished lesson.' },
-  { chapitre: 'products', titre: 'Past orders and invoices', aide: 'Download them from systeme.io before you close your account.' },
+  { chapitre: 'courses', titre: 'Quizzes and assignments', aide: 'There are none here.' },
+  { chapitre: 'courses', titre: 'Community posts and topics', aide: 'Your members come over, not what they wrote.' },
+  { chapitre: 'products', titre: 'Past orders, invoices and consent records', aide: 'Download them from systeme.io before you close your account.' },
   { chapitre: 'products', titre: 'Subscriptions that are running', aide: 'Look in your Stripe account. The ones you find there can open your course here from their next payment: enter their Stripe product ID in the course. Ask the other customers to subscribe again here, then cancel there.' },
   { chapitre: 'funnels', titre: 'Your domain name', aide: 'It still opens your pages at systeme.io. Once you connect it to this site, the links to your old pages open the new ones.' },
+  { chapitre: 'funnels', titre: 'Websites and link in bio pages', aide: 'systeme.io only shares the pages of your funnels. Build the others again in a funnel here.' },
+  { chapitre: 'funnels', titre: 'A/B tests', aide: 'Here, everyone sees the same page. Keep the step you prefer and delete the other.' },
   { chapitre: 'emails', titre: 'The name and address your emails come from', aide: 'Set yours in Settings › Sender before you send.' },
   { chapitre: 'emails', titre: 'People in the middle of a campaign', aide: 'systeme.io doesn’t say who is in it. The sequence comes with nobody in it.' },
   { chapitre: 'rules', titre: 'Workflows', aide: 'Only simple rules can be read. Build workflows again in Automations.' },
-  { chapitre: null, titre: 'Community posts, lesson comments, blog articles, affiliates, bookings and statistics', aide: 'They stay at systeme.io.' },
+  { chapitre: null, titre: 'Lesson comments, blog articles, affiliates, bookings, sales pipelines, helpdesk messages and statistics', aide: 'They stay at systeme.io.' },
   { chapitre: null, titre: 'Connections with other tools', aide: 'Zapier, webhooks and other apps stay connected to systeme.io. Set them up again here.' },
 ];

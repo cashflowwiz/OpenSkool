@@ -92,6 +92,9 @@ export function compteEssai(): Compte {
       ] }],
       '/school/courses/12/modules-with-lectures': [],
       '/school/enrollments': [inscrit(201, contacts[0], 11), inscrit(202, contacts[1], 11), inscrit(203, contacts[3], 11, { accessType: 'partial_access' }), inscrit(204, contacts[4], 11, { active: false }), inscrit(205, contacts[0], 99)],
+      '/community/communities': [{ id: 5, name: 'Photo club', domainName: 'photo.example.com', path: 'club', domainId: 1, communityPublicUrl: 'https://photo.example.com/community/club', imagePath: PHOTO, private: true, autoPostsApproval: true }],
+      // Un membre n'a que le numéro de sa fiche : Ana suit aussi la formation, la fiche 6 n'a pas d'adresse, la 9999 n'existe plus.
+      '/community/memberships': [1, 3, 100, 6, 9999].map((contact, i) => ({ id: 301 + i, community: { id: 5, name: 'Photo club', domainName: 'photo.example.com', path: 'club' }, contact: { id: contact } })),
       '/files': [{ id: 901, name: 'Workbook.pdf', type: 'document', source: 'membership', url: 'https://files.example.com/workbook.pdf' }, { id: 902, name: 'Presets.zip', type: 'document', source: 'digital_product_resource', url: 'https://files.example.com/presets.zip' }],
       '/payment/digital-products': [{ id: 21, name: 'Photo course', source: 'digital-store' }, { id: 22, name: 'Community pass', source: 'digital-store' }],
       '/payment/physical-products': [{ id: 41, name: 'Print' }],

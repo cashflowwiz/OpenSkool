@@ -99,6 +99,14 @@ export function traduireCours(o: Obj): { data: CoursLu; notes: Note[] } {
   if (!/^en([-_]|$)/i.test(texte(o.locale) ?? 'en')) carnet.noter('cours_langue');
   return { data: { title: ligne(o.name, 120) || 'Untitled course', description: couper(description, 600), image: estObj(o.image) ? adresseSure(o.image.url) : null, url: texte(o.coursePublicUrl) }, notes: carnet.notes() };
 }
+// Ici, n'importe quelle formation ouvre la Communauté : une communauté de là-bas devient une formation sans leçon, et y entrer
+// en ouvre l'accès. Son identifiant et ceux de ses membres prennent une lettre, pour ne pas croiser ceux des formations.
+export const idCommunaute = (id: string): string => `c${id}`;
+export const idMembre = (id: string): string => `m${id}`;
+export const estCommunaute = (id: string): boolean => id.startsWith('c');
+export function traduireCommunaute(o: Obj): CoursLu {
+  return { title: ligne(o.name, 120) || 'Community', description: '', image: adresseSure(o.imagePath), url: texte(o.communityPublicUrl) };
+}
 export interface ModuleLu { id: string; title: string; position: number; lecons: { id: string; title: string; position: number; delai: boolean }[] }
 export function traduireModules(v: unknown): ModuleLu[] {
   const rang = (a: { position: number }, b: { position: number }) => a.position - b.position;
@@ -176,7 +184,7 @@ export function traduireNumerique(o: Obj, id: string, fichiers: Map<string, { na
         break;
       case 'membership_course_bundle': carnet.noter('produit_pack'); break;
       case 'systemeio_tag': { const t = ident(texte(r.value) ?? r.value); if (t) tags.add(t); break; }
-      case 'community_access': carnet.noter('produit_communaute'); break;
+      case 'community_access': { const c = ident(texte(r.value) ?? r.value); if (c) cours.add(idCommunaute(c)); else carnet.noter('produit_communaute'); break; }
       case 'booking_event': carnet.noter('produit_rendezvous'); break;
       case 'downloadable_file': {
         const f = fichiers.get(ident(r.dataFileId) ?? '');
@@ -365,7 +373,12 @@ export function traduireAction(a: Obj, message: Obj | null, champs: Champs, carn
       // Un mot à l'équipe part en texte simple : pas de mise en forme.
       return { type: 'notify_team', to, subject: m.data.subject, body: couper(personnel(texteLignes(texte((message.content as Obj | undefined)?.bodyHtml) ?? ''), champs), 5000) };
     }
-    case 'send_sms': { const body = texte(message?.content); return body ? { type: 'send_sms', body: couper(personnel(body, champs), 1600) } : perdue(); }
+    case 'send_sms': {
+      const body = texte(message?.content);
+      if (!body) return perdue();
+      carnet.noter('regle_sms');
+      return { type: 'send_sms', body: couper(personnel(body, champs), 1600) };
+    }
     case 'send_webhook': { const u = lireAdresse(d.webhookUrl); return 'url' in u ? { type: 'call_url', url: u.url } : perdue(); }
     default: return perdue();
   }

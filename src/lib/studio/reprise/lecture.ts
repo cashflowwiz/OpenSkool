@@ -1,7 +1,8 @@
 // La lecture d'un compte systeme.io : ses listes, page par page, puis le détail de chaque élément. Chaque pas fait une
 // demande ou deux, et laisse ce qu'il a lu déjà traduit pour nos tables : l'aperçu montre exactement ce qui sera écrit.
 import 'server-only';
-import { q } from '../../db';
+import { q, one } from '../../db';
+import { normaliserEmail } from '../../securite';
 import { adresseSure, tousLesBlocs, type Bloc, type StylePage } from '../tunnels/pages';
 import { champsPersonnalises } from '../contacts-outils/champs';
 import { A_LIRE, champsDuCompte, poser, prochains, type Contexte, type Element, type Ligne, type Phase, type Sorte } from './base';
@@ -10,8 +11,8 @@ import { etatDeLaPage, traduirePage, type ReglagesPage } from './page';
 import { Carnet, type Note } from './phrases';
 import { oublierSupprimes, prevoir } from './prevoir';
 import {
-  CHAMPS_OFFICE, cleDeChamp, couper, genreEtape, messageDe, moyensPerdus, personnel, traduireAcces, traduireAction, traduireCode, traduireContact, traduireCours, traduireDeclencheurs, traduireMail,
-  traduireModules, traduireNumerique, traduirePhysique, traduireRythme, type ActionLue, type Champs, type RegleLue,
+  CHAMPS_OFFICE, cleDeChamp, couper, etatEmail, genreEtape, idCommunaute, idMembre, messageDe, moyensPerdus, personnel, traduireAcces, traduireAction, traduireCode, traduireCommunaute, traduireContact, traduireCours,
+  traduireDeclencheurs, traduireMail, traduireModules, traduireNumerique, traduirePhysique, traduireRythme, type ActionLue, type Champs, type RegleLue,
 } from './traduire';
 
 const nom = (v: unknown, max = 200): string => couper((texte(v) ?? '').replace(/\s+/g, ' '), max);
@@ -108,6 +109,41 @@ const inscriptions = (x: Contexte) => liste(x, '/school/enrollments', (o, id, po
   const a = traduireAcces(o);
   return a ? [{ kind: 'enrollment', id, parent: a.data?.cours ?? null, position, name: a.nom, data: a.data, notes: a.notes, state: a.ouvrir ? 'read' : 'skipped' }] : [];
 });
+
+// ── Communautés ─────────────────────────────────────────────────────────────────────────────────────────────
+const communautes = (x: Contexte) => liste(x, '/community/communities', (o, id, rang) => {
+  const data = traduireCommunaute(o);
+  return [
+    ...(data.image ? [{ kind: 'image' as const, id: data.image, name: data.image, data: {} }] : []),
+    // Après les formations.
+    { kind: 'course', id: idCommunaute(id), position: 10_000 + rang, name: data.title, data, notes: [{ c: 'communaute' }] },
+  ];
+});
+const membres = (x: Contexte) => liste(x, '/community/memberships', (o, id, position) => {
+  const c = estObj(o.community) ? ident(o.community.id) : null, contact = estObj(o.contact) ? ident(o.contact.id) : null;
+  return c && contact ? [{ kind: 'enrollment', id: idMembre(id), parent: idCommunaute(c), position, name: '', data: { a_lire: true, contact } }] : [];
+});
+// D'un membre, l'API ne donne que le numéro de sa fiche. Son adresse vient de ce qui est déjà lu, sinon de la liste des
+// contacts, parcourue une fois. Sans adresse valable, il n'y a personne à faire entrer ; les contacts le disent déjà.
+async function adresses(x: Contexte): Promise<boolean> {
+  const completer = (de: string, avec: unknown[] = []) => q(
+    `update import_items m set name = c.email, data = jsonb_build_object('contact', c.id, 'email', c.email, 'status', c.status, 'cours', m.parent_id)
+     from (${de}) as c(id, email, status) where m.import_id = $1 and m.kind = 'enrollment' and m.${A_LIRE} and m.data->>'contact' = c.id`, [x.id, ...avec]);
+  const manque = () => one(`select 1 from import_items where import_id = $1 and kind = 'enrollment' and ${A_LIRE} limit 1`, [x.id]);
+  if (!x.c.apres) {
+    await completer(`select distinct on (id) id, email, status from (
+      select case when kind = 'contact' then remote_id else data->>'contact' end as id, data->>'email' as email, data->>'status' as status from import_items where import_id = $1 and kind in ('contact','enrollment')) l where email is not null`);
+  }
+  if (!x.choix.chapters.includes('contacts') && await manque()) {
+    const l = await lireLot(x.cle, '/contacts', x.c.apres ?? null);
+    const lus = l.elements.flatMap((o) => { const id = ident(o.id), email = normaliserEmail(texte(o.email) ?? ''); return id && email ? [{ id, email, status: etatEmail(o) }] : []; });
+    await completer(`select id, email, status from jsonb_to_recordset($2::jsonb) as r(id text, email text, status text)`, [JSON.stringify(lus)]);
+    x.c.apres = l.suite;
+    if (l.suite !== null) return false;
+  }
+  await q(`update import_items set state = 'skipped', data = null where import_id = $1 and kind = 'enrollment' and ${A_LIRE}`, [x.id]);
+  return true;
+}
 
 // Les fichiers déposés dans les formations et les produits : leur adresse est la seule chose que l'API dise d'eux.
 const DE_FORMATION = new Set(['membership', 'text_editor', 'digital_product_resource', 'product', 'digital_store', 'file_manager']);
@@ -266,6 +302,9 @@ export const LECTURE: Phase[] = [
   { nom: 'courses', pour: ['courses'], pas: (x) => liste(x, '/school/courses', aLire('course')) },
   { nom: 'courses', pour: ['courses'], pas: unCours },
   { nom: 'enrollments', pour: ['courses'], pas: inscriptions },
+  { nom: 'communities', pour: ['courses'], pas: communautes },
+  { nom: 'members', pour: ['courses'], pas: membres },
+  { nom: 'members', pour: ['courses'], pas: adresses },
   { nom: 'files', pour: ['courses', 'products'], pas: fichiers },
   { nom: 'products', pour: ['products'], pas: (x) => liste(x, '/payment/digital-products', aLire('product', 'd')) },
   { nom: 'products', pour: ['products'], pas: (x) => liste(x, '/payment/physical-products', aLire('product', 'p')) },
