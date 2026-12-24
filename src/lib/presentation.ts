@@ -15,8 +15,9 @@ export async function createur(): Promise<Createur | null> {
      order by is_admin desc, created_at limit 1`, [[...adminEmails()]]);
 }
 
-// Une image envoyée depuis l'admin n'est publique que si la page de vente, en ligne, la montre.
+// Une image envoyée depuis l'admin n'est publique que si la page de vente, en ligne, la montre, ou si c'est celle d'une
+// offre : un bon de commande la montre à des acheteurs sans compte.
 export async function imagePublique(id: string): Promise<boolean> {
-  const v = await vente();
-  return v.active && v.images.includes(`/api/image/${id}`);
+  const url = `/api/image/${id}`, v = await vente();
+  return (v.active && v.images.includes(url)) || Boolean(await one(`select 1 from offers where image_url = $1 and archived_at is null limit 1`, [url]));
 }

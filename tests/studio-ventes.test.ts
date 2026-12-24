@@ -242,6 +242,9 @@ test('places limitées : deux achats simultanés ne prennent pas la même, un re
   const [l] = await q<{ id: string }>(`select id from sale_items where sale_id = $1`, [vente]);
   await rembourser(d.id, [{ sale_item_id: l.id, amount_cents: 10000 }], null, null);
   assert.ok((await passerCommande(bon(m, p, 10000), VISITEUR)).ok);
+  // Une limite de zéro : épuisée avant la première vente.
+  const vide = await prixDe(await offre({ nom: 'Gone', limite: 0 })), rien = await passerCommande(bon(await tunnel([vide]), vide, 10000), VISITEUR);
+  assert.ok(!rien.ok && /sold out/.test(rien.erreur));
 });
 
 // ── L'offre en un clic ──────────────────────────────────────────────────────────────────────────────────────

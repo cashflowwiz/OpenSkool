@@ -92,7 +92,7 @@ export function traduireContact(o: Obj, champs: Champs): { data: ContactLu | nul
 }
 
 // ── Formations ──────────────────────────────────────────────────────────────────────────────────────────────
-export interface CoursLu { title: string; description: string; image: string | null; /** L'adresse donnée aux élèves. */ url: string | null }
+export interface CoursLu { title: string; description: string; image: string | null; /** L'adresse donnée aux élèves. */ url: string | null; /** L'étape du tunnel qui la vend. */ vente?: string | null }
 export function traduireCours(o: Obj): { data: CoursLu; notes: Note[] } {
   const carnet = new Carnet();
   const description = texteDe(texte(o.description) ?? '');
@@ -100,7 +100,8 @@ export function traduireCours(o: Obj): { data: CoursLu; notes: Note[] } {
   if (o.issueCertificateUponCompletion === true) carnet.noter('cours_certificat');
   if (o.emailRemindersEnabled === true) carnet.noter('cours_rappel');
   if (!/^en([-_]|$)/i.test(texte(o.locale) ?? 'en')) carnet.noter('cours_langue');
-  return { data: { title: ligne(o.name, 120) || 'Untitled course', description: couper(description, 600), image: estObj(o.image) ? adresseSure(o.image.url) : null, url: texte(o.coursePublicUrl) }, notes: carnet.notes() };
+  if (texte(o.embeddedCode)) carnet.noter('cours_code');
+  return { data: { title: ligne(o.name, 120) || 'Untitled course', description: couper(description, 600), image: estObj(o.image) ? adresseSure(o.image.url) : null, url: texte(o.coursePublicUrl), vente: ident(o.salesFunnelStepId) }, notes: carnet.notes() };
 }
 // Ici, n'importe quelle formation ouvre la Communauté : une communauté de là-bas devient une formation sans leçon, et y entrer
 // en ouvre l'accès. Son identifiant et ceux de ses membres prennent une lettre, pour ne pas croiser ceux des formations.
@@ -139,6 +140,8 @@ export function traduireAcces(o: Obj): { data: AccesLu | null; nom: string; ouvr
 export interface PrixLu {
   label: string; type: 'one_time' | 'subscription' | 'payment_plan'; amount_cents: number; currency: string; interval: Intervalle | null; interval_count: number;
   installments: number | null; trial_days: number;
+  /** Une version épuisée là-bas, quand d'autres se vendent encore. */
+  epuise?: true;
 }
 const JOURS: Record<Intervalle, number> = { day: 1, week: 7, month: 30, year: 365 };
 const ECART_MAX: Record<Intervalle, number> = { day: 365, week: 52, month: 12, year: 1 };
@@ -168,7 +171,13 @@ export function traduirePrix(p: Obj, label?: string): { data: PrixLu | null; nom
   return { nom, notes: carnet.notes(), data: { ...base, interval, interval_count: n, installments: type === 'payment_plan' ? fois : null, trial_days: Math.min(730, essai) } };
 }
 
-export interface ProduitLu { name: string; description: string; kind: 'digital' | 'physical'; cours: string[]; tags: string[]; files: NonNullable<Dons['files']> }
+export interface ProduitLu {
+  name: string; description: string; kind: 'digital' | 'physical'; cours: string[]; tags: string[]; files: NonNullable<Dons['files']>;
+  /** Ce qui reste à vendre ; null : sans limite. */
+  stock: number | null;
+  /** Le numéro de son image dans les fichiers du compte, puis l'adresse trouvée (lecture.ts). */
+  photo: string | null; image: string | null;
+}
 /** `plan` : la formule chez systeme.io. Une version d'un produit physique a son propre identifiant, et partage parfois sa formule. */
 export interface PrixDeProduit { id: string; plan: string | null; nom: string; data: PrixLu | null; notes: Note[] }
 
@@ -200,27 +209,35 @@ export function traduireNumerique(o: Obj, id: string, fichiers: Map<string, { na
   const prix = objets(o.pricePlans).flatMap((p) => { const pid = ident(p.id); return pid ? [{ id: `${id}-${pid}`, plan: pid, ...traduirePrix(p) }] : []; });
   if (!prix.length) carnet.noter('produit_sans_prix');
   if (ident(o.confirmationEmailId)) carnet.noter('produit_mail');
-  return { data: { name: ligne(o.name, 120) || 'Untitled product', description: '', kind: 'digital', cours: [...cours], tags: [...tags], files: [...files.values()].slice(0, 50) }, prix, notes: carnet.notes() };
+  return { data: { name: ligne(o.name, 120) || 'Untitled product', description: '', kind: 'digital', cours: [...cours], tags: [...tags], files: [...files.values()].slice(0, 50), stock: null, photo: null, image: null }, prix, notes: carnet.notes() };
 }
 
 /** Un produit physique : un prix par version (taille, couleur…). */
 export function traduirePhysique(o: Obj, id: string): { data: ProduitLu; prix: PrixDeProduit[]; notes: Note[] } {
   const carnet = new Carnet();
-  if (o.limitStock === true || (entier(o.weight) ?? 0) > 0 || o.shippingFeesDisabled === false) carnet.noter('produit_stock');
+  carnet.noter('produit_port');
   // Un prix sans formule : le montant du produit, payé en une fois.
   const simple = (montant: unknown): Obj => ({ type: 'one_shot', amount: montant, currency: o.currency, name: '' });
   const base = estObj(o.pricePlan) ? o.pricePlan : simple(o.price);
   const versions = objets(o.productVariants);
-  if ((Array.isArray(o.images) && o.images.length) || versions.some((v) => ident(v.imageId))) carnet.noter('produit_image');
+  const photos = [...new Set([...(Array.isArray(o.images) ? o.images : []), ...versions.map((v) => v.imageId)].map(ident).filter((v): v is string => v !== null))];
+  if (photos.length > 1) carnet.noter('produit_images');
+  // Le stock, ce qui reste à vendre. Ici, la limite vaut pour toute l'offre : ce qui reste de chaque version s'additionne.
+  const restes = versions.map((v) => entier(v.stock)).filter((n): n is number => n !== null);
+  const reste = o.limitStock === true ? (restes.length ? restes.reduce((a, b) => a + Math.max(0, b), 0) : entier(o.stock)) : null;
+  const stock = reste === null ? null : Math.min(Math.max(0, reste), 999_999_999);
+  if (stock === 0) carnet.noter('produit_epuise'); else if (stock !== null && versions.length > 1) carnet.noter('produit_versions');
   const prix = versions.length ? versions.flatMap((v) => {
     const vid = ident(v.id);
     const nom = couper(objets(v.productOptionValues).map((x) => ligne(x.value, 40)).filter(Boolean).join(' / ') || ligne(v.sku, 80), 80);
     const plan = estObj(v.pricePlan) ? v.pricePlan : entier(v.price) !== null ? { ...base, amount: v.price } : base;
-    return vid ? [{ id: `${id}-${vid}`, plan: ident(plan.id), ...traduirePrix(plan, nom) }] : [];
+    if (!vid) return [];
+    const p = { id: `${id}-${vid}`, plan: ident(plan.id), ...traduirePrix(plan, nom) };
+    return [p.data && stock && entier(v.stock) === 0 ? { ...p, data: { ...p.data, epuise: true as const }, notes: [...p.notes, { c: 'version_epuisee' as const }] } : p];
   }) : [{ id: `${id}-${ident(base.id) ?? 'prix'}`, plan: ident(base.id), ...traduirePrix(base, '') }];
   const description = texteDe(texte(o.description) ?? '');
-  if (description.length > 2000) carnet.noter('produit_texte');
-  return { data: { name: ligne(o.name, 120) || 'Untitled product', description: couper(description, 2000), kind: 'physical', cours: [], tags: [], files: [] }, prix, notes: carnet.notes() };
+  if (description.length > 5000) carnet.noter('produit_texte');
+  return { data: { name: ligne(o.name, 120) || 'Untitled product', description: couper(description, 5000), kind: 'physical', cours: [], tags: [], files: [], stock, photo: photos[0] ?? null, image: null }, prix, notes: carnet.notes() };
 }
 
 export interface CodeLu { code: string; name: string; kind: 'percent' | 'fixed'; value: number; currency: string | null; max: number | null; expires: string | null; actif: boolean }
@@ -259,18 +276,20 @@ export function moyensPerdus(v: unknown): string[] {
   const noms = (Array.isArray(v) ? v : []).flatMap((m) => { const t = texte(m); if (!t) return []; const connu = MOYENS.find(([debut]) => t.startsWith(debut)); return connu ? connu[1] ?? [] : [t]; });
   return [...new Set(noms)];
 }
-export interface PrixConnu { id: string; plan: string | null; devise: string }
+export interface PrixConnu { id: string; plan: string | null; devise: string; epuise?: boolean }
+// Une version épuisée ne prend la place d'aucune autre.
+const parStock = (l: PrixConnu[]): PrixConnu[] => [...l.filter((p) => !p.epuise), ...l.filter((p) => p.epuise)];
 /** Ce que vend une étape : les prix que montrait sa page, sinon ceux du produit ; et ses produits ajoutés en option. */
 export function ceQueVend(genre: Genre, d: { produit: string | null; prix: string[]; options: string[] }, prixDe: (produit: string) => PrixConnu[], nomDe: (produit: string) => string, carnet: Carnet): { main: string[]; bumps: { price_id: string; headline: string; description: string }[] } | null {
   const tous = d.produit ? prixDe(d.produit) : [], montres = tous.filter((p) => p.plan !== null && d.prix.includes(p.plan));
-  const aVendre = montres.length ? montres : tous, retenus = aVendre.slice(0, genre === 'checkout' ? 10 : 1);
+  const aVendre = montres.length ? montres : tous, places = parStock(aVendre).slice(0, genre === 'checkout' ? 10 : 1), retenus = aVendre.filter((p) => places.includes(p));
   if (!retenus.length) { carnet.noter('commande_prix'); return null; }
   if (retenus.length < aVendre.length) carnet.noter('commande_trop');
   const devise = retenus[0].devise, main = retenus.filter((p) => p.devise === devise).map((p) => p.id);
   if (main.length < retenus.length) carnet.noter('commande_devises');
   const bumps: { price_id: string; headline: string; description: string }[] = [];
   for (const o of genre === 'checkout' ? d.options : []) {
-    const p = prixDe(o)[0], nom = nomDe(o);
+    const p = parStock(prixDe(o)).at(0), nom = nomDe(o);
     if (!p || p.devise !== devise || main.includes(p.id) || bumps.some((b) => b.price_id === p.id)) carnet.noter('ajout_perdu', nom || undefined);
     else bumps.push({ price_id: p.id, headline: couper(nom, 120), description: '' });
   }

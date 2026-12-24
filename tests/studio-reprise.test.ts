@@ -8,6 +8,7 @@ import { changerStatutEmail, contactParEmail, effacerContact, enregistrerContact
 import { avancer, commencer, confirmer, continuer, dernierPassage, interrompre, lePassage, type Passage } from '../src/lib/studio/reprise/moteur';
 import { avancement, bilan, type Bilan } from '../src/lib/studio/reprise/bilan';
 import { accesCommunaute } from '../src/lib/communaute';
+import { imagePublique } from '../src/lib/presentation';
 import { accueilRepris, remplacante } from '../src/lib/studio/reprise/liens';
 import { LISTE_CHAPITRES, phrase, type Chapitre } from '../src/lib/studio/reprise/phrases';
 import { executerTaches } from '../src/lib/studio/taches';
@@ -108,8 +109,9 @@ test('tout le compte est lu sans rien écrire ici, puis repris après un oui', a
 });
 
 test('une formation arrive hors ligne, dans l\'ordre, avec ses élèves', async () => {
-  const p = (await one<{ id: string; slug: string; description: string; cover_url: string; published: boolean }>(`select * from products where title = 'Photo basics'`))!;
+  const p = (await one<{ id: string; slug: string; description: string; cover_url: string; buy_url: string | null; published: boolean }>(`select * from products where title = 'Photo basics'`))!;
   assert.equal(p.published, false);
+  assert.equal(p.buy_url, 'https://site.example.com/f/photo-funnel/the-course', 'sa page de vente, à sa nouvelle adresse');
   assert.equal(p.description, 'Learn to shoot.');
   assert.match(p.cover_url, /^\/api\/image\//);
   const programme = await q<{ section: string; lecon: string; published: boolean }>(`select s.title as section, l.title as lecon, l.published from lessons l join sections s on s.id = l.section_id where l.product_id = $1 order by s.position, l.position`, [p.id]);
@@ -118,7 +120,8 @@ test('une formation arrive hors ligne, dans l\'ordre, avec ses élèves', async 
   assert.deepEqual(eleves.map((e) => [e.email, e.name, e.email_notifications]), [['ana@example.com', 'Anna Reed', true], ['ben@example.com', 'Ben', false]], 'ni accès partiel, ni accès fermé, ni formation absente');
   const c = codes(premier.fin);
   assert.deepEqual([c.lecon_delai, c.acces_partiel, c.acces_ferme, c.acces_sans_cours], [1, 1, 1, 1]);
-  assert.deepEqual([c.cours_certificat, c.cours_rappel, c.cours_langue], [1, 1, 1], 'ce que la formation faisait de plus là-bas');
+  assert.deepEqual([c.cours_certificat, c.cours_rappel, c.cours_langue, c.cours_code], [1, 1, 1, 1], 'ce que la formation faisait de plus là-bas');
+  assert.deepEqual([c.cours_vente, await n('products', `title = 'Coming soon' and buy_url is null`)], [1, 1], 'une page de vente qui n\'est pas là se dit');
 });
 
 test('une communauté devient une formation sans leçon, qui en ouvre l\'entrée à ses membres', async () => {
@@ -145,13 +148,23 @@ test('les produits, leurs prix et leurs codes', async () => {
   assert.deepEqual(prix.map((x) => [x.label, x.type, Number(x.amount_cents), x.interval, x.installments, x.trial_days]),
     [['One payment', 'one_time', 4900, null, null, 0], ['Monthly', 'subscription', 900, 'month', null, 7], ['Three payments', 'payment_plan', 2000, 'month', 3, 0]]);
   assert.equal(await n('prices p join offers o on o.id = p.offer_id', `o.name = 'Community pass'`), 0, 'une devise inconnue ici');
-  assert.deepEqual((await q<{ label: string; kind: string }>(`select p.label, o.kind from prices p join offers o on o.id = p.offer_id where o.name = 'Print' order by p.position`)).map((x) => [x.label, x.kind]), [['Small', 'physical'], ['Large', 'physical']]);
+  assert.deepEqual((await q<{ label: string; kind: string }>(`select p.label, o.kind from prices p join offers o on o.id = p.offer_id where o.name = 'Print' order by p.position`)).map((x) => [x.label, x.kind]), [['Wide', 'physical'], ['Small', 'physical'], ['Large', 'physical']]);
   const code = (await one<{ value: string; offer_ids: string[]; max_uses: number; recurring: boolean; archived_at: string | null }>(`select * from coupons where code = 'WELCOME10'`))!;
   assert.deepEqual([Number(code.value), code.offer_ids, code.max_uses, code.recurring, code.archived_at], [10, [o.id], 100, true, null]);
   // Un code que nulle page n'acceptait vaudrait ici pour toutes les offres : il naît éteint. Un code éteint le reste.
   assert.equal(await n('coupons', `code in ('NOWHERE','OLD5') and archived_at is not null`), 2);
   const c = codes(premier.fin);
-  assert.deepEqual([c.code_forme, c.code_detache, c.prix_detache, c.prix_devise, c.produit_communaute, c.produit_stock, c.produit_mail], [1, 1, 1, 1, undefined, 1, 1]);
+  assert.deepEqual([c.code_forme, c.code_detache, c.prix_detache, c.prix_devise, c.produit_communaute, c.produit_port, c.produit_mail], [1, 1, 1, 1, undefined, 2, 1]);
+});
+
+test('un produit garde son stock et son image', async () => {
+  const [ancien, tirage] = await q<{ sales_limit: number | null; image_url: string | null }>(`select sales_limit, image_url from offers where kind = 'physical' order by name`);
+  assert.deepEqual([tirage.sales_limit, ancien.sales_limit, ancien.image_url], [5, 0, null], 'le stock des versions s\'additionne, et zéro veut dire épuisé');
+  assert.equal(await n('offers', `kind = 'digital' and sales_limit is not null`), 0);
+  assert.equal(await imagePublique(tirage.image_url!.replace('/api/image/', '')), true, 'un acheteur sans compte la voit');
+  assert.deepEqual((await q<{ label: string }>(`select label from prices where archived_at is not null`)).map((p) => p.label), ['Wide'], 'le prix d\'une version épuisée attend d\'être rétabli');
+  const c = codes(premier.fin);
+  assert.deepEqual([c.produit_versions, c.version_epuisee, c.produit_epuise, c.produit_images, c.produit_image], [1, 1, 1, 1, 1]);
 });
 
 test('un tunnel arrive hors ligne, avec ses pages, ses prix et ses liens', async () => {
@@ -172,19 +185,20 @@ test('un tunnel arrive hors ligne, avec ses pages, ses prix et ses liens', async
   assert.deepEqual(bouton.type === 'button' && [bouton.action, bouton.step], ['step', etapes[2].id], 'un lien vers une autre page du tunnel la suit');
   const dehors = blocs(2).find((b) => b.type === 'button')!;
   assert.deepEqual(dehors.type === 'button' && [dehors.action, dehors.url], ['url', 'https://elsewhere.example.org/join']);
+  assert.deepEqual(blocs(2).flatMap((b) => (b.type === 'countdown' ? [[b.end, b.step, b.message]] : [])), [['step', etapes[0].id, ''], ['zero', '', '']], 'un compte à rebours ouvre encore la page du tunnel qu\'il ouvrait');
   // Le bon de commande montre les prix de sa page, et propose le tirage en plus.
   const vente = await prixDeEtape(etapes[3].id);
   const noms = new Map((await q<{ id: string; label: string }>(`select id, label from prices`)).map((p) => [p.id, p.label]));
   assert.deepEqual(vente.filter((p) => p.role === 'main').map((p) => noms.get(p.price_id)), ['One payment', 'Three payments']);
-  assert.deepEqual(vente.filter((p) => p.role === 'bump').map((p) => p.headline), ['Print']);
+  assert.deepEqual(vente.filter((p) => p.role === 'bump').map((p) => [p.headline, noms.get(p.price_id)]), [['Print', 'Small']], 'une version épuisée laisse sa place à la suivante');
   const accord = blocs(3).at(-1)!;
   assert.equal(accord.type === 'text' && accord.md, 'I accept the [terms of sale](https://example.com/terms)', 'le texte de la case suit le bon de commande');
-  assert.equal((await prixDeEtape(etapes[4].id)).length, 1);
+  assert.deepEqual((await prixDeEtape(etapes[4].id)).map((p) => noms.get(p.price_id)), ['Small']);
   // Une page fermée garde sa place, avec une page de départ.
   const w = (await one<{ id: string }>(`select id from funnels where name = 'Webinar'`))!;
   assert.deepEqual((await etapesDe(w.id)).map((e) => [e.kind, e.page.blocks.length > 0]), [['optin', true], ['page', true]]);
   const c = codes(premier.fin);
-  assert.deepEqual([c.page_illisible, c.page_type, c.element, c.ajout_perdu], [1, 1, 1, 1]);
+  assert.deepEqual([c.page_illisible, c.page_type, c.element, c.ajout_perdu, c.rebours_fin], [1, 1, 1, 1, 1]);
   const moyens = premier.fin.manques.flatMap((x) => x.manques).find((m) => m.code === 'commande_moyens')!;
   assert.deepEqual(moyens.details, [{ texte: 'Photo funnel · Order form · Klarna, PayPal, new-one', lien: `/studio/tunnels/${t.id}/etapes/${etapes[3].id}` }], 'les moyens de payer qui n\'existent pas ici');
 });
@@ -247,9 +261,10 @@ test('le bilan ne dit que des phrases connues, et les coordonnées ne restent pa
 test('un second passage ne double rien et ne défait pas ce qui a été fait ici', async () => {
   const tables = ['contacts', 'tags', 'contact_fields', 'contact_tags', 'products', 'sections', 'lessons', 'offers', 'prices', 'coupons', 'funnels', 'funnel_steps', 'sequences', 'sequence_steps', 'broadcasts', 'automations', 'users', 'images', 'orders'];
   const compter = () => Promise.all(tables.map((t) => n(t)));
-  const avant = await compter();
+  const avant = await compter(), demandes = f.demandes.length;
   const r = await reprendre(f);
   assert.deepEqual(await compter(), avant);
+  assert.ok(!f.demandes.slice(demandes).some((d) => d.adresse.includes('types=image')), 'les images des produits déjà là ne se cherchent plus');
   assert.deepEqual(ligne(r.fin, 'contact'), [126, 0, 125, 1]);
   assert.equal(r.fin.chapitres.flatMap((c) => c.lignes).reduce((s, l) => s + l.crees, 0), 0);
 

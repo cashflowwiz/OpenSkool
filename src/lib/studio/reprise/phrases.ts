@@ -36,6 +36,8 @@ const PHRASES = {
   cours_certificat: { chapitre: 'courses', titre: 'Courses that gave a certificate', aide: 'There are no certificates here.' },
   cours_rappel: { chapitre: 'courses', titre: 'Courses that sent reminders to students', aide: 'Here, an automation can do it: start it with “Got access to a course”, then add a wait and an email.' },
   cours_langue: { chapitre: 'courses', titre: 'Courses whose screens weren’t in English', aide: 'Here, the screens around your lessons are in English. What you write stays in your language.' },
+  cours_code: { chapitre: 'courses', titre: 'Courses with custom code', aide: 'Code isn’t copied.' },
+  cours_vente: { chapitre: 'courses', titre: 'Courses sold on a page that isn’t here', aide: 'In the course, put the address of your sales page as the checkout link.' },
   communaute: { chapitre: 'courses', titre: 'Communities', aide: 'Here, there’s one community, and any course opens it. Each community comes as a course without lessons, which lets its members in. You can leave that course offline.' },
   acces_partiel: { chapitre: 'courses', titre: 'People who had part of a course', aide: 'systeme.io doesn’t say which modules they had, so nothing opens for them. Give them access from Admin › Members.' },
   acces_progressif: { chapitre: 'courses', titre: 'People who received a course little by little', aide: 'Here, they get every lesson you publish.' },
@@ -57,12 +59,16 @@ const PHRASES = {
   produit_communaute: { chapitre: 'products', titre: 'Products that opened a community', aide: 'Here, the community opens with any course. Attach a course to the offer.' },
   produit_rendezvous: { chapitre: 'products', titre: 'Products that included a booking', aide: 'There’s no booking calendar here. Put your booking link on the thank-you page.' },
   produit_autre: { chapitre: 'products', titre: 'Products that opened something that doesn’t exist here', aide: 'Choose what buyers get in the offer.' },
-  produit_texte: { chapitre: 'products', titre: 'Product descriptions over 2,000 characters', aide: 'The end of the text is cut.' },
+  produit_texte: { chapitre: 'products', titre: 'Product descriptions over 5,000 characters', aide: 'The end of the text is cut.' },
   produit_fichier: { chapitre: 'products', titre: 'Files still stored at systeme.io', aide: 'Buyers can download them while your systeme.io account is open. Store them elsewhere, then change the link in the offer.' },
   produit_fichier_absent: { chapitre: 'products', titre: 'Files that couldn’t be found', aide: 'Add the link of the file in the offer.' },
   produit_mail: { chapitre: 'products', titre: 'Products with a confirmation email', aide: 'Here, buyers get a receipt with a link to what they bought. To send a message of your own, start an automation with “Offer purchased”.' },
-  produit_stock: { chapitre: 'products', titre: 'Stock and shipping fees', aide: 'The order form asks for the shipping address, but doesn’t count the stock or add shipping fees.' },
-  produit_image: { chapitre: 'products', titre: 'Product images', aide: 'systeme.io gives their number, not the images. Add them to your pages.' },
+  produit_port: { chapitre: 'products', titre: 'Shipping fees, and several units in one order', aide: 'The order form asks for the shipping address, but sells one unit at a time and adds no fees. Your price has to cover them.' },
+  produit_versions: { chapitre: 'products', titre: 'Stock of each size, color or other version', aide: 'Here, the sales limit counts them together. When one runs out, archive its price.' },
+  version_epuisee: { chapitre: 'products', titre: 'Sizes, colors or other versions that were sold out', aide: 'Their price comes archived. Restore it when you have stock.' },
+  produit_epuise: { chapitre: 'products', titre: 'Products that were sold out', aide: 'They’re sold out here too. When you have stock, change the sales limit in the offer.' },
+  produit_images: { chapitre: 'products', titre: 'Products with several images', aide: 'Here, an offer has one image: the first one comes over. Add the others to your pages.' },
+  produit_image: { chapitre: 'products', titre: 'Product images that couldn’t be copied', aide: 'Add the image again in the offer.' },
   code_forme: { chapitre: 'products', titre: 'Codes with characters that aren’t allowed here', aide: 'A code has 2 to 40 letters, numbers, hyphens or underscores. Create these again.' },
   code_valeur: { chapitre: 'products', titre: 'Codes whose discount can’t be used here', aide: 'The discount is empty, over 100%, or in a currency you can’t sell in here.' },
   code_deja: { chapitre: 'products', titre: 'Codes that already exist here', aide: 'The one you have here stays as it is.' },
@@ -102,7 +108,7 @@ const PHRASES = {
   commande_devises: { chapitre: 'funnels', titre: 'Order pages with more than one currency', aide: 'An order form here sells in one currency. Only the first one is kept.' },
   commande_moyens: { chapitre: 'funnels', titre: 'Ways to pay that don’t exist here', aide: 'Here, customers pay by card, with Stripe or Whop.' },
   ajout_perdu: { chapitre: 'funnels', titre: 'Add-ons that couldn’t be attached', aide: 'Add them again in the step’s settings.' },
-  limite_vente: { chapitre: 'funnels', titre: 'Order pages with a sales limit', aide: 'Set the limit in the offer.' },
+  limite_vente: { chapitre: 'funnels', titre: 'Order pages with a sales limit', aide: 'systeme.io doesn’t say how many were already sold. Put what’s left in the offer, under Sales limit.' },
 
   // E-mails
   mail_visuel: { chapitre: 'emails', titre: 'Emails made with the visual editor', aide: 'The text, links and images come over, without the layout. Read them before you send.' },
@@ -156,7 +162,7 @@ export type Arret = keyof typeof ARRETS;
 
 /** Les parties du compte, quand systeme.io n'a pas voulu les montrer avec cette clé. */
 export const PARTIES: Record<string, string> = {
-  tags: 'Tags', fields: 'Contact fields', contacts: 'Contacts', courses: 'Courses', enrollments: 'Enrollments', communities: 'Communities', members: 'Community members', files: 'Files', products: 'Products and prices', coupons: 'Coupon codes',
+  tags: 'Tags', fields: 'Contact fields', contacts: 'Contacts', courses: 'Courses', enrollments: 'Enrollments', communities: 'Communities', members: 'Community members', files: 'Files', products: 'Products and prices', images: 'Product images', coupons: 'Coupon codes',
   funnels: 'Funnels', pages: 'Pages', campaigns: 'Campaigns', newsletters: 'Newsletters', rules: 'Automation rules',
 };
 

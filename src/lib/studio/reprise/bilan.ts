@@ -97,8 +97,8 @@ async function manques(p: Passage): Promise<Bilan['manques']> {
     const ph = phrase(t.c);
     if (!ph) continue;
     const propre = t.c === 'illisible' || t.c === 'echec' ? SORTES_DITES[t.kind]?.chapitre ?? 'funnels' : ph.chapitre;
-    // Une image peut venir d'un e-mail ou d'une formation quand les tunnels n'ont pas été demandés.
-    const chapitre = t.kind === 'image' && !p.choices.chapters.includes(propre) ? (p.choices.chapters.includes('emails') ? 'emails' : 'courses') : propre;
+    // Une image peut venir d'un e-mail, d'une formation, d'un produit ou d'une règle quand les tunnels n'ont pas été demandés.
+    const chapitre = t.kind === 'image' ? (['funnels', 'emails', 'courses', 'products', 'rules'] as const).find((c) => p.choices.chapters.includes(c)) ?? propre : propre;
     const m = dansChapitre.get(chapitre) ?? new Map<string, Manque>();
     dansChapitre.set(chapitre, m);
     const deja = m.get(t.c);

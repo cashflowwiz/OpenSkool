@@ -5,13 +5,13 @@ import { q, one } from '../../db';
 import { normaliserEmail } from '../../securite';
 import { adresseSure, tousLesBlocs, type Bloc, type StylePage } from '../tunnels/pages';
 import { champsPersonnalises } from '../contacts-outils/champs';
-import { A_LIRE, champsDuCompte, poser, prochains, type Contexte, type Element, type Ligne, type Phase, type Sorte } from './base';
+import { A_LIRE, AJOUTER_NOTES, champsDuCompte, enfants, poser, prochains, type Contexte, type Element, type Ligne, type Phase, type Sorte } from './base';
 import { ErreurSysteme, essayerCle, estObj, ident, introuvable, lire, lireEntier, lireLot, lireTout, lireUn, objets, passagere, texte, type Obj } from './api';
 import { etatDeLaPage, traduirePage, type ReglagesPage } from './page';
 import { Carnet, type Note } from './phrases';
 import { oublierSupprimes, prevoir } from './prevoir';
 import {
-  CHAMPS_OFFICE, cleDeChamp, couper, DE_LA_FICHE, etatEmail, genreEtape, idCommunaute, idMembre, messageDe, moyensPerdus, personnel, traduireAcces, traduireAction, traduireCode, traduireCommunaute, traduireContact, traduireCours,
+  adresseNue, CHAMPS_OFFICE, cleDeChamp, couper, DE_LA_FICHE, etatEmail, genreEtape, idCommunaute, idMembre, messageDe, moyensPerdus, personnel, traduireAcces, traduireAction, traduireCode, traduireCommunaute, traduireContact, traduireCours,
   traduireDeclencheurs, traduireMail, traduireModules, traduireNumerique, traduirePhysique, traduireRythme, type ActionLue, type Champs, type RegleLue,
 } from './traduire';
 
@@ -173,6 +173,24 @@ const unProduit = (x: Contexte) => detail(x, 'product', async (id, l) => {
   await poser(x.id, [{ kind: 'product', id, position: l.position, name: r.data.name, data: r.data, notes: r.notes }]);
 });
 
+// L'image d'un produit : sa fiche n'en donne que le numéro, et la liste des fichiers son adresse. Elle n'est parcourue que si
+// un produit à créer en a une, et jusqu'à la dernière trouvée.
+async function imagesDesProduits(x: Contexte): Promise<boolean> {
+  if (!x.c.apres) await oublierSupprimes();
+  const SANS = `import_id = $1 and kind = 'product' and state = 'read' and local_id is null and data->>'photo' is not null and data->>'image' is null`;
+  const sans = await q<{ id: string; photo: string }>(`select remote_id as id, data->>'photo' as photo from import_items where ${SANS}`, [x.id]);
+  if (!sans.length) return true;
+  const l = await lireLot(x.cle, '/files', x.c.apres ?? null, { types: 'image,image_other' });
+  const adresses = new Map(l.elements.flatMap((o) => { const id = ident(o.id), url = adresseSure(o.url); return id && url ? [[id, url] as const] : []; }));
+  const vues = sans.flatMap((p) => { const url = adresses.get(p.photo); return url ? [{ id: p.id, url }] : []; });
+  await q(`update import_items i set data = jsonb_set(i.data, '{image}', to_jsonb(v.url)) from jsonb_to_recordset($2::jsonb) as v(id text, url text) where i.import_id = $1 and i.kind = 'product' and i.remote_id = v.id`, [x.id, JSON.stringify(vues)]);
+  await poser(x.id, vues.map(({ url }) => ({ kind: 'image', id: url, name: url, data: {} })));
+  x.c.apres = l.suite;
+  if (l.suite !== null && vues.length < sans.length) return false;
+  await q(`update import_items set notes = ${AJOUTER_NOTES('$2')} where ${SANS}`, [x.id, JSON.stringify([{ c: 'produit_image' }])]);
+  return true;
+}
+
 // Un prix que ne porte aucun produit n'est en vente nulle part : il n'est que signalé.
 const prixSeuls = async (x: Contexte): Promise<boolean> => {
   const connus = new Set((await q<{ plan: string }>(`select data->>'plan' as plan from import_items where import_id = $1 and kind = 'price'`, [x.id])).map((r) => r.plan));
@@ -230,8 +248,9 @@ const uneEtape = (x: Contexte) => detail(x, 'step', async (id, l) => {
   const html = adresse && d.type !== 'webinar_session' ? await x.env.page(adresse) : null;
   const etat = html ? etatDeLaPage(html) : null;
   if (etat) {
-    const c = await champsDuCompte(x.id);
-    const p = traduirePage(etat, { genre, champs: new Map([...c].map(([slug, v]) => [slug, `custom:${v.cle}`])), personnel: (t) => personnel(t, c) });
+    const c = await champsDuCompte(x.id), soeurs = l.parent_id ? await enfants<{ url?: string } | null>(x.id, 'step', l.parent_id) : [];
+    const autres = new Set(soeurs.flatMap((s) => (s.remote_id !== id && adresseNue(s.data?.url)) || []));
+    const p = traduirePage(etat, { genre, champs: new Map([...c].map(([slug, v]) => [slug, `custom:${v.cle}`])), personnel: (t) => personnel(t, c), duTunnel: (u) => autres.has(adresseNue(u) ?? '') });
     carnet.ajouter(p.notes);
     Object.assign(e, { blocks: p.blocks, style: p.style, reglages: p.reglages, prix: p.prix });
     await garder(x, l, imagesDe(p.blocks));
@@ -318,6 +337,7 @@ export const LECTURE: Phase[] = [
   { nom: 'products', pour: ['products'], pas: (x) => liste(x, '/payment/digital-products', aLire('product', 'd')) },
   { nom: 'products', pour: ['products'], pas: (x) => liste(x, '/payment/physical-products', aLire('product', 'p')) },
   { nom: 'products', pour: ['products'], pas: unProduit },
+  { nom: 'images', pour: ['products'], pas: imagesDesProduits },
   { nom: 'products', pour: ['products'], pas: prixSeuls },
   { nom: 'coupons', pour: ['products'], pas: codes },
   { nom: 'funnels', pour: ['funnels'], pas: (x) => liste(x, '/funnels', aLire('funnel')) },

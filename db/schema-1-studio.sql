@@ -102,7 +102,8 @@ create table if not exists offers (
   grants jsonb not null default '{}',
   -- La commission d'affilié : {"type": "percent"|"fixed", "value": n, "recurring": bool} ; null = réglage du programme.
   commission jsonb,
-  sales_limit int check (sales_limit is null or sales_limit > 0),
+  -- Combien de ventes au plus ; null : sans limite, 0 : épuisé.
+  sales_limit int check (sales_limit is null or sales_limit >= 0),
   archived_at timestamptz,
   created_at timestamptz not null default now()
 );

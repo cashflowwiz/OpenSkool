@@ -73,6 +73,12 @@ function replacer(blocs: Bloc[], r: Reperes): Bloc[] {
         const a = arriveeDe(b.url, r.vers);
         return [a?.etape && a.tunnel === r.tunnel ? { ...b, action: 'step', step: a.etape, url: '' } : { ...b, url: suivre(b.url, r.vers) }];
       }
+      case 'countdown': {
+        // Son message de fin est l'adresse de la page à ouvrir (page.ts).
+        const a = arriveeDe(b.message, r.vers), la = a?.etape && a.tunnel === r.tunnel ? a.etape : null;
+        if (b.message && !la) r.carnet.noter('rebours_fin', b.message);
+        return [{ ...b, message: '', ...(la ? { end: 'step' as const, step: la } : {}) }];
+      }
       default: return [b];
     }
   });
@@ -115,7 +121,7 @@ export const unePage = (x: Contexte) => un<EtapeLue>(x, 'step', async (l) => {
 async function vendre(id: string, genre: Genre, d: EtapeLue, carnet: Carnet): Promise<void> {
   const produits = [d.produit, ...d.options].filter((p): p is string => p !== null);
   const prix = await q<PrixConnu & { produit: string }>(
-    `select i.parent_id as produit, p.id, i.data->>'plan' as plan, p.currency as devise from import_items i join prices p on p.id = i.local_id join offers o on o.id = p.offer_id
+    `select i.parent_id as produit, p.id, i.data->>'plan' as plan, p.currency as devise, i.data ? 'epuise' as epuise from import_items i join prices p on p.id = i.local_id join offers o on o.id = p.offer_id
      where i.kind = 'price' and i.parent_id = any($1::text[]) and p.archived_at is null and o.archived_at is null order by p.position`, [produits]);
   const noms = new Map(await Promise.all(produits.map(async (p) => [p, (await element('product', p))?.name ?? ''] as const)));
   const vente = ceQueVend(genre, d, (p) => prix.filter((x) => x.produit === p), (p) => noms.get(p) ?? '', carnet);

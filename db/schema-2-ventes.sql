@@ -161,3 +161,8 @@ create index if not exists whop_pages_sale on whop_pages(sale_id);
 alter table subscriptions add column if not exists charge_attempt int not null default 0;
 alter table subscriptions add column if not exists charging_at timestamptz;
 alter table subscriptions add column if not exists charging_until timestamptz;
+
+-- ── Offres ──────────────────────────────────────────────────────────────────────────────────────────────────
+-- Une limite de 0 veut dire « épuisé » : les premières installations la refusaient.
+alter table offers drop constraint if exists offers_sales_limit_check;
+alter table offers add constraint offers_sales_limit_check check (sales_limit is null or sales_limit >= 0);

@@ -64,7 +64,7 @@ function ListeOffres({ offres, archives }: { offres: OffreListee[]; archives: bo
       <div key={o.id} className="va-ligne">
         {o.image_url ? <img className="va-vignette" src={o.image_url} alt="" /> : <span className="va-vignette" aria-hidden="true">{o.name.slice(0, 1).toUpperCase()}</span>}
         <div className="t"><Link href={`/studio/offres/${o.id}`}><b>{o.name}</b></Link><small>{o.prix.length ? o.prix.slice(0, 3).map(phrasePrix_).join(' · ') + (o.prix.length > 3 ? ` · ${o.prix.length - 3} more` : '') : 'No price yet'}</small></div>
-        <span className="small muted tnum">{o.vendues}{o.sales_limit ? ` of ${o.sales_limit}` : ''} sold</span>
+        <span className="small muted tnum">{o.sales_limit === 0 ? 'Sold out' : `${o.vendues}${o.sales_limit ? ` of ${o.sales_limit}` : ''} sold`}</span>
         <span className="m">{o.encaisse.length ? o.encaisse.map((g) => montant(g.cents, g.currency)).join(' + ') : montant(0, o.prix[0]?.currency ?? 'USD')}</span>
       </div>
     ))}</div>

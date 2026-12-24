@@ -20,7 +20,7 @@ test('images : les nouvelles sont gardées, les anciennes conservées dans l\'or
   assert.deepEqual(await lireChampImages(new FormData(), 'images', 6), { urls: [] });
 });
 
-test('une image n\'est publique que si la page de vente en ligne la montre', async () => {
+test('une image n\'est publique que si la page de vente en ligne la montre, ou une offre', async () => {
   const r = await lireChampImages(champ([WEBP, WEBP]), 'images', 6);
   assert.ok('urls' in r);
   const [montree, autre] = r.urls.map((u) => u.split('/').pop()!);
@@ -28,6 +28,11 @@ test('une image n\'est publique que si la page de vente en ligne la montre', asy
   assert.equal(await imagePublique(montree), false);
   await ecrire('vente', { active: true, images: [r.urls[0]] });
   assert.equal(await imagePublique(montree), true);
+  assert.equal(await imagePublique(autre), false);
+  // Un bon de commande montre l'image d'une offre à des acheteurs sans compte.
+  await q(`insert into offers (name, image_url) values ('Print', $1)`, [r.urls[1]]);
+  assert.equal(await imagePublique(autre), true);
+  await q(`update offers set archived_at = now()`);
   assert.equal(await imagePublique(autre), false);
 });
 

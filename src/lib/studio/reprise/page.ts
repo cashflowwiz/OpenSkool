@@ -98,6 +98,8 @@ export interface ContextePage {
   champs: Map<string, string>;
   /** Les champs personnels d'un texte, dans notre écriture. */
   personnel: (t: string) => string;
+  /** Cette adresse est-elle celle d'une autre page du même tunnel ? */
+  duTunnel?: (u: string) => boolean;
 }
 export interface ReglagesPage { seo_title?: string; seo_description?: string; indexable: boolean; after_optin?: 'next' | 'url' | 'message'; redirect_url?: string; message?: string }
 export interface PageTraduite { blocks: Bloc[]; style: StylePage; reglages: ReglagesPage; /** Les prix d'un bon de commande, par leur identifiant là-bas. */ prix: string[]; notes: Note[] }
@@ -588,9 +590,11 @@ class Traducteur {
     const fixe = e.countdownType === 'fixed' && date !== undefined ? new Date(date).toISOString() : '';
     const minutes = Math.round(n('days') * 1440 + n('hours') * 60 + n('minutes') + n('seconds') / 60);
     if (!fixe && !(e.countdownType === 'delay' && minutes > 0)) this.carnet.noter('rebours');
-    const fin = e.action === 'redirection' ? adresseSure(this.lien(e.redirectUrl)) : null;
-    if (e.action === 'redirection') this.carnet.noter('rebours_fin', fin ?? undefined);
-    return [{ id: idBloc(), type: 'countdown', mode: fixe ? 'fixed' : 'visitor', until: fixe, minutes: Math.min(525_600, minutes || 1440), label: '', end: 'zero', message: '', step: '', align: 'center' }];
+    // La page qui s'ouvre à la fin. Une étape du même tunnel n'a son identifiant qu'à l'écriture (ecriture-tunnels.ts) : d'ici
+    // là, son adresse attend dans le message de fin.
+    const fin = e.action === 'redirection' ? adresseSure(this.lien(e.redirectUrl)) : null, etape = fin && this.ctx.duTunnel?.(fin) ? fin.split(/[?#]/)[0] : '';
+    if (e.action === 'redirection' && !etape) this.carnet.noter('rebours_fin', fin ?? undefined);
+    return [{ id: idBloc(), type: 'countdown', mode: fixe ? 'fixed' : 'visitor', until: fixe, minutes: Math.min(525_600, minutes || 1440), label: '', end: 'zero', message: etape, step: '', align: 'center' }];
   }
 }
 

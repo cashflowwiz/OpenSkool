@@ -11,6 +11,8 @@ Everything published on GitHub, the latest first. OpenFunnel and OpenSkool are t
 ### More details come over from systeme.io
 - At the checkout, the text next to the box to accept your terms now comes over, with its links.
 - In your emails, links that carry the reader's email address or another detail now work here too.
+- Products keep their image and their stock. One that was sold out stays sold out.
+- A countdown that opens another page when it ends still does, and a course keeps the link to its sales page.
 - The report also names the texts that had to be cut and the links that had to be left out.
 
 ### Your old links open your new pages
@@ -26,6 +28,10 @@ Everything published on GitHub, the latest first. OpenFunnel and OpenSkool are t
 ### Images and buttons
 - On phones, a logo or an icon keeps the size it has on a computer. It used to shrink with the screen.
 - A yellow or light blue button keeps its color on a white page. It used to turn black.
+- At the checkout, everyone now sees the image of an order bump. Before, only people who were logged in did.
+
+### Stop selling an offer for a while
+- Set its sales limit to 0. The checkout then says *Sold out*, until you change it.
 
 ### The login page gives nobody away
 - It now takes the same time to answer any address. An address with an account used to wait a little longer, and that could give it away.

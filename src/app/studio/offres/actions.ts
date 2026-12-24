@@ -90,7 +90,7 @@ export async function enregistrerLimite(_: Etat, f: FormData): Promise<Etat> {
   return tenter(async () => {
     const o = await offreDe(f);
     const brut = txt(f, 'sales_limit', 9);
-    if (brut && !/^[1-9]\d{0,8}$/.test(brut)) return { erreur: 'Enter a number of sales, or leave it empty.' };
+    if (brut && !/^\d{1,9}$/.test(brut)) return { erreur: 'Enter a number of sales, or leave it empty.' };
     await q(`update offers set sales_limit = $2 where id = $1`, [o.id, brut ? Number(brut) : null]);
     revalidatePath(`/studio/offres/${o.id}`);
     return { ok: 'Saved.' };

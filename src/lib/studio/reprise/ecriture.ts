@@ -7,16 +7,19 @@
 import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { q, one, tx } from '../../db';
+import { siteUrl } from '../../config';
 import { slugifier } from '../../format';
 import { enregistrerOctets } from '../../images';
 import { studioOuvert } from '../../outils';
 import { offrirAcces } from '../../paiements/commandes';
+import { urlSure } from '../../securite';
 import { changerStatutEmail } from '../contacts';
 import { choix as choixAutomatisation } from '../automatisations/donnees';
 import { lireDeclencheurs, lireEtapes as lireFil } from '../automatisations/modele';
 import type { Dons } from '../ventes/acces';
 import type { Requete } from '../ventes/lecture';
 import { montrerImage } from '../tunnels/etapes';
+import { cheminEtape } from '../tunnels/parcours';
 import { creer, DATA_GARDEE, element, enfants, enJson, essayer, prochains, ranger, un, type Contexte, type Ligne, type Phase, type Sorte } from './base';
 import { arrivees, imagesIci, reecrire, suivre } from './liens';
 import { unePage, unTunnel } from './ecriture-tunnels';
@@ -153,6 +156,11 @@ async function images(x: Contexte): Promise<boolean> {
   })));
   return false;
 }
+/** L'image d'une formation ou d'un produit : copiée ici, sinon là où elle est restée ; perdue quand elle n'existe plus. */
+async function couverture(url: string | null): Promise<{ url: string | null; perdue: boolean }> {
+  const i = url ? await element<{ absente?: boolean } | null>('image', url) : null, perdue = Boolean(i?.data?.absente);
+  return { url: i?.local_id ? `/api/image/${i.local_id}` : perdue ? null : url, perdue };
+}
 const nomDeFichier = (u: string): string => { try { return decodeURIComponent(new URL(u).pathname.split('/').pop() || u).slice(0, 120); } catch { return u.slice(0, 120); } };
 
 // ── Formations et accès ─────────────────────────────────────────────────────────────────────────────────────
@@ -167,14 +175,14 @@ const cours = (x: Contexte) => un<CoursLu>(x, 'course', async (l) => {
   const ici = await existe('products', l.local_id), carnet = new Carnet();
   const modules = await enfants<{ title: string }>(x.id, 'module', l.remote_id);
   const lecons = new Map(await Promise.all(modules.map(async (m) => [m.remote_id, await enfants<{ title: string }>(x.id, 'lesson', m.remote_id)] as const)));
-  const image = !ici && l.data.image ? await element<{ url?: string; absente?: boolean }>('image', l.data.image) : null;
-  if (image?.data?.absente) carnet.noter('cours_image', l.data.title);
+  const image = await couverture(ici ? null : l.data.image);
+  if (image.perdue) carnet.noter('cours_image', l.data.title);
   await creer(l, async (t) => {
     const id = ici ? l.local_id! : randomUUID();
     if (!ici) {
       const slug = libre(new Set((await t<{ slug: string }>(`select slug from products`)).map((r) => r.slug)), slugifier(l.data.title), 60);
       await t(`insert into products (id, slug, title, description, cover_url, position) values ($1, $2, $3, $4, $5, (select coalesce(max(position), 0) + 1 from products))`,
-        [id, slug, l.data.title, l.data.description, image?.local_id ? `/api/image/${image.local_id}` : image?.data?.absente ? null : l.data.image]);
+        [id, slug, l.data.title, l.data.description, image.url]);
     }
     // Dans une formation déjà là, une section ou une leçon supprimée ici ne revient pas.
     const restent = ici ? await vivants(t, 'sections', modules.map((m) => m.local_id)) : new Set<string>();
@@ -231,7 +239,8 @@ const local = async (kind: Sorte, id: string): Promise<string | null> => (await 
 const produits = (x: Contexte) => un<ProduitLu>(x, 'product', async (l) => {
   const ici = await existe('offers', l.local_id), carnet = new Carnet(), d = l.data;
   const prix = await enfants<PrixLu | null>(x.id, 'price', l.remote_id);
-  const dons: Dons = {};
+  const dons: Dons = {}, image = await couverture(ici ? null : d.image);
+  if (image.perdue) carnet.noter('produit_image');
   if (!ici) {
     const ouverts: string[] = [], poses: string[] = [];
     for (const c of d.cours) { const f = await local('course', c); if (await existe('products', f)) ouverts.push(f!); else carnet.noter(estCommunaute(c) ? 'produit_communaute' : 'produit_cours', (await element('course', c))?.name || undefined); }
@@ -240,7 +249,7 @@ const produits = (x: Contexte) => un<ProduitLu>(x, 'product', async (l) => {
   }
   await creer(l, async (t) => {
     const id = ici ? l.local_id! : randomUUID();
-    if (!ici) await t(`insert into offers (id, name, description, kind, grants) values ($1, $2, $3, $4, $5::jsonb)`, [id, d.name, d.description, d.kind, enJson(dons)]);
+    if (!ici) await t(`insert into offers (id, name, description, kind, grants, image_url, sales_limit) values ($1, $2, $3, $4, $5::jsonb, $6, $7)`, [id, d.name, d.description, d.kind, enJson(dons), image.url, d.stock]);
     for (const p of prix) {
       if (p.state === 'skipped' || !p.data) continue;
       if (ici && p.local_id) { await ranger(t, p, 'kept'); continue; }
@@ -335,6 +344,23 @@ const regles = (x: Contexte) => un<RegleLue>(x, 'rule', async (l) => {
   });
 });
 
+// ── Ce qui attendait les pages ──────────────────────────────────────────────────────────────────────────────
+// Où s'achète une formation : l'étape qu'elle nommait là-bas, à sa nouvelle adresse. Et le prix d'une version épuisée, posé
+// sur ses pages comme les autres, s'archive : il y revient dès qu'on le rétablit.
+async function apresLesPages(x: Contexte): Promise<boolean> {
+  const cours = await q<Ligne<CoursLu> & { a: string | null; b: string | null }>(
+    `select i.kind, i.remote_id, i.local_id, f.slug as a, s.slug as b from import_items i left join import_items e on e.kind = 'step' and e.remote_id = i.data->>'vente'
+       left join funnel_steps s on s.id = e.local_id left join funnels f on f.id = s.funnel_id
+     where i.import_id = $1 and i.kind = 'course' and i.state = 'done' and i.data->>'vente' is not null`, [x.id]);
+  for (const c of cours) {
+    const url = c.a && c.b ? urlSure(`${siteUrl()}${cheminEtape(c.a, c.b)}`) : null;
+    if (url) await q(`update products set buy_url = $2 where id = $1 and buy_url is null`, [c.local_id, url]);
+    else await ranger(q, c, 'done', { notes: [{ c: 'cours_vente' }] });
+  }
+  await q(`update prices p set archived_at = now() from import_items i where i.import_id = $1 and i.kind = 'price' and i.state = 'done' and i.data ? 'epuise' and p.id = i.local_id and p.archived_at is null`, [x.id]);
+  return true;
+}
+
 // ── La fin ──────────────────────────────────────────────────────────────────────────────────────────────────
 // Ce qui a été écrit n'a plus à rester ici. Les noms des personnes ne restent que là où il y a quelque chose à faire.
 async function finir(x: Contexte): Promise<boolean> {
@@ -348,13 +374,14 @@ export const ECRITURE: Phase[] = [
   { nom: 'tags', pour: ['contacts'], pas: tags },
   { nom: 'fields', pour: null, pas: champs },
   { nom: 'contacts', pour: ['contacts'], pas: contacts },
-  { nom: 'images', pour: ['courses', 'funnels', 'emails', 'rules'], pas: images },
+  { nom: 'images', pour: ['courses', 'products', 'funnels', 'emails', 'rules'], pas: images },
   { nom: 'courses', pour: ['courses'], pas: cours },
   { nom: 'enrollments', pour: ['courses'], pas: acces },
   { nom: 'products', pour: ['products'], pas: produits },
   { nom: 'coupons', pour: ['products'], pas: codes },
   { nom: 'funnels', pour: ['funnels'], pas: unTunnel },
   { nom: 'pages', pour: ['funnels'], pas: unePage },
+  { nom: 'sales', pour: ['courses', 'products'], pas: apresLesPages },
   { nom: 'campaigns', pour: ['emails'], pas: campagnes },
   { nom: 'newsletters', pour: ['emails'], pas: brouillons },
   { nom: 'rules', pour: ['rules'], pas: regles },
