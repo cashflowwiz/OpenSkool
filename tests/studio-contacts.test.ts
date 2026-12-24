@@ -44,6 +44,21 @@ test('un import ne réinscrit personne, quels que soient les mots de l\'outil qu
     ['unsubscribed', 'active', 'unsubscribed', 'active']);
   assert.deepEqual(await etats('Email,Unsubscribed from marketing emails,Accepts marketing\nc1@example.com,true,\nc2@example.com,false,yes\nc3@example.com,,no'),
     ['unsubscribed', 'active', 'unsubscribed']);
+  // Une date, un motif : une colonne de désinscription remplie veut dire que la personne est partie. Un lien, non.
+  assert.deepEqual(await etats('Email Address,OPTIN_TIME,OPTIN_IP,UNSUB_TIME,UNSUB_REASON\nk1@example.com,2023-01-02 10:00:00,192.0.2.7,2024-05-06 11:00:00,\nk2@example.com,2023-01-02 10:00:00,192.0.2.8,,\nk3@example.com,,,,Too many emails'),
+    ['unsubscribed', 'active', 'unsubscribed']);
+  assert.deepEqual(await etats('Email,Unsubscribe link\nl1@example.com,https://example.com/u/1'), ['active']);
+  // Un statut inconnu n'est pas un oui ; un « Status » qui ne parle pas d'e-mails ne compte pas.
+  assert.deepEqual(await etats('Email,Statut\nd1@example.com,Désabonné\nd2@example.com,Abonné\nd3@example.com,Archivé\nd4@example.com,Non abonné'),
+    ['unsubscribed', 'active', 'unconfirmed', 'unsubscribed']);
+  assert.deepEqual(await etats('Email,Status\na1@example.com,Active\na2@example.com,Cancelled\na3@example.com,Non-Subscribed\na4@example.com,'),
+    ['active', 'unconfirmed', 'unsubscribed', 'active']);
+  assert.deepEqual(await etats('Email,Status\nv1@example.com,Lead\nv2@example.com,Customer'), ['active', 'active']);
+  assert.deepEqual(await etats('Email,Email status\nw1@example.com,2\nw2@example.com,yes\nw3@example.com,no'), ['unconfirmed', 'active', 'unsubscribed']);
+  assert.equal((await importerContacts('Email,Email status\nz1@example.com,Archived\nz2@example.com,Subscribed\nw1@example.com,Archived', {})).attente, 1);
+  // Ce qui est dit des SMS ne dit rien des e-mails.
+  assert.deepEqual(await etats('Email,Accepts Email Marketing,Accepts SMS Marketing\ns1@example.com,yes,no\ns2@example.com,no,yes'), ['active', 'unsubscribed']);
+  assert.deepEqual(await etats('Email,SMS opt-out,Email and SMS opt-out\ns3@example.com,yes,\ns4@example.com,,yes'), ['active', 'unsubscribed']);
   // Quelqu'un qui reçoit déjà nos e-mails ne repasse pas en attente.
   assert.deepEqual(await etats('Email,Status\np1@example.com,Pending'), ['active']);
 });

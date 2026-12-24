@@ -45,6 +45,7 @@ async function reprendre(f: FauxSysteme, chapters: Chapitre[] = LISTE_CHAPITRES)
   assert.equal(p.status, 'done', p.error ?? '');
   const fin = await bilan(p);
   assert.deepEqual(annonce(apercu), fait(fin));
+  assert.deepEqual([apercu.ecarts, fin.ecarts], [[], []], 'le faux compte répond comme la documentation');
   return { apercu, fin, passage: p };
 }
 const etapesDe = async (tunnel: string) => Promise.all((await lireEtapes(tunnel)).map(async (e) => (await lireEtape(e.id))!));

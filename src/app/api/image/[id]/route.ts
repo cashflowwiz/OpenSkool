@@ -1,5 +1,5 @@
-// Une image envoyée depuis l'admin (couverture, fond d'encart), servie aux membres connectés,
-// et à tous quand la page de vente en ligne la montre.
+// Une image envoyée depuis l'admin (couverture, fond d'encart, image d'une offre), servie aux membres connectés, et à tous
+// quand la page de vente en ligne la montre, ou quand c'est celle d'une offre : un bon de commande se lit sans compte.
 // Son identifiant change à chaque envoi : elle se garde donc un an en cache.
 import { utilisateurCourant } from '@/lib/auth';
 import { one } from '@/lib/db';

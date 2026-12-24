@@ -122,7 +122,7 @@ function Arrete({ p, base }: { p: Passage; base: string }) {
 // ── L'aperçu et le bilan ────────────────────────────────────────────────────────────────────────────────────
 function Rapport({ p, b, base, onglet, partie }: { p: Passage; b: Bilan; base: string; onglet?: string; partie?: string }) {
   const avant = p.status === 'ready';
-  const points = b.manques.reduce((n, c) => n + c.manques.length, 0) + b.refus.length;
+  const points = b.manques.reduce((n, c) => n + c.manques.length, 0) + b.refus.length + b.ecarts.length;
   const actif = ['check', 'there'].includes(onglet ?? '') ? onglet! : 'here';
   const ouverte = b.manques.find((c) => c.chapitre === partie) ?? b.manques[0];
   const absents = ABSENTS.filter((a) => a.chapitre === null || p.choices.chapters.includes(a.chapitre));
@@ -133,12 +133,13 @@ function Rapport({ p, b, base, onglet, partie }: { p: Passage; b: Bilan; base: s
         <>
           <p className="message info reprise-mot">{avant ? 'Nothing has been added yet.' : direHorsLigne(p)}</p>
           <div className="carte reprise-bilan"><ul>{b.chapitres.flatMap((c) => (c.lignes.length ? c.lignes.map((l) => <Ligne key={l.sorte} l={l} avant={avant} />)
-            : [<li key={c.chapitre}><span>{CHAPITRES[c.chapitre].nom}</span><small>None in this account</small></li>]))}</ul></div>
+            : [<li key={c.chapitre}><span>{CHAPITRES[c.chapitre].nom}</span><small>{c.refuse ? 'Couldn’t be read' : 'None in this account'}</small></li>]))}</ul></div>
         </>
       ) : actif === 'check' ? (
         points === 0 ? <div className="carte vide"><b>Nothing to check</b>Everything that was read {avant ? 'can come over as it is' : 'came over as it was'}.</div> : (
           <>
             {b.refus.length ? <p className="message info reprise-mot">systeme.io didn’t show these parts: {b.refus.join(', ')}. Check what this key can read there, then import again.</p> : null}
+            {b.ecarts.length ? <p className="message info reprise-mot">systeme.io gave these details in a way we don’t know, so they may be missing here: {b.ecarts.join(', ')}. Compare them with your account.</p> : null}
             {b.manques.length > 1 ? <Onglets base={base} extra="onglet=check" param="r" actif={ouverte.chapitre} onglets={b.manques.map((c) => ({ id: c.chapitre, label: CHAPITRES[c.chapitre].nom, compte: c.manques.length }))} /> : null}
             {ouverte ? <div className="carte reprise-bilan">{ouverte.manques.map((m) => <Point key={m.code} m={m} />)}</div> : null}
           </>

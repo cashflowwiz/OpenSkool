@@ -11,6 +11,7 @@ const personne = (id: number, email: string, o: { champs?: Record<string, string
   tags: (o.tags ?? []).map((t) => ({ id: t, name: `tag ${t}` })),
 });
 const formule = (id: number, o: O = {}): O => ({ id, name: `Plan ${id}`, innerName: `plan-${id}`, type: 'one_shot', amount: 4900, currency: 'usd', recurringOptions: null, category: 'digital', taxBehavior: 'inclusive', ...o });
+const donne = (type: string, o: O = {}): O => ({ id: 1, type, value: null, courseId: null, courseBundleId: null, enrollmentAccessType: null, expirationPeriod: null, accessFrom: null, modules: [], dataFileId: null, ...o });
 const contenu = (subject: string, bodyHtml: string, editorType = 'classic') => ({ subject, previewText: '', editorType, bodyHtml });
 
 // ── Les pages publiques ─────────────────────────────────────────────────────────────────────────────────────
@@ -58,10 +59,10 @@ export function compteEssai(): Compte {
   const cours = { id: 11, name: 'Photo basics', description: '<p>Learn to <b>shoot</b>.</p>', path: 'photo-basics', image: { dataFileId: 1, url: PHOTO }, coursePublicUrl: 'https://photo.example.com/school/course/photo-basics',
     locale: 'fr', issueCertificateUponCompletion: true, emailRemindersEnabled: true, salesFunnelStepId: 83, embeddedCode: '<script>track()</script>' };
   const numerique = { id: 21, name: 'Photo course', source: 'digital-store', resources: [
-    { type: 'membership_course', courseId: 11, enrollmentAccessType: 'full_access' }, { type: 'systemeio_tag', value: '2' }, { type: 'downloadable_file', dataFileId: 902 },
+    donne('membership_course', { courseId: 11, enrollmentAccessType: 'full_access' }), donne('systemeio_tag', { value: '2' }), donne('downloadable_file', { dataFileId: 902 }),
   ], pricePlans: [formule(31, { name: 'One payment' }), formule(32, { name: 'Monthly', type: 'subscription', amount: 900, recurringOptions: { trialPeriod: 7, trialInterval: 'day', interval: 'month', intervalCount: 1, limitOfPayments: null } }),
     formule(33, { name: 'Three payments', type: 'limited_subscription', amount: 2000, recurringOptions: { trialPeriod: 0, trialInterval: 'day', interval: 'month', intervalCount: 1, limitOfPayments: 3 } })] };
-  const passe = { id: 22, name: 'Community pass', source: 'digital-store', confirmationEmailId: 131, resources: [{ type: 'community_access', value: '5' }], pricePlans: [formule(34, { currency: 'xof' })] };
+  const passe = { id: 22, name: 'Community pass', source: 'digital-store', confirmationEmailId: 131, resources: [donne('community_access', { value: '5' })], pricePlans: [formule(34, { currency: 'xof' })] };
   const memo = { id: 23, name: 'Checklist', source: 'digital-store', resources: [], pricePlans: [formule(40, { name: 'On its own', amount: 1700 }), formule(43, { name: 'With an order', amount: 700 })] };
   const tirage = { id: 41, name: 'Print', description: 'A print.', currency: 'usd', price: 2500, limitStock: true, stock: 5, weight: 0, shippingFeesDisabled: true, images: [904, 905], pricePlan: formule(35, { amount: 2500 }),
     productVariants: [{ id: 'b1f0-wide', sku: 'W', price: 4500, stock: 0, imageId: 905, pricePlan: formule(37, { amount: 4500 }), productOptionValues: [{ value: 'Wide' }] }, { id: 'b1f0-small', sku: 'S', price: 2500, stock: 3, imageId: null, pricePlan: formule(35, { amount: 2500 }), productOptionValues: [{ value: 'Small' }] }, { id: 'b1f0-large', sku: 'L', price: 3500, stock: 2, imageId: null, pricePlan: formule(36, { amount: 3500 }), productOptionValues: [{ value: 'Large' }] }] };

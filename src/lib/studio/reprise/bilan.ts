@@ -3,7 +3,8 @@ import 'server-only';
 import { q, one } from '../../db';
 import { DEJA_LA, type Sorte } from './base';
 import type { Passage } from './moteur';
-import { LISTE_CHAPITRES, PARTIES, phrase, type Chapitre } from './phrases';
+import { direEcarts } from './formes';
+import { LISTE_CHAPITRES, LISTES, PARTIES, phrase, type Chapitre } from './phrases';
 
 /** Un genre d'élément en clair : au singulier, au pluriel, et l'endroit d'ici où le retrouver. Une communauté et ses membres
  *  s'écrivent comme une formation et ses élèves (traduire.ts), mais se comptent à part. */
@@ -33,10 +34,13 @@ export interface LigneBilan { sorte: Dite; nom: string; ou: string; /** Dans le 
 export interface Manque { code: string; titre: string; aide: string; n: number; details: { texte: string; lien: string | null }[] }
 export interface Fichier { nom: string; url: string }
 export interface Bilan {
-  chapitres: { chapitre: Chapitre; lignes: LigneBilan[] }[];
+  /** `refuse` : une de ses listes n'a pas pu être lue. */
+  chapitres: { chapitre: Chapitre; lignes: LigneBilan[]; refuse: boolean }[];
   manques: { chapitre: Chapitre; manques: Manque[] }[];
   /** Ce que systeme.io n'a pas voulu montrer avec cette clé. */
   refus: string[];
+  /** Ce qu'il a dit d'une façon que sa documentation n'annonce pas. */
+  ecarts: string[];
   fichiers: Fichier[];
   /** Ceux qui dépassent la liste. */
   autresFichiers: number;
@@ -121,10 +125,10 @@ export async function bilan(p: Passage): Promise<Bilan> {
     lignes(p), manques(p),
     q<Fichier & { total: number }>(`select name as nom, data->>'url' as url, count(*) over ()::int as total from import_items where import_id = $1 and kind = 'file' and data ? 'url' order by position limit 1000`, [p.id]),
   ]);
-  const ordre = Object.keys(SORTES_DITES);
+  const ordre = Object.keys(SORTES_DITES), refus = p.cursor.refus ?? [];
   return {
-    chapitres: LISTE_CHAPITRES.filter((c) => p.choices.chapters.includes(c)).map((chapitre) => ({ chapitre, lignes: l.filter((x) => SORTES_DITES[x.sorte]!.chapitre === chapitre).sort((a, b) => ordre.indexOf(a.sorte) - ordre.indexOf(b.sorte)) })),
-    manques: m, refus: (p.cursor.refus ?? []).map((r) => PARTIES[r] ?? r), fichiers: f.map(({ nom, url }) => ({ nom, url })), autresFichiers: (f[0]?.total ?? 0) - f.length,
+    chapitres: LISTE_CHAPITRES.filter((c) => p.choices.chapters.includes(c)).map((chapitre) => ({ chapitre, refuse: LISTES[chapitre].some((r) => refus.includes(r)), lignes: l.filter((x) => SORTES_DITES[x.sorte]!.chapitre === chapitre).sort((a, b) => ordre.indexOf(a.sorte) - ordre.indexOf(b.sorte)) })),
+    manques: m, refus: refus.map((r) => PARTIES[r] ?? r), ecarts: direEcarts(p.cursor.ecarts), fichiers: f.map(({ nom, url }) => ({ nom, url })), autresFichiers: (f[0]?.total ?? 0) - f.length,
   };
 }
 

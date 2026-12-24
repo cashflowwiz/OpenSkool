@@ -9,6 +9,7 @@ import { annuler, planifier } from '../taches';
 import { AppelRefuse, lirePublic } from '../webhooks/appel';
 import { DATA_GARDEE, enJson, type Choix, type Contexte, type Curseur, type Env } from './base';
 import { ErreurSysteme, essayerCle, passagere } from './api';
+import { ecarts } from './formes';
 import { LECTURE } from './lecture';
 import { ECRITURE } from './ecriture';
 import { PARTIES, type Arret } from './phrases';
@@ -94,7 +95,7 @@ export async function avancer(id: string, env: Env = ENV, dureeMs = 8_000): Prom
 }
 
 async function terminer(id: string, status: Etat, c: Curseur): Promise<void> {
-  const suite: Curseur = { phase: 0, refus: c.refus };
+  const suite: Curseur = { phase: 0, refus: c.refus, ecarts: status === 'reading' ? ecarts(c.formes) : c.ecarts };
   await q(`update imports set status = $2, cursor = $3::jsonb, resume_at = null, updated_at = now(), finished_at = case when $2 = 'done' then now() end where id = $1 and status = $4`,
     [id, status === 'reading' ? 'ready' : 'done', enJson(suite), status]);
 }

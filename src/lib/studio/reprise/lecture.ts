@@ -6,7 +6,8 @@ import { normaliserEmail } from '../../securite';
 import { adresseSure, tousLesBlocs, type Bloc, type StylePage } from '../tunnels/pages';
 import { champsPersonnalises } from '../contacts-outils/champs';
 import { A_LIRE, AJOUTER_NOTES, champsDuCompte, enfants, poser, prochains, type Contexte, type Element, type Ligne, type Phase, type Sorte } from './base';
-import { ErreurSysteme, essayerCle, estObj, ident, introuvable, lire, lireEntier, lireLot, lireTout, lireUn, objets, passagere, texte, type Obj } from './api';
+import { entier, ErreurSysteme, essayerCle, estObj, ident, introuvable, lire, lireEntier, lireLot, lireTout, lireUn, laListe, objets, ouiNon, passagere, texte, type Obj } from './api';
+import { verifier, type Forme } from './formes';
 import { etatDeLaPage, traduirePage, type ReglagesPage } from './page';
 import { Carnet, type Note } from './phrases';
 import { oublierSupprimes, prevoir } from './prevoir';
@@ -18,8 +19,9 @@ import {
 const nom = (v: unknown, max = 200): string => couper((texte(v) ?? '').replace(/\s+/g, ' '), max);
 
 // Une page d'une liste ; chaque élément garde son rang. Vrai quand la liste est finie.
-async function liste(x: Contexte, chemin: string, faire: (o: Obj, id: string, rang: number) => Element[], params: Record<string, string> = {}, avant?: (lus: Obj[]) => Promise<void>): Promise<boolean> {
+async function liste(x: Contexte, chemin: string, forme: Forme, faire: (o: Obj, id: string, rang: number) => Element[], params: Record<string, string> = {}, avant?: (lus: Obj[]) => Promise<void>): Promise<boolean> {
   const l = await lireLot(x.cle, chemin, x.c.apres ?? null, params);
+  verifier(x, forme, l.elements);
   await avant?.(l.elements);
   const depart = x.c.rang ?? 0;
   await poser(x.id, l.elements.flatMap((o, i) => { const id = ident(o.id); return id ? faire(o, id, depart + i) : []; }));
@@ -53,10 +55,16 @@ async function finir(x: Contexte): Promise<boolean> {
 }
 
 // ── Contacts ────────────────────────────────────────────────────────────────────────────────────────────────
-const etiquettes = (x: Contexte) => liste(x, '/tags', (o, id, position) => { const name = nom(o.name); return [{ kind: 'tag', id, position, name, data: {}, notes: name.length > 60 && x.choix.chapters.includes('contacts') ? [{ c: 'etiquette_longue' }] : [] }]; });
+const etiquette = (x: Contexte, o: Obj, id: string, position: number): Element => {
+  const name = nom(o.name);
+  return { kind: 'tag', id, position, name, data: {}, state: name ? 'read' : 'skipped', notes: name.length > 60 && x.choix.chapters.includes('contacts') ? [{ c: 'etiquette_longue' }] : [] };
+};
+const etiquettes = (x: Contexte) => liste(x, '/tags', 'tag', (o, id, position) => [etiquette(x, o, id, position)]);
 
 async function champs(x: Contexte): Promise<boolean> {
-  await poserChamps(x, await lireEntier(x.cle, '/contact_fields'));
+  const lus = await lireEntier(x.cle, '/contact_fields');
+  verifier(x, 'champ', lus);
+  await poserChamps(x, lus);
   return true;
 }
 async function poserChamps(x: Contexte, trouves: Obj[]): Promise<void> {
@@ -78,11 +86,14 @@ async function poserChamps(x: Contexte, trouves: Obj[]): Promise<void> {
 
 async function contacts(x: Contexte): Promise<boolean> {
   let c = await champsDuCompte(x.id);
-  return liste(x, '/contacts', (o, id, position) => {
+  return liste(x, '/contacts', 'contact', (o, id, position) => {
     const r = traduireContact(o, c);
     return [{ kind: 'contact', id, position, name: r.nom, data: r.data, notes: r.notes, state: r.data ? 'read' : 'skipped' }];
   }, {}, async (lus) => {
-    // Un champ rempli dans une fiche, mais que la liste des champs n'a pas donné : la fiche dit son nom.
+    // Un tag ou un champ rempli que sa propre liste n'a pas donné : la fiche dit son nom.
+    const portes = new Map(lus.flatMap((o) => objets(o.tags)).flatMap((t) => { const id = ident(t.id); return id && nom(t.name) ? [[id, t] as const] : []; }));
+    const connus = new Set((await q<{ id: string }>(`select remote_id as id from import_items where import_id = $1 and kind = 'tag' and name <> '' and remote_id = any($2::text[])`, [x.id, [...portes.keys()]])).map((r) => r.id));
+    await poser(x.id, [...portes].filter(([id]) => !connus.has(id)).map(([id, t]) => etiquette(x, t, id, 1_000_000)));
     const tus = new Map(lus.flatMap((o) => objets(o.fields)).flatMap((f) => { const slug = texte(f.slug); return slug && !c.has(slug) && !DE_LA_FICHE.has(slug) && (texte(f.value) || typeof f.value === 'number') ? [[slug, f] as const] : []; }));
     if (!tus.size) return;
     await poserChamps(x, [...tus.values()]);
@@ -93,15 +104,26 @@ async function contacts(x: Contexte): Promise<boolean> {
 // ── Formations ──────────────────────────────────────────────────────────────────────────────────────────────
 const aLire = (kind: Sorte, prefixe = '') => (o: Obj, id: string, position: number): Element[] => [{ kind, id: `${prefixe}${id}`, position, name: nom(o.name), data: { a_lire: true } }];
 
+/** Les modules d'une page du programme : rangés sous leur formation, ou donnés tels quels. */
+function lesModules(p: unknown, chemin: string): Obj[] {
+  return (estObj(p) && !('items' in p) ? [p] : laListe(p, chemin)).flatMap((i) => {
+    if (Array.isArray(i.modules)) return objets(i.modules);
+    if (ident(i.id)) return [i];
+    throw new ErreurSysteme(0, chemin);
+  });
+}
+
 const unCours = (x: Contexte) => detail(x, 'course', async (id, l) => {
-  const { data, notes } = traduireCours(await lireUn(x.cle, `/school/courses/${id}`));
+  const fiche = await lireUn(x.cle, `/school/courses/${id}`), { data, notes } = traduireCours(fiche);
+  verifier(x, 'cours', fiche);
   // Le programme arrive par pages de modules : on s'arrête dès qu'une page n'apporte rien de neuf.
-  const modules = new Map<string, ReturnType<typeof traduireModules>[number]>();
+  const chemin = `/school/courses/${id}/modules-with-lectures`, modules = new Map<string, ReturnType<typeof traduireModules>[number]>();
   for (let apres: string | null = null, n = 0; n < 50; n++) {
-    const p: unknown = await lire(x.cle, `/school/courses/${id}/modules-with-lectures`, { limit: 100, order: 'asc', ...(apres ? { startingAfter: apres } : {}) });
-    const lus = traduireModules(objets(estObj(p) ? p.items ?? [p] : p).flatMap((i) => (Array.isArray(i.modules) ? i.modules : [i]))).filter((m) => !modules.has(m.id));
+    const p: unknown = await lire(x.cle, chemin, { limit: 100, order: 'asc', ...(apres ? { startingAfter: apres } : {}) }), recus = lesModules(p, chemin);
+    verifier(x, 'module', recus);
+    const lus = traduireModules(recus).filter((m) => !modules.has(m.id));
     for (const m of lus) modules.set(m.id, m);
-    if (!lus.length || !estObj(p) || p.hasMore !== true) break;
+    if (!lus.length || !estObj(p) || ouiNon(p.hasMore) !== true) break;
     apres = lus[lus.length - 1].id;
   }
   const tous = [...modules.values()].sort((a, b) => a.position - b.position);
@@ -114,13 +136,13 @@ const unCours = (x: Contexte) => detail(x, 'course', async (id, l) => {
   await poser(x.id, [{ kind: 'course', id, position: l.position, name: data.title, data, notes: [...notes, ...(delais ? [{ c: 'lecon_delai', n: delais } as Note] : [])] }]);
 });
 
-const inscriptions = (x: Contexte) => liste(x, '/school/enrollments', (o, id, position) => {
+const inscriptions = (x: Contexte) => liste(x, '/school/enrollments', 'inscription', (o, id, position) => {
   const a = traduireAcces(o);
   return a ? [{ kind: 'enrollment', id, parent: a.data?.cours ?? null, position, name: a.nom, data: a.data, notes: a.notes, state: a.ouvrir ? 'read' : 'skipped' }] : [];
 });
 
 // ── Communautés ─────────────────────────────────────────────────────────────────────────────────────────────
-const communautes = (x: Contexte) => liste(x, '/community/communities', (o, id, rang) => {
+const communautes = (x: Contexte) => liste(x, '/community/communities', 'communaute', (o, id, rang) => {
   const data = traduireCommunaute(o);
   return [
     ...(data.image ? [{ kind: 'image' as const, id: data.image, name: data.image, data: {} }] : []),
@@ -128,7 +150,7 @@ const communautes = (x: Contexte) => liste(x, '/community/communities', (o, id, 
     { kind: 'course', id: idCommunaute(id), position: 10_000 + rang, name: data.title, data, notes: [{ c: 'communaute' }] },
   ];
 });
-const membres = (x: Contexte) => liste(x, '/community/memberships', (o, id, position) => {
+const membres = (x: Contexte) => liste(x, '/community/memberships', 'membre', (o, id, position) => {
   const c = estObj(o.community) ? ident(o.community.id) : null, contact = estObj(o.contact) ? ident(o.contact.id) : null;
   return c && contact ? [{ kind: 'enrollment', id: idMembre(id), parent: idCommunaute(c), position, name: '', data: { a_lire: true, contact } }] : [];
 });
@@ -145,6 +167,7 @@ async function adresses(x: Contexte): Promise<boolean> {
   }
   if (!x.choix.chapters.includes('contacts') && await manque()) {
     const l = await lireLot(x.cle, '/contacts', x.c.apres ?? null);
+    verifier(x, 'contact', l.elements);
     const lus = l.elements.flatMap((o) => { const id = ident(o.id), email = normaliserEmail(texte(o.email) ?? ''); return id && email ? [{ id, email, status: etatEmail(o) }] : []; });
     await completer(`select id, email, status from jsonb_to_recordset($2::jsonb) as r(id text, email text, status text)`, [JSON.stringify(lus)]);
     x.c.apres = l.suite;
@@ -156,7 +179,7 @@ async function adresses(x: Contexte): Promise<boolean> {
 
 // Les fichiers déposés dans les formations et les produits : leur adresse est la seule chose que l'API dise d'eux.
 const DE_FORMATION = new Set(['membership', 'text_editor', 'digital_product_resource', 'product', 'digital_store', 'file_manager']);
-const fichiers = (x: Contexte) => liste(x, '/files', (o, id, position) => {
+const fichiers = (x: Contexte) => liste(x, '/files', 'fichier', (o, id, position) => {
   const url = adresseSure(o.url), source = texte(o.source) ?? '';
   return url && DE_FORMATION.has(source) ? [{ kind: 'file', id, position, name: nom(o.name) || 'File', data: { url, type: texte(o.type), source }, state: 'skipped' }] : [];
 }, { types: 'video,audio,document,image_other' });
@@ -165,6 +188,7 @@ const fichiers = (x: Contexte) => liste(x, '/files', (o, id, position) => {
 const unProduit = (x: Contexte) => detail(x, 'product', async (id, l) => {
   const numerique = id.startsWith('d');
   const o = await lireUn(x.cle, `/payment/${numerique ? 'digital' : 'physical'}-products/${id.slice(1)}`);
+  verifier(x, numerique ? 'numerique' : 'physique', o);
   const dossiers = numerique ? await q<{ remote_id: string; name: string; data: { url: string } }>(`select remote_id, name, data from import_items where import_id = $1 and kind = 'file' and data ? 'url'`, [x.id]) : [];
   const r = numerique ? traduireNumerique(o, id, new Map(dossiers.map((f) => [f.remote_id, { name: couper(f.name, 120), url: f.data.url }]))) : traduirePhysique(o, id);
   // Une offre de marque blanche vend des comptes systeme.io : il n'y a rien à en faire ici.
@@ -181,6 +205,7 @@ async function imagesDesProduits(x: Contexte): Promise<boolean> {
   const sans = await q<{ id: string; photo: string }>(`select remote_id as id, data->>'photo' as photo from import_items where ${SANS}`, [x.id]);
   if (!sans.length) return true;
   const l = await lireLot(x.cle, '/files', x.c.apres ?? null, { types: 'image,image_other' });
+  verifier(x, 'fichier', l.elements);
   const adresses = new Map(l.elements.flatMap((o) => { const id = ident(o.id), url = adresseSure(o.url); return id && url ? [[id, url] as const] : []; }));
   const vues = sans.flatMap((p) => { const url = adresses.get(p.photo); return url ? [{ id: p.id, url }] : []; });
   await q(`update import_items i set data = jsonb_set(i.data, '{image}', to_jsonb(v.url)) from jsonb_to_recordset($2::jsonb) as v(id text, url text) where i.import_id = $1 and i.kind = 'product' and i.remote_id = v.id`, [x.id, JSON.stringify(vues)]);
@@ -194,12 +219,12 @@ async function imagesDesProduits(x: Contexte): Promise<boolean> {
 // Un prix que ne porte aucun produit n'est en vente nulle part : il n'est que signalé.
 const prixSeuls = async (x: Contexte): Promise<boolean> => {
   const connus = new Set((await q<{ plan: string }>(`select data->>'plan' as plan from import_items where import_id = $1 and kind = 'price'`, [x.id])).map((r) => r.plan));
-  return liste(x, '/payment/price-plans', (o, id, position) => (connus.has(id) || o.category === 'whitelabel' ? [] : [{
+  return liste(x, '/payment/price-plans', 'prix', (o, id, position) => (connus.has(id) || o.category === 'whitelabel' ? [] : [{
     kind: 'price', id: `seul-${id}`, position, name: nom(o.name) || nom(o.innerName), data: {}, state: 'skipped', notes: [{ c: 'prix_detache', v: nom(o.name) || nom(o.innerName) }],
   }]));
 };
 
-const codes = (x: Contexte) => liste(x, '/payment/coupons', (o, id, position) => {
+const codes = (x: Contexte) => liste(x, '/payment/coupons', 'code', (o, id, position) => {
   const r = traduireCode(o);
   return [{ kind: 'coupon', id, position, name: r.nom, data: r.data, notes: r.notes, state: r.data ? 'read' : 'skipped' }];
 });
@@ -211,7 +236,8 @@ export interface EtapeLue {
   produit: string | null; prix: string[]; options: OptionVendue[]; codes: string[];
 }
 const unTunnel = (x: Contexte) => detail(x, 'funnel', async (id, l) => {
-  const etapes = (await lireTout(x.cle, `/funnels/${id}/steps`)).sort((a, b) => Number(a.position ?? 0) - Number(b.position ?? 0));
+  const etapes = (await lireTout(x.cle, `/funnels/${id}/steps`)).sort((a, b) => (entier(a.position) ?? 0) - (entier(b.position) ?? 0));
+  verifier(x, 'etape', etapes);
   await poser(x.id, etapes.flatMap((e, i) => {
     const eid = ident(e.id);
     return eid ? [{ kind: 'step' as const, id: eid, parent: id, position: i, name: nom(e.name, 120) || 'Untitled step', data: { a_lire: true, type: texte(e.type) ?? 'unknown', url: texte(e.url), offre: ident(e.offerId) } }] : [];
@@ -228,17 +254,22 @@ const uneEtape = (x: Contexte) => detail(x, 'step', async (id, l) => {
   const e: EtapeLue = { type: d.type, url: d.url, blocks: null, style: null, reglages: null, produit: null, prix: [], options: [], codes: [] }, options = new Map<string, OptionVendue>();
 
   // Ce que l'étape vend. Une offre effacée laisse l'étape sans prix.
-  const offre = d.offre ? await lireUn(x.cle, `/payment/offers/${d.offre}`).catch((err: unknown) => { if (introuvable(err)) return null; throw err; }) : null;
+  const lireOffre = async (n: string): Promise<Obj | null> => {
+    const o = await lireUn(x.cle, `/payment/offers/${n}`).catch((err: unknown) => { if (introuvable(err)) return null; throw err; });
+    if (o) verifier(x, 'offre', o);
+    return o;
+  };
+  const offre = d.offre ? await lireOffre(d.offre) : null;
   if (offre) {
     e.produit = produitDe(offre);
     e.codes = (Array.isArray(offre.coupons) ? offre.coupons : []).map(ident).filter((v): v is string => v !== null);
-    if (typeof offre.saleLimit === 'number' && offre.saleLimit > 0) carnet.noter('limite_vente', String(offre.saleLimit));
+    if ((entier(offre.saleLimit) ?? 0) > 0) carnet.noter('limite_vente', String(offre.saleLimit));
     const moyens = genre === 'checkout' && estObj(offre.saleSettings) ? moyensPerdus(offre.saleSettings.paymentMethods) : [];
     if (moyens.length) carnet.noter('commande_moyens', moyens.join(', '));
     const ajouts = (Array.isArray(offre.bumps) ? offre.bumps : []).map(ident).filter((v): v is string => v !== null);
     ajouts.slice(10).forEach(() => carnet.noter('ajout_perdu'));
     for (const b of ajouts.slice(0, 10)) {
-      const p = await lireUn(x.cle, `/payment/offers/${b}`).then(produitDe, (err: unknown) => { if (introuvable(err)) return null; throw err; });
+      const o = await lireOffre(b), p = o && produitDe(o);
       if (p) options.set(b, { produit: p, prix: null }); else carnet.noter('ajout_perdu');
     }
   }
@@ -286,32 +317,37 @@ const imagesDuTexte = (md: string): string[] => [...md.matchAll(/!\[[^\]]*\]\((h
 // ── E-mails ─────────────────────────────────────────────────────────────────────────────────────────────────
 const uneCampagne = (x: Contexte) => detail(x, 'campaign', async (id, l) => {
   const etapes = await lireEntier(x.cle, `/mailing/campaigns/${id}/steps`);
+  verifier(x, 'mailListe', etapes);
   await poser(x.id, etapes.flatMap((e, i) => {
     const eid = ident(e.id), s = estObj(e.state) ? e.state : {};
-    return eid ? [{ kind: 'mail' as const, id: eid, parent: id, position: typeof s.position === 'number' ? s.position : i, name: estObj(e.content) ? nom(e.content.subject) : '', data: { a_lire: true } }] : [];
+    return eid ? [{ kind: 'mail' as const, id: eid, parent: id, position: entier(s.position) ?? i, name: estObj(e.content) ? nom(e.content.subject) : '', data: { a_lire: true } }] : [];
   }));
   await poser(x.id, [{ kind: 'campaign', id, position: l.position, name: nom(l.name, 120) || 'Untitled campaign', data: {} }]);
 });
 
 const unMail = (x: Contexte) => detail(x, 'mail', async (id, l) => {
   const o = await lireUn(x.cle, `/mailing/campaign-steps/${id}`);
-  const m = traduireMail(o.content, await champsDuCompte(x.id)), s = estObj(o.state) ? o.state : {};
+  verifier(x, 'mail', o);
+  const m = traduireMail(o.content, await champsDuCompte(x.id)), s = estObj(o.state) ? o.state : {}, { rythme, clair } = traduireRythme(o.activation);
   await garder(x, l, imagesDuTexte(m.data.body_md));
-  // Une étape éteinte là-bas, vide, ou dont un champ n'existe pas ici naît éteinte.
-  await poser(x.id, [{ kind: 'mail', id, parent: l.parent_id, position: typeof s.position === 'number' ? s.position : l.position, name: m.data.subject, notes: m.notes, data: { ...m.data, ...traduireRythme(o.activation), active: s.isActive !== false && m.pret, apres: estObj(o.activation) ? ident(o.activation.afterStepId) : null } }]);
+  // Une étape éteinte là-bas, vide, dont un champ n'existe pas ici ou dont le moment ne se lit pas naît éteinte.
+  await poser(x.id, [{ kind: 'mail', id, parent: l.parent_id, position: entier(s.position) ?? l.position, name: m.data.subject, notes: clair ? m.notes : [{ c: 'mail_moment' }, ...m.notes], data: { ...m.data, ...rythme, active: ouiNon(s.isActive) === true && m.pret && clair, apres: estObj(o.activation) ? ident(o.activation.afterStepId) : null } }]);
 });
 
-const lettres = (x: Contexte) => liste(x, '/mailing/newsletters', (o, id, position) => {
+const lettres = (x: Contexte) => liste(x, '/mailing/newsletters', 'lettreListe', (o, id, position) => {
   const sujet = estObj(o.content) ? nom(o.content.subject) : '';
-  return estObj(o.state) && o.state.isSent === true ? [{ kind: 'newsletter', id, position, name: sujet, data: {}, state: 'skipped', notes: [{ c: 'mail_envoye' }] }] : [{ kind: 'newsletter', id, position, name: sujet, data: { a_lire: true } }];
+  return estObj(o.state) && ouiNon(o.state.isSent) ? [{ kind: 'newsletter', id, position, name: sujet, data: {}, state: 'skipped', notes: [{ c: 'mail_envoye' }] }] : [{ kind: 'newsletter', id, position, name: sujet, data: { a_lire: true } }];
 });
 const uneLettre = (x: Contexte) => detail(x, 'newsletter', async (id, l) => {
   const o = await lireUn(x.cle, `/mailing/newsletters/${id}`);
+  verifier(x, 'lettre', o);
   const m = traduireMail(o.content, await champsDuCompte(x.id));
-  const vers = async (quoi: string) => (await lireTout(x.cle, `/mailing/newsletters/${id}/${quoi}-tags`)).map((t) => ident(t.id)).filter(Boolean);
+  // Un tag illisible garde sa place : l'aperçu dira que le public n'est pas complet (prevoir.ts).
+  const vers = async (quoi: string) => { const lus = await lireTout(x.cle, `/mailing/newsletters/${id}/${quoi}-tags`); verifier(x, 'public', lus); return lus.map((t) => ident(t.id) ?? '?'); };
   const data = { ...m.data, inclure: await vers('included'), exclure: await vers('excluded') };
   // Prévue là-bas, elle partira de là-bas : ici, ce n'est qu'un brouillon.
   const prevue = await lire(x.cle, `/mailing/newsletters/${id}/schedule`).catch((e: unknown) => { if (introuvable(e)) return null; throw e; });
+  if (estObj(prevue)) verifier(x, 'date', prevue);
   const notes: Note[] = estObj(prevue) && texte(prevue.scheduledAt) ? [{ c: 'mail_prevu' }, ...m.notes] : m.notes;
   await garder(x, l, imagesDuTexte(m.data.body_md));
   await poser(x.id, [{ kind: 'newsletter', id, position: l.position, name: m.data.subject, data, notes }]);
@@ -320,15 +356,17 @@ const uneLettre = (x: Contexte) => detail(x, 'newsletter', async (id, l) => {
 // ── Règles ──────────────────────────────────────────────────────────────────────────────────────────────────
 const uneRegle = (x: Contexte) => detail(x, 'rule', async (id, l) => {
   const o = await lireUn(x.cle, `/automation/rules/${id}`);
+  verifier(x, 'regle', o);
   const carnet = new Carnet(), c: Champs = await champsDuCompte(x.id);
   const actions: ActionLue[] = [];
   for (const a of objets(o.actions)) {
     const ou = messageDe(a);
     const message = ou ? await lireUn(x.cle, ou).catch((e: unknown) => { if (introuvable(e)) return null; throw e; }) : null;
+    if (message && a.type !== 'send_sms') verifier(x, 'message', message);
     const lue = traduireAction(a, message, c, carnet);
     if (lue) { actions.push(lue); if (lue.type === 'send_email') await garder(x, l, imagesDuTexte(lue.body_md)); }
   }
-  const data: RegleLue = { declencheurs: traduireDeclencheurs(o.triggers, carnet), actions, active: estObj(o.state) && o.state.isActive === true };
+  const data: RegleLue = { declencheurs: traduireDeclencheurs(o.triggers, carnet), actions, active: estObj(o.state) && ouiNon(o.state.isActive) === true };
   await poser(x.id, [{ kind: 'rule', id, position: l.position, name: '', data, notes: carnet.notes() }]);
 });
 
@@ -337,28 +375,28 @@ export const LECTURE: Phase[] = [
   { nom: 'tags', pour: ['contacts', 'products', 'funnels', 'emails', 'rules'], pas: etiquettes },
   { nom: 'fields', pour: ['contacts', 'funnels', 'emails', 'rules'], pas: champs },
   { nom: 'contacts', pour: ['contacts'], pas: contacts },
-  { nom: 'courses', pour: ['courses'], pas: (x) => liste(x, '/school/courses', aLire('course')) },
+  { nom: 'courses', pour: ['courses'], pas: (x) => liste(x, '/school/courses', 'coursListe', aLire('course')) },
   { nom: 'courses', pour: ['courses'], pas: unCours },
   { nom: 'enrollments', pour: ['courses'], pas: inscriptions },
   { nom: 'communities', pour: ['courses'], pas: communautes },
   { nom: 'members', pour: ['courses'], pas: membres },
   { nom: 'members', pour: ['courses'], pas: adresses },
   { nom: 'files', pour: ['courses', 'products'], pas: fichiers },
-  { nom: 'products', pour: ['products'], pas: (x) => liste(x, '/payment/digital-products', aLire('product', 'd')) },
-  { nom: 'products', pour: ['products'], pas: (x) => liste(x, '/payment/physical-products', aLire('product', 'p')) },
+  { nom: 'products', pour: ['products'], pas: (x) => liste(x, '/payment/digital-products', 'produit', aLire('product', 'd')) },
+  { nom: 'products', pour: ['products'], pas: (x) => liste(x, '/payment/physical-products', 'produit', aLire('product', 'p')) },
   { nom: 'products', pour: ['products'], pas: unProduit },
   { nom: 'images', pour: ['products'], pas: imagesDesProduits },
   { nom: 'products', pour: ['products'], pas: prixSeuls },
   { nom: 'coupons', pour: ['products'], pas: codes },
-  { nom: 'funnels', pour: ['funnels'], pas: (x) => liste(x, '/funnels', aLire('funnel')) },
+  { nom: 'funnels', pour: ['funnels'], pas: (x) => liste(x, '/funnels', 'tunnel', aLire('funnel')) },
   { nom: 'funnels', pour: ['funnels'], pas: unTunnel },
   { nom: 'pages', pour: ['funnels'], pas: uneEtape },
-  { nom: 'campaigns', pour: ['emails'], pas: (x) => liste(x, '/mailing/campaigns', aLire('campaign')) },
+  { nom: 'campaigns', pour: ['emails'], pas: (x) => liste(x, '/mailing/campaigns', 'campagne', aLire('campaign')) },
   { nom: 'campaigns', pour: ['emails'], pas: uneCampagne },
   { nom: 'campaigns', pour: ['emails'], pas: unMail },
   { nom: 'newsletters', pour: ['emails'], pas: lettres },
   { nom: 'newsletters', pour: ['emails'], pas: uneLettre },
-  { nom: 'rules', pour: ['rules'], pas: (x) => liste(x, '/automation/rules', aLire('rule')) },
+  { nom: 'rules', pour: ['rules'], pas: (x) => liste(x, '/automation/rules', 'regleListe', aLire('rule')) },
   { nom: 'rules', pour: ['rules'], pas: uneRegle },
   { nom: 'end', pour: null, pas: finir },
 ];

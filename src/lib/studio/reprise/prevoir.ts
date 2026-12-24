@@ -60,6 +60,7 @@ export async function prevoir(x: Contexte): Promise<void> {
   for (const p of await neufs<ProduitLu>('product')) {
     const carnet = new Carnet();
     for (const c of p.data.cours) if (!la.ids.has(`course:${c}`)) carnet.noter(estCommunaute(c) ? 'produit_communaute' : 'produit_cours', la.noms.get(`course:${c}`));
+    for (const t of p.data.tags) if (!la.ids.has(`tag:${t}`)) carnet.noter('produit_tag', la.noms.get(`tag:${t}`));
     await noter(p, carnet.notes());
   }
   const etapes = await neufs<{ type: string; produit: string | null; prix: string[]; options: OptionVendue[]; codes: string[] }>('step', `jsonb_build_object('type', data->'type', 'produit', data->'produit', 'prix', data->'prix', 'options', data->'options', 'codes', data->'codes')`);
@@ -76,6 +77,9 @@ export async function prevoir(x: Contexte): Promise<void> {
     else if (c.data.actif && !acceptes.has(c.remote_id)) await noter(c, [{ c: 'code_detache', v: c.data.code }]);
     pris.add(c.data.code);
   }
+
+  // Une newsletter sans l'un de ses tags partirait à d'autres personnes que là-bas.
+  for (const l of await neufs<{ inclure: string[]; exclure: string[] }>('newsletter', `jsonb_build_object('inclure', data->'inclure', 'exclure', data->'exclure')`)) if ([...l.data.inclure, ...l.data.exclure].some((t) => !la.ids.has(`tag:${t}`))) await noter(l, [{ c: 'mail_public' }]);
 
   // Les règles : leur nom, ce qui leur manquera, et celles dont il ne resterait rien.
   const regles = await neufs<RegleLue>('rule');

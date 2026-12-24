@@ -23,6 +23,9 @@ export interface Curseur {
   octets?: number;
   /** Ce que systeme.io n'a pas voulu montrer avec cette clé : des noms de phases. */
   refus?: string[];
+  /** Pendant la lecture, comment chaque champ s'est présenté ; après, ceux dont la forme n'était pas celle attendue (formes.ts). */
+  formes?: Record<string, number>;
+  ecarts?: string[];
 }
 export interface Env {
   /** Le HTML d'une page publique, ou null : absente, protégée, trop lourde. */

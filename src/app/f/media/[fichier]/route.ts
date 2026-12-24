@@ -1,5 +1,5 @@
 // Les images des pages de tunnel, vues sans connexion. Seules celles déposées dans l'éditeur (funnel_images) sortent
-// d'ici : les images de l'espace membre gardent leur propre route, réservée aux connectés.
+// d'ici : celles envoyées depuis l'admin gardent leur propre route (/api/image), qui dit lesquelles se voient sans connexion.
 import { one } from '@/lib/db';
 
 const TYPES: Record<string, string> = { webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png' };

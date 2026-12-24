@@ -15,7 +15,7 @@ import type { But, Genre } from '../tunnels/modeles';
 import type { Dons } from '../ventes/acces';
 import type { Intervalle } from '../ventes/calcul';
 import type { TypeDeclencheur } from '../automatisations/modele';
-import { entier, estObj, ident, objets, texte, type Obj } from './api';
+import { entier, estObj, ident, objets, ouiNon, texte, type Obj } from './api';
 import { adresseEntiere, htmlVersMarkdown, texteDe } from './html';
 import { Carnet, type Note } from './phrases';
 
@@ -55,7 +55,10 @@ export function personnel(t: string, champs: Champs, inconnus?: Set<string>): st
 
 // ── Contacts ────────────────────────────────────────────────────────────────────────────────────────────────
 export type EtatEmail = 'active' | 'unconfirmed' | 'unsubscribed' | 'bounced';
-export const etatEmail = (o: Obj): EtatEmail => (o.unsubscribed === true ? 'unsubscribed' : o.bounced === true ? 'bounced' : o.needsConfirmation === true ? 'unconfirmed' : 'active');
+/** Le compte ne dit pas clairement si cette personne veut encore des e-mails. */
+const accordFlou = (o: Obj): boolean => { const dit = [o.unsubscribed, o.bounced, o.needsConfirmation].map(ouiNon); return dit.includes(null) && !dit.includes(true); };
+/** Dans le doute, une personne ne reçoit rien : elle arrive « pas confirmée ». */
+export const etatEmail = (o: Obj): EtatEmail => (ouiNon(o.unsubscribed) ? 'unsubscribed' : ouiNon(o.bounced) ? 'bounced' : ouiNon(o.needsConfirmation) || accordFlou(o) ? 'unconfirmed' : 'active');
 
 export interface ContactLu {
   email: string; first: string | null; last: string | null; phone: string | null; fields: Record<string, unknown>;
@@ -81,6 +84,7 @@ export function traduireContact(o: Obj, champs: Champs): { data: ContactLu | nul
     else if (lue !== null) fields[c.cle] = lue;
   }
   const propre = (v: string | undefined) => (v ? couper(v.replace(/[\r\n<>]/g, ''), 80) || null : null);
+  if (accordFlou(o)) carnet.noter('contact_accord');
   const at = instant(o.registeredAt);
   return {
     nom: email, notes: carnet.notes(),
@@ -97,8 +101,8 @@ export function traduireCours(o: Obj): { data: CoursLu; notes: Note[] } {
   const carnet = new Carnet();
   const description = texteDe(texte(o.description) ?? '');
   if (description.length > 600) carnet.noter('cours_texte');
-  if (o.issueCertificateUponCompletion === true) carnet.noter('cours_certificat');
-  if (o.emailRemindersEnabled === true) carnet.noter('cours_rappel');
+  if (ouiNon(o.issueCertificateUponCompletion)) carnet.noter('cours_certificat');
+  if (ouiNon(o.emailRemindersEnabled)) carnet.noter('cours_rappel');
   if (!/^en([-_]|$)/i.test(texte(o.locale) ?? 'en')) carnet.noter('cours_langue');
   if (texte(o.embeddedCode)) carnet.noter('cours_code');
   return { data: { title: ligne(o.name, 120) || 'Untitled course', description: couper(description, 600), image: estObj(o.image) ? adresseSure(o.image.url) : null, url: texte(o.coursePublicUrl), vente: ident(o.salesFunnelStepId) }, notes: carnet.notes() };
@@ -128,12 +132,13 @@ export function traduireAcces(o: Obj): { data: AccesLu | null; nom: string; ouvr
   const c = estObj(o.contact) ? o.contact : null, f = estObj(o.course) ? o.course : null;
   const email = normaliserEmail(texte(c?.email) ?? ''), contact = ident(c?.id), cours = ident(f?.id);
   if (!c || !email || !contact || !cours) return null;
-  const carnet = new Carnet(), type = texte(o.accessType) ?? '';
-  const partiel = /partial/.test(type);
-  if (o.active === false) carnet.noter('acces_ferme', email);
+  // Rien ne s'ouvre sans un oui clair, ni quand le compte ne dit pas ce que la personne avait.
+  const carnet = new Carnet(), type = texte(o.accessType), ouvert = ouiNon(o.active) === true;
+  const partiel = type === null || /partial/i.test(type);
+  if (!ouvert) carnet.noter('acces_ferme', email);
   else if (partiel) carnet.noter('acces_partiel', email);
-  else if (/dripping/.test(type)) carnet.noter('acces_progressif');
-  return { data: { contact, email, status: etatEmail(c), cours }, nom: email, ouvrir: o.active !== false && !partiel, notes: carnet.notes() };
+  else if (/dripping/i.test(type)) carnet.noter('acces_progressif');
+  return { data: { contact, email, status: etatEmail(c), cours }, nom: email, ouvrir: ouvert && !partiel, notes: carnet.notes() };
 }
 
 // ── Produits et prix ────────────────────────────────────────────────────────────────────────────────────────
@@ -156,17 +161,20 @@ export function traduirePrix(p: Obj, label?: string): { data: PrixLu | null; nom
   if (!DEVISES.includes(currency)) { carnet.noter('prix_devise', dire); return rien(); }
   const r = estObj(p.recurringOptions) ? p.recurringOptions : null;
   const fois = p.type === 'limited_subscription' ? entier(r?.limitOfPayments) : null;
-  // Un abonnement limité à un seul paiement est un achat simple.
+  // Une façon de payer inconnue n'est pas un paiement en une fois. Un abonnement limité à un seul paiement en est un.
+  if (p.type !== 'one_shot' && p.type !== 'subscription' && p.type !== 'limited_subscription') { carnet.noter('prix_rythme', dire); return rien(); }
   const type = p.type === 'subscription' ? 'subscription' : p.type === 'limited_subscription' && fois !== 1 ? 'payment_plan' : 'one_time';
   if (montant === null || montant > 99_999_999 || (montant < 50 && (montant !== 0 || type !== 'one_time'))) { carnet.noter('prix_montant', dire); return rien(); }
   if (p.taxBehavior === 'exclusive' && montant > 0) carnet.noter('prix_taxe', dire);
   const base = { label: nom, type, amount_cents: montant, currency } as const;
   if (type === 'one_time') return { nom, notes: carnet.notes(), data: { ...base, interval: null, interval_count: 1, installments: null, trial_days: 0 } };
-  let interval = estIntervalle(r?.interval) ? r.interval : null, n = entier(r?.intervalCount) ?? 1;
+  let interval = estIntervalle(r?.interval) ? r.interval : null, n = entier(r?.intervalCount) ?? 0;
   // Douze mois et « tous les ans » sont la même chose ; vingt-quatre mois n'existent pas ici.
   if (interval === 'month' && n % 12 === 0 && n > 0) { interval = 'year'; n /= 12; }
-  if (!interval || n < 1 || n > ECART_MAX[interval] || (type === 'payment_plan' && !(fois !== null && fois >= 2 && fois <= 60))) { carnet.noter('prix_rythme', dire); return rien(); }
-  const essai = Math.max(0, entier(r?.trialPeriod) ?? 0) * (estIntervalle(r?.trialInterval) ? JOURS[r.trialInterval] : 1);
+  // Sans essai gratuit, sa durée est vide ou nulle. Une durée illisible ferait payer tout de suite qui avait un essai.
+  const gratuit = r?.trialPeriod == null ? 0 : entier(r.trialPeriod) ?? NaN, unite = estIntervalle(r?.trialInterval) ? JOURS[r.trialInterval] : null;
+  if (!interval || n < 1 || n > ECART_MAX[interval] || (type === 'payment_plan' && !(fois !== null && fois >= 2 && fois <= 60)) || Number.isNaN(gratuit) || (gratuit > 0 && !unite)) { carnet.noter('prix_rythme', dire); return rien(); }
+  const essai = Math.max(0, gratuit) * (unite ?? 0);
   if (essai > 730) carnet.noter('prix_essai', dire);
   return { nom, notes: carnet.notes(), data: { ...base, interval, interval_count: n, installments: type === 'payment_plan' ? fois : null, trial_days: Math.min(730, essai) } };
 }
@@ -191,11 +199,11 @@ export function traduireNumerique(o: Obj, id: string, fichiers: Map<string, { na
     if ((entier(r.expirationPeriod) ?? 0) > 0 || texte(r.accessFrom)) carnet.noter('produit_fin');
     switch (r.type) {
       case 'membership_course':
-        if (/partial/.test(acces) || (Array.isArray(r.modules) && r.modules.length > 0)) carnet.noter('produit_partiel');
-        else if (course) { cours.add(course); if (/dripping/.test(acces)) carnet.noter('produit_progressif'); }
+        if (/partial/i.test(acces) || (Array.isArray(r.modules) && r.modules.length > 0)) carnet.noter('produit_partiel');
+        else if (course) { cours.add(course); if (/dripping/i.test(acces)) carnet.noter('produit_progressif'); } else carnet.noter('produit_cours');
         break;
       case 'membership_course_bundle': carnet.noter('produit_pack'); break;
-      case 'systemeio_tag': { const t = ident(texte(r.value) ?? r.value); if (t) tags.add(t); break; }
+      case 'systemeio_tag': { const t = ident(texte(r.value) ?? r.value); if (t) tags.add(t); else carnet.noter('produit_tag'); break; }
       case 'community_access': { const c = ident(texte(r.value) ?? r.value); if (c) cours.add(idCommunaute(c)); else carnet.noter('produit_communaute'); break; }
       case 'booking_event': carnet.noter('produit_rendezvous'); break;
       case 'downloadable_file': {
@@ -223,8 +231,10 @@ export function traduirePhysique(o: Obj, id: string): { data: ProduitLu; prix: P
   const photos = [...new Set([...(Array.isArray(o.images) ? o.images : []), ...versions.map((v) => v.imageId)].map(ident).filter((v): v is string => v !== null))];
   if (photos.length > 1) carnet.noter('produit_images');
   // Le stock, ce qui reste à vendre. Ici, la limite vaut pour toute l'offre : ce qui reste de chaque version s'additionne.
+  // Un compte qui ne dit pas ce qui reste, ou s'il y a une limite, ne fait pas vendre sans limite.
   const restes = versions.map((v) => entier(v.stock)).filter((n): n is number => n !== null);
-  const reste = o.limitStock === true ? (restes.length ? restes.reduce((a, b) => a + Math.max(0, b), 0) : entier(o.stock)) : null;
+  const limite = ouiNon(o.limitStock) ?? (restes.length > 0 || entier(o.stock) !== null);
+  const reste = limite ? (restes.length ? restes.reduce((a, b) => a + Math.max(0, b), 0) : entier(o.stock) ?? 0) : null;
   const stock = reste === null ? null : Math.min(Math.max(0, reste), 999_999_999);
   if (stock === 0) carnet.noter('produit_epuise'); else if (stock !== null && versions.length > 1) carnet.noter('produit_versions');
   const prix = versions.length ? versions.flatMap((v) => {
@@ -246,12 +256,16 @@ export function traduireCode(o: Obj): { data: CodeLu | null; nom: string; notes:
   const nom = ligne(o.code, 80) || ligne(o.innerName, 80), code = normaliserCode(o.code);
   const rien = () => ({ data: null, nom, notes: carnet.notes() });
   if (!code) { carnet.noter('code_forme', nom); return rien(); }
+  if (o.discountType !== 'fixed' && o.discountType !== 'percent') { carnet.noter('code_valeur', nom); return rien(); }
   const fixe = o.discountType === 'fixed', currency = fixe ? (texte(o.currency) ?? '').toUpperCase() : null;
   const brut = typeof o.discountAmount === 'number' ? o.discountAmount : Number(o.discountAmount);
   const value = fixe ? Math.round(brut) : Math.round(brut * 100) / 100;
   if (!(value > 0) || (fixe ? value > 99_999_999 || !DEVISES.includes(currency!) : value > 100)) { carnet.noter('code_valeur', nom); return rien(); }
-  const max = entier(o.limitOfUse);
-  return { nom: code, notes: [], data: { code, name: ligne(o.innerName, 120), kind: fixe ? 'fixed' : 'percent', value, currency, max: max && max > 0 ? Math.min(max, 2_000_000_000) : null, expires: instant(o.expirationDate), actif: o.active !== false } };
+  const max = entier(o.limitOfUse), fin = instant(o.expirationDate);
+  // Une fin ou une limite qu'on ne sait pas lire : le code attend un regard, éteint.
+  const clair = (fin !== null || o.expirationDate == null) && (max === null ? o.limitOfUse == null : max > 0), actif = ouiNon(o.active) === true;
+  if (actif && !clair) carnet.noter('code_limite', nom);
+  return { nom: code, notes: carnet.notes(), data: { code, name: ligne(o.innerName, 120), kind: fixe ? 'fixed' : 'percent', value, currency, max: max && max > 0 ? Math.min(max, 2_000_000_000) : null, expires: fin, actif: actif && clair } };
 }
 
 // ── Tunnels ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -335,6 +349,7 @@ export function traduireMail(contenu: unknown, champs: Champs): { data: MailLu; 
   };
   const entier = htmlVersMarkdown(texte(c.bodyHtml) ?? '', { lien, image: lien, champs: p, boutons: true }), body_md = couper(entier, 50_000);
   if (body_md.length < entier.length) carnet.noter('mail_coupe', subject || undefined);
+  if (!subject) carnet.noter('mail_objet');
   if (!body_md) carnet.noter('mail_vide', subject || undefined);
   else if (c.editorType === 'visual') carnet.noter('mail_visuel', subject || undefined);
   for (const i of inconnus) carnet.noter('mail_champ', i);
@@ -342,14 +357,17 @@ export function traduireMail(contenu: unknown, champs: Champs): { data: MailLu; 
 }
 
 export interface RythmeLu { delay_minutes: number; send_time: string | null; days: number[] }
-const SEMAINE = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-export function traduireRythme(v: unknown): RythmeLu {
+const SEMAINE = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'], MINUTES: Record<string, number> = { minute: 1, hour: 60, day: 1440 };
+/** Quand part un e-mail d'une campagne. Vide veut dire tout de suite, à toute heure ou tous les jours. `clair` : faux quand une
+ *  valeur est là sans qu'on sache la lire ; partir tout de suite serait alors une supposition. */
+export function traduireRythme(v: unknown): { rythme: RythmeLu; clair: boolean } {
   const a = estObj(v) ? v : {}, d = estObj(a.delay) ? a.delay : {};
-  const minutes = Math.max(0, entier(d.value) ?? 0) * (d.unit === 'day' ? 1440 : d.unit === 'hour' ? 60 : 1);
-  const sautes = new Set(Array.isArray(a.skipWeekdays) ? a.skipWeekdays : []);
-  const days = SEMAINE.flatMap((j, i) => (sautes.has(j) ? [] : [i]));
-  const heure = texte(a.sendAtLocalTime);
-  return { delay_minutes: Math.min(366 * 1440, minutes), send_time: heure && /^([01]\d|2[0-3]):[0-5]\d$/.test(heure) ? heure : null, days: days.length ? days : [0, 1, 2, 3, 4, 5, 6] };
+  const valeur = entier(d.value), unite = typeof d.unit === 'string' && Object.prototype.hasOwnProperty.call(MINUTES, d.unit) ? MINUTES[d.unit] : null;
+  const heure = texte(a.sendAtLocalTime), lue = /^([01]\d|2[0-3]):[0-5]\d(?=$|:)/.exec(heure ?? '')?.[0] ?? null;
+  const sautes = Array.isArray(a.skipWeekdays) ? a.skipWeekdays : [], days = SEMAINE.flatMap((j, i) => (sautes.includes(j) ? [] : [i]));
+  const clair = v == null || (estObj(v) && (a.delay == null || (valeur !== null && valeur >= 0 && unite !== null)) && (lue !== null || a.sendAtLocalTime == null)
+    && Array.isArray(a.skipWeekdays) && sautes.every((j) => SEMAINE.includes(j)));
+  return { clair, rythme: { delay_minutes: Math.min(366 * 1440, Math.max(0, valeur ?? 0) * (unite ?? 0)), send_time: lue, days: days.length ? days : [0, 1, 2, 3, 4, 5, 6] } };
 }
 
 // ── Règles d'automatisation ─────────────────────────────────────────────────────────────────────────────────

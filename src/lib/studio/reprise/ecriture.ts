@@ -64,8 +64,8 @@ async function champs(x: Contexte): Promise<boolean> {
 
 // ── Contacts ────────────────────────────────────────────────────────────────────────────────────────────────
 type ContactNeuf = Pick<ContactLu, 'email' | 'first' | 'last' | 'phone' | 'fields' | 'status' | 'at' | 'url'>;
-/** Crée des contacts à leur date d'arrivée, sans rien déclencher, avec ce que le compte dit de leur accord. Une adresse
- *  déjà connue ne bouge pas. */
+/** Crée des contacts à leur date d'arrivée, sans rien déclencher, avec ce que le compte dit de leur accord : celui d'une
+ *  adresse pas confirmée n'est pas donné. Une adresse déjà connue ne bouge pas. */
 async function creerContacts(t: Requete, lot: ContactNeuf[]): Promise<Set<string>> {
   if (!lot.length) return new Set();
   const r = await t<{ id: string }>(
@@ -76,7 +76,8 @@ async function creerContacts(t: Requete, lot: ContactNeuf[]): Promise<Set<string
        on conflict (email) do nothing returning id, created_at, email_status, source_url),
      accords as (
        insert into consents (contact_id, channel, status, source, url, at)
-       select id, 'email', case when email_status = 'unsubscribed' then 'opted_out' else 'opted_in' end, $2, source_url, case when email_status = 'unsubscribed' then now() else created_at end from neufs)
+       select id, 'email', case when email_status = 'unsubscribed' then 'opted_out' else 'opted_in' end, $2, source_url, case when email_status = 'unsubscribed' then now() else created_at end
+       from neufs where email_status <> 'unconfirmed')
      insert into events (contact_id, type, data, at)
      select id, 'contact.created', jsonb_build_object('source', $2::text), created_at from neufs returning contact_id as id`, [enJson(lot), SOURCE]);
   return new Set(r.map((x) => x.id));

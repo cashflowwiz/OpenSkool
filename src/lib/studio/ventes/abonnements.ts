@@ -277,7 +277,8 @@ function etatDe(a: Abonnement, sub: Obj, payes: number, impayee: boolean): strin
   if (s === 'past_due' || s === 'unpaid' || (impayee && s !== 'trialing')) return 'past_due';
   // cancel_at est posé dès le départ sur un paiement en plusieurs fois : ce n'est pas une résiliation.
   if (sub.cancel_at_period_end === true || (a.installments_total === null && nb(sub.cancel_at) !== null)) return 'canceling';
-  return s === 'trialing' ? 'trialing' : 'active';
+  // Un état qu'on ne connaît pas ne rend pas un abonnement actif : il garde celui qu'il avait.
+  return s === 'active' || s === 'trialing' ? s : a.status;
 }
 
 async function arreterIci(id: string, impaye: boolean): Promise<void> {

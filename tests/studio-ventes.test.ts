@@ -648,6 +648,10 @@ test('Stripe : essai gratuit sans rien à payer, carte enregistrée, échec puis
   assert.ok(s.ecritures('/subscriptions')[0].corps.trial_end);
   assert.equal(s.ecritures('/invoiceitems')[0].corps.amount, '-1000');
   assert.ok(await ouvert(commande.email, c1));
+  // Un état que Stripe n'a pas encore inventé ne change rien ici.
+  Object.assign(s.abonnements.get(ref)!, { status: 'resting' });
+  await evenement('customer.subscription.updated', { id: ref, status: 'resting' });
+  assert.equal((await lireAbonnement(id))!.status, 'trialing');
   s.facture(ref, 0, { billing_reason: 'subscription_create' });
   Object.assign(s.abonnements.get(ref)!, { status: 'past_due' });
   const impayee = s.facture(ref, 0, { status: 'open', amount_due: 3900, payment_intent: { id: 'pi_echec', last_payment_error: { code: 'card_declined', decline_code: 'expired_card' } }, next_payment_attempt: Math.floor(Date.now() / 1000) + 86400 });

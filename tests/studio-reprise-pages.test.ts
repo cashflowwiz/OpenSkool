@@ -448,8 +448,8 @@ test('les e-mails, leur rythme et les règles', async () => {
   ]);
   const long = traduireMail({ subject: 'Hi', bodyHtml: `<p>${'word '.repeat(11_000)}</p>` }, CHAMPS);
   assert.deepEqual([long.data.body_md.length, long.notes.map((n) => n.c)], [50_000, ['mail_coupe']]);
-  assert.deepEqual(traduireRythme({ delay: { value: 3, unit: 'day' }, sendAtLocalTime: '09:30', skipWeekdays: ['sunday'] }), { delay_minutes: 4320, send_time: '09:30', days: [1, 2, 3, 4, 5, 6] });
-  assert.deepEqual(traduireRythme(null), { delay_minutes: 0, send_time: null, days: [0, 1, 2, 3, 4, 5, 6] });
+  assert.deepEqual(traduireRythme({ delay: { value: 3, unit: 'day' }, sendAtLocalTime: '09:30', skipWeekdays: ['sunday'] }), { clair: true, rythme: { delay_minutes: 4320, send_time: '09:30', days: [1, 2, 3, 4, 5, 6] } });
+  assert.deepEqual(traduireRythme(null), { clair: true, rythme: { delay_minutes: 0, send_time: null, days: [0, 1, 2, 3, 4, 5, 6] } });
   const carnet = new Carnet();
   const d = traduireDeclencheurs([
     { type: 'lecture_completed', details: { courseId: 1, moduleId: 2, lectureId: 3 } }, { type: 'sale_canceled', details: { funnelStepId: 4 } }, { type: 'tag_added', details: { tagId: null } },

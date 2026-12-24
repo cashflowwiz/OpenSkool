@@ -23,6 +23,7 @@ const PHRASES = {
 
   // Contacts
   contact_sans_email: { chapitre: 'contacts', titre: 'Contacts without a valid email address', aide: 'A contact is recognized by their email address, so these people are left out.' },
+  contact_accord: { chapitre: 'contacts', titre: 'Contacts who may have unsubscribed', aide: 'systeme.io doesn’t say it clearly, so they come over as “Not confirmed”. Your newsletters and sequences skip them until they sign up again on one of your pages.' },
   contact_telephone: { chapitre: 'contacts', titre: 'Phone numbers without a country code', aide: 'They’re kept as they were, in the field “Phone (systeme.io)”. Add the country code before you send a text.' },
   contact_efface: { chapitre: 'contacts', titre: 'Contacts you deleted here', aide: 'They aren’t added again.' },
   contact_valeur: { chapitre: 'contacts', titre: 'Field values that don’t fit the field you have here', aide: 'A field with the same name already exists here with another type. These values aren’t copied.' },
@@ -52,6 +53,7 @@ const PHRASES = {
   prix_essai: { chapitre: 'products', titre: 'Free trials over two years', aide: 'Here, they last 730 days.' },
   prix_taxe: { chapitre: 'products', titre: 'Prices that didn’t include tax', aide: 'Here, the customer pays the price you see and nothing is added. Raise it if it has to cover the tax.' },
   produit_cours: { chapitre: 'products', titre: 'Products that opened a course that isn’t here', aide: 'Import the course or create it, then choose it in the offer.' },
+  produit_tag: { chapitre: 'products', titre: 'Products that added a tag that isn’t here', aide: 'Choose the tag in the offer.' },
   produit_partiel: { chapitre: 'products', titre: 'Products that opened part of a course', aide: 'The course isn’t attached to the offer, because the buyer would get all of it.' },
   produit_progressif: { chapitre: 'products', titre: 'Products that opened a course little by little', aide: 'Here, the buyer gets the whole course at once.' },
   produit_fin: { chapitre: 'products', titre: 'Access that started or ended on a date', aide: 'Here, access starts with the purchase and doesn’t end on its own.' },
@@ -72,6 +74,7 @@ const PHRASES = {
   code_forme: { chapitre: 'products', titre: 'Codes with characters that aren’t allowed here', aide: 'A code has 2 to 40 letters, numbers, hyphens or underscores. Create these again.' },
   code_valeur: { chapitre: 'products', titre: 'Codes whose discount can’t be used here', aide: 'The discount is empty, over 100%, or in a currency you can’t sell in here.' },
   code_deja: { chapitre: 'products', titre: 'Codes that already exist here', aide: 'The one you have here stays as it is.' },
+  code_limite: { chapitre: 'products', titre: 'Codes whose end or limit isn’t clear', aide: 'They come over turned off. Choose when they end and how many times they can be used, then turn them on.' },
   code_detache: { chapitre: 'products', titre: 'Codes that weren’t linked to an order page', aide: 'They come over turned off. Choose the offers they work with, then turn them on.' },
   prix_detache: { chapitre: 'products', titre: 'Prices that weren’t linked to a product', aide: 'They weren’t for sale, so they’re left out.' },
 
@@ -113,6 +116,9 @@ const PHRASES = {
 
   // E-mails
   mail_visuel: { chapitre: 'emails', titre: 'Emails made with the visual editor', aide: 'The text, links and images come over, without the layout. Read them before you send.' },
+  mail_objet: { chapitre: 'emails', titre: 'Emails without a subject', aide: 'Write one before you send them.' },
+  mail_moment: { chapitre: 'emails', titre: 'Emails whose timing couldn’t be read', aide: 'They come over turned off. Choose when they’re sent, then turn them on.' },
+  mail_public: { chapitre: 'emails', titre: 'Newsletters whose audience isn’t complete', aide: 'A tag they were sent to, or kept away from, isn’t here. Choose who gets them before you send.' },
   mail_vide: { chapitre: 'emails', titre: 'Emails without any text', aide: 'Their subject comes over. Write the message before you turn them on.' },
   mail_coupe: { chapitre: 'emails', titre: 'Emails over 50,000 characters', aide: 'The end of the text is cut.' },
   mail_lien: { chapitre: 'emails', titre: 'Links and images in an email without a full address', aide: 'They’re left out. Add them again before you send.' },
@@ -166,6 +172,8 @@ export const PARTIES: Record<string, string> = {
   tags: 'Tags', fields: 'Contact fields', contacts: 'Contacts', courses: 'Courses', enrollments: 'Enrollments', communities: 'Communities', members: 'Community members', files: 'Files', products: 'Products and prices', images: 'Product images', coupons: 'Coupon codes',
   funnels: 'Funnels', pages: 'Pages', campaigns: 'Campaigns', newsletters: 'Newsletters', rules: 'Automation rules',
 };
+/** Les listes de chaque chapitre. Vide parce qu'elles n'ont pas pu être lues, il ne l'est pas dans le compte. */
+export const LISTES: Record<Chapitre, string[]> = { contacts: ['contacts'], courses: ['courses', 'communities'], products: ['products'], funnels: ['funnels'], emails: ['campaigns', 'newsletters'], rules: ['rules'] };
 
 // Ce qui reste chez systeme.io, quel que soit le compte.
 export const ABSENTS: { chapitre: Chapitre | null; titre: string; aide: string }[] = [

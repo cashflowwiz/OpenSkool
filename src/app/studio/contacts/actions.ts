@@ -141,7 +141,8 @@ export async function importer(_: Etat, f: FormData): Promise<Etat> {
   const r = await importerContacts(await fichier.text(), { tag: txt(f, 'tag', 60), indicatif: txt(f, 'indicatif', 5) });
   if (r.erreur) return { erreur: r.erreur };
   revalidatePath('/studio/contacts');
-  return { ok: `${r.lus} rows read: ${r.crees} added, ${r.completes} completed, ${r.ignores} skipped (no valid email or phone).` };
+  const attente = r.attente ? ` ${r.attente} of the people added won’t get your newsletters: the file doesn’t clearly say that they subscribed.` : '';
+  return { ok: `${r.lus} rows read: ${r.crees} added, ${r.completes} completed, ${r.ignores} skipped (no valid email or phone).${attente}` };
 }
 
 export async function renommerTag(_: Etat, f: FormData): Promise<Etat> {

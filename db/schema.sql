@@ -368,7 +368,8 @@ create table if not exists sondage_votes (
 );
 
 -- Les images envoyées depuis l'admin (couverture d'une formation, fond d'un encart) : réduites en WebP dans le
--- navigateur, gardées en base, servies par /api/image/<id> aux membres connectés.
+-- navigateur, gardées en base, servies par /api/image/<id> aux membres connectés, et à tous quand la page de vente ou une
+-- offre les montre.
 create table if not exists images (
   id uuid primary key default gen_random_uuid(),
   contenu bytea not null,
