@@ -20,7 +20,7 @@ import './reprise.css';
 const nb = (n: number) => n.toLocaleString('en-US');
 const PAGE_DES_CLES = 'https://systeme.io/dashboard/profile/public-api-settings';
 
-export default async function Reprise({ base, sp }: { base: '/studio/reprise' | '/admin/reprise'; sp: { onglet?: string; nouveau?: string } }) {
+export default async function Reprise({ base, sp }: { base: '/studio/reprise' | '/admin/reprise'; sp: { onglet?: string; r?: string; nouveau?: string } }) {
   const p = await dernierPassage();
   const fini = !p || p.status === 'done' || p.status === 'stopped';
   const Cadre = base === '/admin/reprise' ? CadreAdmin : CadreStudio;
@@ -35,7 +35,7 @@ export default async function Reprise({ base, sp }: { base: '/studio/reprise' | 
         <form action={confirmerReprise}><input type="hidden" name="id" value={p.id} /><BoutonEnvoi enCours="Starting…" disabled={!b.chapitres.some((c) => c.lignes.length)}>Bring it over</BoutonEnvoi></form>
       </div>
     ) : <Link className="btn" href={`${base}?nouveau=1`}>Import again</Link>}>
-      <Rapport p={p} b={b} base={base} onglet={sp.onglet} />
+      <Rapport p={p} b={b} base={base} onglet={sp.onglet} partie={sp.r} />
     </Cadre>
   );
 }
@@ -120,10 +120,11 @@ function Arrete({ p, base }: { p: Passage; base: string }) {
 }
 
 // ── L'aperçu et le bilan ────────────────────────────────────────────────────────────────────────────────────
-function Rapport({ p, b, base, onglet }: { p: Passage; b: Bilan; base: string; onglet?: string }) {
+function Rapport({ p, b, base, onglet, partie }: { p: Passage; b: Bilan; base: string; onglet?: string; partie?: string }) {
   const avant = p.status === 'ready';
   const points = b.manques.reduce((n, c) => n + c.manques.length, 0) + b.refus.length;
   const actif = ['check', 'there'].includes(onglet ?? '') ? onglet! : 'here';
+  const ouverte = b.manques.find((c) => c.chapitre === partie) ?? b.manques[0];
   const absents = ABSENTS.filter((a) => a.chapitre === null || p.choices.chapters.includes(a.chapitre));
   return (
     <>
@@ -131,28 +132,24 @@ function Rapport({ p, b, base, onglet }: { p: Passage; b: Bilan; base: string; o
       {actif === 'here' ? (
         <>
           <p className="message info reprise-mot">{avant ? 'Nothing has been added yet.' : direHorsLigne(p)}</p>
-          <div className="reprise-cartes">{b.chapitres.map((c) => (
-            <section key={c.chapitre} className="carte">
-              <h2 className="titre-bloc">{CHAPITRES[c.chapitre].nom}</h2>
-              {c.lignes.length ? <ul>{c.lignes.map((l) => <Ligne key={l.sorte} l={l} avant={avant} />)}</ul> : <p className="muted small">None in this account.</p>}
-            </section>
-          ))}</div>
+          <div className="carte reprise-bilan"><ul>{b.chapitres.flatMap((c) => (c.lignes.length ? c.lignes.map((l) => <Ligne key={l.sorte} l={l} avant={avant} />)
+            : [<li key={c.chapitre}><span>{CHAPITRES[c.chapitre].nom}</span><small>None in this account</small></li>]))}</ul></div>
         </>
       ) : actif === 'check' ? (
         points === 0 ? <div className="carte vide"><b>Nothing to check</b>Everything that was read {avant ? 'can come over as it is' : 'came over as it was'}.</div> : (
-          <div className="reprise-cartes">
-            {b.refus.length ? <section className="carte"><h2 className="titre-bloc">Parts systeme.io didn’t show</h2><div className="reprise-point"><b>{b.refus.join(', ')}</b><p>Check what this key can read in systeme.io, then import again.</p></div></section> : null}
-            {b.manques.map((c) => <section key={c.chapitre} className="carte"><h2 className="titre-bloc">{CHAPITRES[c.chapitre].nom}</h2>{c.manques.map((m) => <Point key={m.code} m={m} />)}</section>)}
-          </div>
+          <>
+            {b.refus.length ? <p className="message info reprise-mot">systeme.io didn’t show these parts: {b.refus.join(', ')}. Check what this key can read there, then import again.</p> : null}
+            {b.manques.length > 1 ? <Onglets base={base} extra="onglet=check" param="r" actif={ouverte.chapitre} onglets={b.manques.map((c) => ({ id: c.chapitre, label: CHAPITRES[c.chapitre].nom, compte: c.manques.length }))} /> : null}
+            {ouverte ? <div className="carte reprise-bilan">{ouverte.manques.map((m) => <Point key={m.code} m={m} />)}</div> : null}
+          </>
         )
       ) : (
-        <div className="reprise-cartes">
-          <section className="carte">{absents.map((a) => <div key={a.titre} className="reprise-point"><b>{a.titre}</b><p>{a.aide}</p></div>)}</section>
+        <div className="carte reprise-bilan">
           {b.fichiers.length ? (
-            <section className="carte"><h2 className="titre-bloc">Files you uploaded there</h2>
-              <div className="reprise-point"><p>Download them before you close your systeme.io account, then add them to their lesson or offer.</p>
-                <ul className="reprise-noms">{b.fichiers.map((f) => <li key={f.url}><a className="lien" href={f.url} target="_blank" rel="noopener noreferrer">{f.nom}</a></li>)}</ul></div></section>
+            <div className="reprise-point"><b>Files you uploaded</b><p>Download them before you close your systeme.io account, then add them to their lesson or offer.</p>
+              <ul className="reprise-noms">{b.fichiers.map((f) => <li key={f.url}><a className="lien" href={f.url} target="_blank" rel="noopener noreferrer">{f.nom}</a></li>)}</ul></div>
           ) : null}
+          {absents.map((a) => <div key={a.titre} className="reprise-point"><b>{a.titre}</b><p>{a.aide}</p></div>)}
         </div>
       )}
       {avant ? null : <PiedCle />}

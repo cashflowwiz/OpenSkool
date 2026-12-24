@@ -94,6 +94,9 @@ export function traduireCours(o: Obj): { data: CoursLu; notes: Note[] } {
   const carnet = new Carnet();
   const description = texteDe(texte(o.description) ?? '');
   if (description.length > 600) carnet.noter('cours_texte');
+  if (o.issueCertificateUponCompletion === true) carnet.noter('cours_certificat');
+  if (o.emailRemindersEnabled === true) carnet.noter('cours_rappel');
+  if (!/^en([-_]|$)/i.test(texte(o.locale) ?? 'en')) carnet.noter('cours_langue');
   return { data: { title: ligne(o.name, 120) || 'Untitled course', description: couper(description, 600), image: estObj(o.image) ? adresseSure(o.image.url) : null, url: texte(o.coursePublicUrl) }, notes: carnet.notes() };
 }
 export interface ModuleLu { id: string; title: string; position: number; lecons: { id: string; title: string; position: number; delai: boolean }[] }
@@ -184,6 +187,7 @@ export function traduireNumerique(o: Obj, id: string, fichiers: Map<string, { na
   }
   const prix = objets(o.pricePlans).flatMap((p) => { const pid = ident(p.id); return pid ? [{ id: `${id}-${pid}`, plan: pid, ...traduirePrix(p) }] : []; });
   if (!prix.length) carnet.noter('produit_sans_prix');
+  if (ident(o.confirmationEmailId)) carnet.noter('produit_mail');
   return { data: { name: ligne(o.name, 120) || 'Untitled product', description: '', kind: 'digital', cours: [...cours], tags: [...tags], files: [...files.values()].slice(0, 50) }, prix, notes: carnet.notes() };
 }
 
@@ -191,11 +195,11 @@ export function traduireNumerique(o: Obj, id: string, fichiers: Map<string, { na
 export function traduirePhysique(o: Obj, id: string): { data: ProduitLu; prix: PrixDeProduit[]; notes: Note[] } {
   const carnet = new Carnet();
   if (o.limitStock === true || (entier(o.weight) ?? 0) > 0 || o.shippingFeesDisabled === false) carnet.noter('produit_stock');
-  if (Array.isArray(o.images) && o.images.length) carnet.noter('produit_image');
   // Un prix sans formule : le montant du produit, payé en une fois.
   const simple = (montant: unknown): Obj => ({ type: 'one_shot', amount: montant, currency: o.currency, name: '' });
   const base = estObj(o.pricePlan) ? o.pricePlan : simple(o.price);
   const versions = objets(o.productVariants);
+  if ((Array.isArray(o.images) && o.images.length) || versions.some((v) => ident(v.imageId))) carnet.noter('produit_image');
   const prix = versions.length ? versions.flatMap((v) => {
     const vid = ident(v.id);
     const nom = couper(objets(v.productOptionValues).map((x) => ligne(x.value, 40)).filter(Boolean).join(' / ') || ligne(v.sku, 80), 80);
@@ -229,6 +233,17 @@ export function butDuTunnel(types: string[]): But {
   if (types.some((t) => t === 'offer-form' || t === 'upsell' || t === 'downsell')) return 'sell';
   if (types.some((t) => t.startsWith('webinar'))) return 'webinar';
   return types.some((t) => t === 'squeeze') ? 'audience' : 'custom';
+}
+// Les moyens de paiement d'une page de commande, par leur début. La carte et ses raccourcis (Apple Pay, Google Pay) existent ici.
+const MOYENS: [string, string | null][] = [
+  ['stripe:card', null], ['stripe:applepay', null], ['stripe:googlepay', null], ['sandbox', null], ['stripe:ideal', 'iDEAL'], ['stripe:bancontact', 'Bancontact'], ['stripe:klarna', 'Klarna'],
+  ['stripe:multibanco', 'Multibanco'], ['stripe:mbway', 'MB WAY'], ['paypal', 'PayPal'], ['mollie', 'Mollie'], ['gocardless', 'GoCardless'], ['mercadopago', 'Mercado Pago'], ['razorpay', 'Razorpay'],
+  ['flutterwave', 'Flutterwave'], ['xendit', 'Xendit'], ['paystack', 'Paystack'], ['dlocal', 'dLocal'], ['square', 'Square'], ['secure-and-pay', 'Secure and Pay'], ['cash-on-delivery', 'Cash on delivery'],
+];
+/** Ceux qui n'existent pas ici, en clair. Un nouveau venu se montre sous le nom que lui donne systeme.io. */
+export function moyensPerdus(v: unknown): string[] {
+  const noms = (Array.isArray(v) ? v : []).flatMap((m) => { const t = texte(m); if (!t) return []; const connu = MOYENS.find(([debut]) => t.startsWith(debut)); return connu ? connu[1] ?? [] : [t]; });
+  return [...new Set(noms)];
 }
 export interface PrixConnu { id: string; plan: string | null; devise: string }
 /** Ce que vend une étape : les prix que montrait sa page, sinon ceux du produit ; et ses produits ajoutés en option. */

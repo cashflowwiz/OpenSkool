@@ -7,6 +7,7 @@ import { ecrireOutils } from '../src/lib/outils';
 import { changerStatutEmail, contactParEmail, effacerContact, enregistrerContact, retirerTag, tagsDuContact } from '../src/lib/studio/contacts';
 import { avancer, commencer, confirmer, continuer, dernierPassage, interrompre, lePassage, type Passage } from '../src/lib/studio/reprise/moteur';
 import { avancement, bilan, type Bilan } from '../src/lib/studio/reprise/bilan';
+import { accueilRepris, remplacante } from '../src/lib/studio/reprise/liens';
 import { LISTE_CHAPITRES, phrase, type Chapitre } from '../src/lib/studio/reprise/phrases';
 import { executerTaches } from '../src/lib/studio/taches';
 import { enregistrerBrouillon, lireEtape, lireEtapes, prixDeEtape } from '../src/lib/studio/tunnels/etapes';
@@ -112,6 +113,7 @@ test('une formation arrive hors ligne, dans l\'ordre, avec ses élèves', async 
   assert.deepEqual(eleves.map((e) => [e.email, e.name, e.email_notifications]), [['ana@example.com', 'Anna Reed', true], ['ben@example.com', 'Ben', false]], 'ni accès partiel, ni accès fermé, ni formation absente');
   const c = codes(premier.fin);
   assert.deepEqual([c.lecon_delai, c.acces_partiel, c.acces_ferme, c.acces_sans_cours], [1, 1, 1, 1]);
+  assert.deepEqual([c.cours_certificat, c.cours_rappel, c.cours_langue], [1, 1, 1], 'ce que la formation faisait de plus là-bas');
 });
 
 test('les produits, leurs prix et leurs codes', async () => {
@@ -128,7 +130,7 @@ test('les produits, leurs prix et leurs codes', async () => {
   // Un code que nulle page n'acceptait vaudrait ici pour toutes les offres : il naît éteint. Un code éteint le reste.
   assert.equal(await n('coupons', `code in ('NOWHERE','OLD5') and archived_at is not null`), 2);
   const c = codes(premier.fin);
-  assert.deepEqual([c.code_forme, c.code_detache, c.prix_detache, c.prix_devise, c.produit_communaute, c.produit_stock], [1, 1, 1, 1, 1, 1]);
+  assert.deepEqual([c.code_forme, c.code_detache, c.prix_detache, c.prix_devise, c.produit_communaute, c.produit_stock, c.produit_mail], [1, 1, 1, 1, 1, 1, 1]);
 });
 
 test('un tunnel arrive hors ligne, avec ses pages, ses prix et ses liens', async () => {
@@ -160,6 +162,27 @@ test('un tunnel arrive hors ligne, avec ses pages, ses prix et ses liens', async
   assert.deepEqual((await etapesDe(w.id)).map((e) => [e.kind, e.page.blocks.length > 0]), [['optin', true], ['page', true]]);
   const c = codes(premier.fin);
   assert.deepEqual([c.page_illisible, c.page_type, c.element, c.ajout_perdu], [1, 1, 1, 1]);
+  const moyens = premier.fin.manques.flatMap((x) => x.manques).find((m) => m.code === 'commande_moyens')!;
+  assert.deepEqual(moyens.details, [{ texte: 'Photo funnel · Order form · Klarna, PayPal, new-one', lien: `/studio/tunnels/${t.id}/etapes/${etapes[3].id}` }], 'les moyens de payer qui n\'existent pas ici');
+});
+
+test('les anciens liens mènent aux nouvelles pages, sur le domaine que la personne a gardé', async () => {
+  const ici = '/f/photo-funnel/free-guide';
+  assert.deepEqual(await Promise.all(['/free-guide', '/free-guide/', '/school/course/photo-basics', '/12ab34cd-f18f5ca3-719ea6ee'].map(remplacante)), [ici, ici, '/p/photo-basics', '/f/photo-funnel/order-form']);
+  assert.deepEqual(await Promise.all(['/', '/free', '/free-guide/more', '//photo.example.com/free-guide', '/%E0%A4%A'].map(remplacante)), [null, null, null, null, null]);
+  // Une page qui s'ouvrait à la racine du domaine y reste, dès que ce domaine est celui du site et qu'elle est publiée.
+  const site = process.env.SITE_URL, etape = (await one<{ id: string }>(`select s.id from funnel_steps s join funnels f on f.id = s.funnel_id where f.slug = 'photo-funnel' and s.slug = 'free-guide'`))!.id;
+  const adresse = (url: string) => q(`update import_items set data = data || jsonb_build_object('url', $2::text) where kind = 'step' and local_id = $1`, [etape, url]);
+  const publier = (oui: boolean) => q(`update funnel_steps set published = $2 where id = $1`, [etape, oui]);
+  await adresse('https://www.photo.example.com/');
+  await publier(true);
+  assert.equal(await accueilRepris(), null, 'le site répond encore ailleurs');
+  process.env.SITE_URL = 'https://photo.example.com';
+  assert.equal(await accueilRepris(), ici);
+  await publier(false);
+  assert.equal(await accueilRepris(), null, 'une page hors ligne ne ferme pas la racine');
+  process.env.SITE_URL = site;
+  await adresse('https://photo.example.com/free-guide');
 });
 
 test('les campagnes, le brouillon et les règles, sans que rien ne parte', async () => {
@@ -182,7 +205,7 @@ test('les campagnes, le brouillon et les règles, sans que rien ne parte', async
   assert.equal(await n('automation_runs'), 0);
   assert.equal(await n('jobs', `kind <> 'reprise.avancer' and done_at is null and kind not like 'evenement.%'`), 0);
   const c = codes(premier.fin);
-  assert.deepEqual([c.mail_champ, c.mail_visuel, c.mail_envoye, c.regle_declencheur, c.regle_action, c.regle_cible], [1, 1, 1, 1, 1, 1]);
+  assert.deepEqual([c.mail_champ, c.mail_visuel, c.mail_envoye, c.mail_prevu, c.regle_declencheur, c.regle_action, c.regle_cible], [1, 1, 1, 1, 1, 1, 1]);
 });
 
 test('rien ne s\'écrit chez systeme.io, et la clé ne se montre nulle part', async () => {

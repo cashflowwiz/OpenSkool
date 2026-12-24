@@ -10,7 +10,7 @@ import { etatDeLaPage, traduirePage, type ReglagesPage } from './page';
 import { Carnet, type Note } from './phrases';
 import { oublierSupprimes, prevoir } from './prevoir';
 import {
-  CHAMPS_OFFICE, cleDeChamp, couper, genreEtape, messageDe, personnel, traduireAcces, traduireAction, traduireCode, traduireContact, traduireCours, traduireDeclencheurs, traduireMail,
+  CHAMPS_OFFICE, cleDeChamp, couper, genreEtape, messageDe, moyensPerdus, personnel, traduireAcces, traduireAction, traduireCode, traduireContact, traduireCours, traduireDeclencheurs, traduireMail,
   traduireModules, traduireNumerique, traduirePhysique, traduireRythme, type ActionLue, type Champs, type RegleLue,
 } from './traduire';
 
@@ -170,6 +170,8 @@ const uneEtape = (x: Contexte) => detail(x, 'step', async (id, l) => {
     e.produit = produitDe(offre);
     e.codes = (Array.isArray(offre.coupons) ? offre.coupons : []).map(ident).filter((v): v is string => v !== null);
     if (typeof offre.saleLimit === 'number' && offre.saleLimit > 0) carnet.noter('limite_vente', String(offre.saleLimit));
+    const moyens = genre === 'checkout' && estObj(offre.saleSettings) ? moyensPerdus(offre.saleSettings.paymentMethods) : [];
+    if (moyens.length) carnet.noter('commande_moyens', moyens.join(', '));
     for (const b of (Array.isArray(offre.bumps) ? offre.bumps : []).map(ident).filter(Boolean).slice(0, 10)) {
       const p = await lireUn(x.cle, `/payment/offers/${b}`).then(produitDe, (err: unknown) => { if (introuvable(err)) return null; throw err; });
       if (p) e.options.push(p); else carnet.noter('ajout_perdu');
@@ -234,8 +236,11 @@ const uneLettre = (x: Contexte) => detail(x, 'newsletter', async (id, l) => {
   const m = traduireMail(o.content, await champsDuCompte(x.id));
   const vers = async (quoi: string) => (await lireTout(x.cle, `/mailing/newsletters/${id}/${quoi}-tags`)).map((t) => ident(t.id)).filter(Boolean);
   const data = { ...m.data, inclure: await vers('included'), exclure: await vers('excluded') };
+  // Prévue là-bas, elle partira de là-bas : ici, ce n'est qu'un brouillon.
+  const prevue = await lire(x.cle, `/mailing/newsletters/${id}/schedule`).catch((e: unknown) => { if (introuvable(e)) return null; throw e; });
+  const notes: Note[] = estObj(prevue) && texte(prevue.scheduledAt) ? [{ c: 'mail_prevu' }, ...m.notes] : m.notes;
   await garder(x, l, imagesDuTexte(m.data.body_md));
-  await poser(x.id, [{ kind: 'newsletter', id, position: l.position, name: m.data.subject, data, notes: m.notes }]);
+  await poser(x.id, [{ kind: 'newsletter', id, position: l.position, name: m.data.subject, data, notes }]);
 });
 
 // ── Règles ──────────────────────────────────────────────────────────────────────────────────────────────────

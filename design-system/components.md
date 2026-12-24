@@ -181,8 +181,8 @@ what it is doing, how far it is, and "You can close this page, it keeps going." 
 
 - The end isn't known yet: numbers that grow, no bar. It is known: "120 of 340" and a bar (`fill` track, `tint` fill, 6px).
 - The button that stops it is quiet, at the bottom right, and asks to confirm in place.
-- It ends on a report in tabs: what is here, what to check, what stayed behind. Each thing to check says what to do, and links
-  to the place to do it.
+- It ends on a report in tabs: what is here, what to check, what stayed behind. Each tab holds one card. What to check has a
+  sub-tab per part of the account, and each thing says what to do and links to the place to do it.
 
 ## Empty state
 

@@ -52,12 +52,13 @@ export const LONG = `Came from the ${'very '.repeat(12)}long tag name`;
 export interface Compte { listes: Record<string, O[]>; fiches: Record<string, O>; pages: Record<string, string>; images: Record<string, Buffer | 'absente' | 'distante'> }
 
 export function compteEssai(): Compte {
-  const cours = { id: 11, name: 'Photo basics', description: '<p>Learn to <b>shoot</b>.</p>', path: 'photo-basics', image: { dataFileId: 1, url: PHOTO }, coursePublicUrl: 'https://photo.example.com/school/course/photo-basics' };
+  const cours = { id: 11, name: 'Photo basics', description: '<p>Learn to <b>shoot</b>.</p>', path: 'photo-basics', image: { dataFileId: 1, url: PHOTO }, coursePublicUrl: 'https://photo.example.com/school/course/photo-basics',
+    locale: 'fr', issueCertificateUponCompletion: true, emailRemindersEnabled: true };
   const numerique = { id: 21, name: 'Photo course', source: 'digital-store', resources: [
     { type: 'membership_course', courseId: 11, enrollmentAccessType: 'full_access' }, { type: 'systemeio_tag', value: '2' }, { type: 'downloadable_file', dataFileId: 902 },
   ], pricePlans: [formule(31, { name: 'One payment' }), formule(32, { name: 'Monthly', type: 'subscription', amount: 900, recurringOptions: { trialPeriod: 7, trialInterval: 'day', interval: 'month', intervalCount: 1, limitOfPayments: null } }),
     formule(33, { name: 'Three payments', type: 'limited_subscription', amount: 2000, recurringOptions: { trialPeriod: 0, trialInterval: 'day', interval: 'month', intervalCount: 1, limitOfPayments: 3 } })] };
-  const passe = { id: 22, name: 'Community pass', source: 'digital-store', resources: [{ type: 'community_access', value: '5' }], pricePlans: [formule(34, { currency: 'xof' })] };
+  const passe = { id: 22, name: 'Community pass', source: 'digital-store', confirmationEmailId: 131, resources: [{ type: 'community_access', value: '5' }], pricePlans: [formule(34, { currency: 'xof' })] };
   const tirage = { id: 41, name: 'Print', description: 'A print.', currency: 'usd', price: 2500, limitStock: true, stock: 5, weight: 0, shippingFeesDisabled: true, images: [], pricePlan: formule(35, { amount: 2500 }),
     productVariants: [{ id: 'b1f0-small', sku: 'S', price: 2500, pricePlan: formule(35, { amount: 2500 }), productOptionValues: [{ value: 'Small' }] }, { id: 'b1f0-large', sku: 'L', price: 3500, pricePlan: formule(36, { amount: 3500 }), productOptionValues: [{ value: 'Large' }] }] };
   const etapes = [
@@ -113,14 +114,15 @@ export function compteEssai(): Compte {
     },
     fiches: {
       '/school/courses/11': cours,
-      '/school/courses/12': { id: 12, name: 'Coming soon', description: null, path: 'coming-soon', image: null, coursePublicUrl: 'https://photo.example.com/school/course/coming-soon' },
+      '/school/courses/12': { id: 12, name: 'Coming soon', description: null, path: 'coming-soon', image: null, locale: 'en_US', issueCertificateUponCompletion: false, emailRemindersEnabled: false, coursePublicUrl: 'https://photo.example.com/school/course/coming-soon' },
       '/payment/digital-products/21': numerique, '/payment/digital-products/22': passe, '/payment/physical-products/41': tirage,
-      '/payment/offers/61': { id: 61, digitalProductId: 21, physicalProductId: null, bumps: [62, 63], coupons: [51], saleLimit: null },
+      '/payment/offers/61': { id: 61, digitalProductId: 21, physicalProductId: null, bumps: [62, 63], coupons: [51], saleLimit: null, saleSettings: { paymentMethods: ['stripe:card', 'stripe:applepay', 'stripe:klarna', 'paypal-rest', 'paypal-soap', 'new-one'] } },
       '/payment/offers/62': { id: 62, digitalProductId: null, physicalProductId: 41, bumps: [], coupons: [], saleLimit: null },
       '/payment/offers/63': { id: 63, digitalProductId: 22, physicalProductId: null, bumps: [], coupons: [], saleLimit: null },
       '/mailing/campaign-steps/101': { id: 101, content: contenu('Hello {first_name}', `<p>Welcome! <a href="https://photo.example.com/the-course">See the course</a></p><p><img src="${PHOTO}" alt="Camera"></p>`), state: { isActive: true, position: 1 }, activation: { afterStepId: null, delay: { value: 0, unit: 'day' }, sendAtLocalTime: null, skipWeekdays: [] } },
       '/mailing/campaign-steps/102': { id: 102, content: contenu('Day two', '<p>Still here?</p>', 'visual'), state: { isActive: false, position: 2 }, activation: { afterStepId: 101, delay: { value: 1, unit: 'day' }, sendAtLocalTime: '09:00', skipWeekdays: ['saturday', 'sunday'] } },
       '/mailing/newsletters/111': { id: 111, content: contenu('Spring news', '<p>It is spring, {nickname}.</p>'), state: { isSent: false } },
+      '/mailing/newsletters/111/schedule': { scheduledAt: '2027-03-20T09:00:00+00:00' },
       '/mailing/automation-emails/131': { id: 131, content: contenu('Your guide', '<p>Here it is.</p>') },
       '/automation/rules/121': regle(121, [{ type: 'tag_added', details: { tagId: 1 } }], [{ type: 'subscribe_to_campaign', details: { campaignId: 91 } }, { type: 'add_tag', details: { tagId: 2 } }]),
       '/automation/rules/122': regle(122, [{ type: 'form_subscribed', details: { funnelStepId: 81 } }], [{ type: 'send_email', details: { automationEmailId: 131 } }]),

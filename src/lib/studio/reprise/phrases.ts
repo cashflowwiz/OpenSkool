@@ -32,6 +32,9 @@ const PHRASES = {
   lecon_delai: { chapitre: 'courses', titre: 'Lessons that opened some days after the one before', aide: 'Here, a lesson opens as soon as you publish it.' },
   cours_image: { chapitre: 'courses', titre: 'Course images that couldn’t be copied', aide: 'Add the image again in the course.' },
   cours_texte: { chapitre: 'courses', titre: 'Course descriptions over 600 characters', aide: 'The end of the text is cut.' },
+  cours_certificat: { chapitre: 'courses', titre: 'Courses that gave a certificate', aide: 'There are no certificates here.' },
+  cours_rappel: { chapitre: 'courses', titre: 'Courses that sent reminders to students', aide: 'Here, an automation can do it: start it with “Got access to a course”, then add a wait and an email.' },
+  cours_langue: { chapitre: 'courses', titre: 'Courses whose screens weren’t in English', aide: 'Here, the screens around your lessons are in English. What you write stays in your language.' },
   acces_partiel: { chapitre: 'courses', titre: 'People who had part of a course', aide: 'systeme.io doesn’t say which modules they had, so nothing opens for them. Give them access from Admin › Members.' },
   acces_progressif: { chapitre: 'courses', titre: 'People who received a course little by little', aide: 'Here, they get every lesson you publish.' },
   acces_ferme: { chapitre: 'courses', titre: 'Enrollments that were turned off', aide: 'Nothing opens for these people.' },
@@ -53,6 +56,7 @@ const PHRASES = {
   produit_rendezvous: { chapitre: 'products', titre: 'Products that included a booking', aide: 'There’s no booking calendar here. Put your booking link on the thank-you page.' },
   produit_fichier: { chapitre: 'products', titre: 'Files still stored at systeme.io', aide: 'Buyers can download them while your systeme.io account is open. Store them elsewhere, then change the link in the offer.' },
   produit_fichier_absent: { chapitre: 'products', titre: 'Files that couldn’t be found', aide: 'Add the link of the file in the offer.' },
+  produit_mail: { chapitre: 'products', titre: 'Products with a confirmation email', aide: 'Here, buyers get a receipt with a link to what they bought. To send a message of your own, start an automation with “Offer purchased”.' },
   produit_stock: { chapitre: 'products', titre: 'Stock and shipping fees', aide: 'The order form asks for the shipping address, but doesn’t count the stock or add shipping fees.' },
   produit_image: { chapitre: 'products', titre: 'Product images', aide: 'systeme.io gives their number, not the images. Add them to your pages.' },
   code_forme: { chapitre: 'products', titre: 'Codes with characters that aren’t allowed here', aide: 'A code has 2 to 40 letters, numbers, hyphens or underscores. Create these again.' },
@@ -89,12 +93,14 @@ const PHRASES = {
   rebours_fin: { chapitre: 'funnels', titre: 'Countdowns that open another page at the end', aide: 'Here, they stop at zero. Choose the step to open in the countdown.' },
   commande_prix: { chapitre: 'funnels', titre: 'Order pages without a price', aide: 'Choose the price in the step’s settings before you publish it.' },
   commande_devises: { chapitre: 'funnels', titre: 'Order pages with more than one currency', aide: 'An order form here sells in one currency. Only the first one is kept.' },
+  commande_moyens: { chapitre: 'funnels', titre: 'Ways to pay that don’t exist here', aide: 'Here, customers pay by card, with Stripe or Whop.' },
   ajout_perdu: { chapitre: 'funnels', titre: 'Add-ons that couldn’t be attached', aide: 'Add them again in the step’s settings.' },
   limite_vente: { chapitre: 'funnels', titre: 'Order pages with a sales limit', aide: 'Set the limit in the offer.' },
 
   // E-mails
   mail_visuel: { chapitre: 'emails', titre: 'Emails made with the visual editor', aide: 'The text, links and images come over, without the layout. Read them before you send.' },
   mail_vide: { chapitre: 'emails', titre: 'Emails without any text', aide: 'Their subject comes over. Write the message before you turn them on.' },
+  mail_prevu: { chapitre: 'emails', titre: 'Newsletters with a sending date', aide: 'systeme.io still sends them on that date. Cancel them there before you send them from here.' },
   mail_envoye: { chapitre: 'emails', titre: 'Newsletters already sent', aide: 'They stay at systeme.io.' },
   mail_champ: { chapitre: 'emails', titre: 'Personal details that don’t exist here', aide: 'The text still shows them in curly braces. Replace them before you send.' },
 
@@ -141,13 +147,16 @@ export const PARTIES: Record<string, string> = {
   funnels: 'Funnels', pages: 'Pages', campaigns: 'Campaigns', newsletters: 'Newsletters', rules: 'Automation rules',
 };
 
-// Ce que systeme.io garde pour lui, quel que soit le compte.
+// Ce qui reste chez systeme.io, quel que soit le compte.
 export const ABSENTS: { chapitre: Chapitre | null; titre: string; aide: string }[] = [
   { chapitre: 'courses', titre: 'What’s inside each lesson', aide: 'systeme.io doesn’t say which text or video goes with which lesson. Every lesson comes with its title: open it, then add its video and its text.' },
   { chapitre: 'courses', titre: 'Students’ progress', aide: 'Everyone starts with no finished lesson.' },
   { chapitre: 'products', titre: 'Past orders and invoices', aide: 'Download them from systeme.io before you close your account.' },
   { chapitre: 'products', titre: 'Subscriptions that are running', aide: 'Look in your Stripe account. The ones you find there can open your course here from their next payment: enter their Stripe product ID in the course. Ask the other customers to subscribe again here, then cancel there.' },
+  { chapitre: 'funnels', titre: 'Your domain name', aide: 'It still opens your pages at systeme.io. Once you connect it to this site, the links to your old pages open the new ones.' },
+  { chapitre: 'emails', titre: 'The name and address your emails come from', aide: 'Set yours in Settings › Sender before you send.' },
   { chapitre: 'emails', titre: 'People in the middle of a campaign', aide: 'systeme.io doesn’t say who is in it. The sequence comes with nobody in it.' },
   { chapitre: 'rules', titre: 'Workflows', aide: 'Only simple rules can be read. Build workflows again in Automations.' },
-  { chapitre: null, titre: 'Community posts, blog articles, affiliates and bookings', aide: 'They stay at systeme.io.' },
+  { chapitre: null, titre: 'Community posts, lesson comments, blog articles, affiliates, bookings and statistics', aide: 'They stay at systeme.io.' },
+  { chapitre: null, titre: 'Connections with other tools', aide: 'Zapier, webhooks and other apps stay connected to systeme.io. Set them up again here.' },
 ];

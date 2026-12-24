@@ -4,6 +4,10 @@ Everything published on GitHub, the latest first. OpenFunnel and OpenSkool are t
 
 ## 2026-12-24
 
+### Your old links open your new pages
+- Connect the domain you had at systeme.io to your OpenFunnel site, and the links to your old pages open the ones you brought over.
+- The import's report now has a tab for each part of your account, and says more about what's left for you: certificates, reminders to students, ways to pay, and newsletters that systeme.io would still send.
+
 ### Pages from systeme.io look more like the originals
 - They keep their columns, their widths and the size of their images. Small tables and numbered lists come over, and a countdown to a date keeps that date.
 
