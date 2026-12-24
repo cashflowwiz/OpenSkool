@@ -6,9 +6,13 @@ Everything published on GitHub, the latest first. OpenFunnel and OpenSkool are t
 
 ### Imports no longer guess who wants your emails
 - If systeme.io doesn't clearly say whether a person unsubscribed, or if a contact file gives them a status OpenFunnel doesn't know, they get no newsletter and no sequence until they sign up again.
+- If systeme.io or a contact file says a person never confirmed their address, a free order placed with it no longer signs them up for your emails.
 - Contact files from more tools are understood: an unsubscribe column can hold a date or a reason, and a column about texts no longer counts for emails.
 - When systeme.io gives a price, a coupon code or an email's delay in a way OpenFunnel can't read, it's left out or turned off, and the report names it.
 - A part of your systeme.io account that can't be read no longer looks empty in the report.
+
+### Deleting a contact
+- The name and the shipping address they typed at the checkout are erased too. Only the country stays on their orders.
 
 ### Your communities come over from systeme.io
 - The import brings them with their members. Each one becomes a course without lessons, which lets its members into the community of your site.

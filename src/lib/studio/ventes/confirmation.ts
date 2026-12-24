@@ -143,15 +143,16 @@ export async function livrerVente(saleId: string): Promise<void> {
   if (await one(`select 1 from sale_items where sale_id = $1 and status in ('paid','refunded') and delivered_at is null`, [saleId])) throw new Error('Delivery still in progress.');
 }
 
-// La commande est payée : le nom tapé complète le contact, et un contact né de ce bon de commande reçoit les e-mails
-// comme après une inscription. Une adresse en attente de sa confirmation n'est levée que par un vrai moyen de paiement.
+// La commande est payée : le nom tapé complète le contact, et un contact né d'un bon de commande reçoit les e-mails comme
+// après une inscription. Une adresse en attente venue d'ailleurs (formulaire à confirmer, import, affilié) n'est levée que
+// par un vrai moyen de paiement : n'importe qui peut taper l'adresse d'un autre dans une commande gratuite.
 async function completerAcheteur(saleId: string, carte: boolean): Promise<void> {
   const c = await one<{ contact_id: string; email: string; buyer: { first_name?: string; last_name?: string } | null }>(
     `select s.contact_id, k.email, c.buyer from sales s join contacts k on k.id = s.contact_id join checkouts c on c.sale_id = s.id where s.id = $1`, [saleId]);
   if (!c) return;
   if (c.buyer) await enregistrerContact({ email: c.email, first_name: c.buyer.first_name, last_name: c.buyer.last_name });
   await q(`update contacts set email_status = 'active', updated_at = now() where id = $1 and email_status = 'unconfirmed'
-             and ($2 or not exists (select 1 from consents where contact_id = $1))`, [c.contact_id, carte]);
+             and ($2 or (exists (select 1 from checkouts where contact_id = $1 and buyer ? 'nouveau') and not exists (select 1 from consents where contact_id = $1)))`, [c.contact_id, carte]);
 }
 
 async function livrerLigne(id: string): Promise<void> {

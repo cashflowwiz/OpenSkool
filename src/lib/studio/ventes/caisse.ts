@@ -125,7 +125,7 @@ export async function passerCommande(d: Commande, v: Visiteur): Promise<Issue> {
     email, first_name: prenom, last_name: nom, source: etape.name, source_url: etape.chemin, touch: v.touch, affiliate_id: v.affilieId, unconfirmed: true,
   })).contact;
 
-  const ouverte = await ouvrir({ d, etape, contact, affilie: v.affilieId ?? contact.affiliate_id, actif, prenom, nom, adresse, offresSuivantes: suites.existe });
+  const ouverte = await ouvrir({ d, etape, contact, nouveau: !connu, affilie: v.affilieId ?? contact.affiliate_id, actif, prenom, nom, adresse, offresSuivantes: suites.existe });
   if ('attente' in ouverte) return (await memeFormulaire(d)) ?? refus('This payment didn’t go through. Try again.');
   if ('erreur' in ouverte) return ouverte;
   const { caisseId, saleId, tentative, calcul, accord } = ouverte;
@@ -213,7 +213,7 @@ async function liberer(caisseId: string): Promise<void> {
 }
 
 interface Ouverture {
-  d: Commande; etape: { id: string; funnel_id: string; prix: PrixEtape[] }; contact: Contact; affilie: string | null;
+  d: Commande; etape: { id: string; funnel_id: string; prix: PrixEtape[] }; contact: Contact; nouveau: boolean; affilie: string | null;
   actif: { id: IdFournisseur; test: boolean }; prenom: string; nom: string; adresse: Adresse | null; offresSuivantes: boolean;
 }
 
@@ -244,7 +244,8 @@ async function ouvrir(o: Ouverture): Promise<{ caisseId: string; saleId: string;
     if (calcul.total_cents !== d.total) return { ok: false as const, erreur: `The total is now ${montant(calcul.total_cents, calcul.devise)}. Check your order and try again.`, recharger: true };
 
     const accord = phraseAccord(calcul, { offresSuivantes: o.offresSuivantes, fuseau: fuseau() });
-    const acheteur = JSON.stringify({ first_name: o.prenom, last_name: o.nom });
+    // « nouveau » : le contact est né de ce bon de commande (confirmation.ts). Il le reste quand le même formulaire repart.
+    const acheteur = JSON.stringify({ first_name: o.prenom, last_name: o.nom, ...(o.nouveau ? { nouveau: true } : {}) });
     const livraison = o.adresse ? JSON.stringify(o.adresse) : null;
     const fin = minutes(RESERVATION_MIN).toISOString();
     let saleId = avant?.sale_id, caisseId = avant?.id, tentative = 1;
@@ -253,7 +254,7 @@ async function ouvrir(o: Ouverture): Promise<{ caisseId: string; saleId: string;
         [saleId, contact.id, calcul.devise, actif.id, actif.test, o.affilie, choix.couponId, livraison, fin]);
       [{ attempt: tentative }] = await t<{ attempt: number }>(
         `update checkouts set contact_id = $2, provider = $3, test = $4, affiliate_id = $5, coupon_id = $6, attempt = attempt + 1, busy_until = now() + interval '90 seconds',
-           agreement = $7, agreed_at = now(), buyer = $8::text::jsonb, session_ref = null, session_url = null where id = $1 returning attempt`,
+           agreement = $7, agreed_at = now(), buyer = $8::text::jsonb || case when contact_id = $2 and buyer ? 'nouveau' then '{"nouveau": true}'::jsonb else '{}'::jsonb end, session_ref = null, session_url = null where id = $1 returning attempt`,
         [caisseId, contact.id, actif.id, actif.test, o.affilie, choix.couponId, accord || null, acheteur]);
       await t(`delete from sale_items where sale_id = $1 and status <> 'paid'`, [saleId]);
     } else {

@@ -25,6 +25,8 @@ import { finaliserSession } from '../src/lib/studio/ventes/caisse';
 import { ajouterPrix, creerOffre, ecrireCoupon, lireDons, lireOffre, lirePrix, listeCoupons, modifierPrix, prixDeLOffre } from '../src/lib/studio/ventes/catalogue';
 import { chercherAbonnements, chercherVentes, debitsDeFiche, lireFiche, resumeVentes } from '../src/lib/studio/ventes/liste';
 import { ecrireCsv } from '../src/lib/studio/contacts-outils/csv';
+import { importerContacts } from '../src/lib/studio/contacts-outils/import';
+import { effacerContact } from '../src/lib/studio/contacts';
 
 // ── Le calcul ───────────────────────────────────────────────────────────────────────────────────────────────
 const prix = (o: Partial<PrixVente> = {}): PrixVente => ({ id: randomUUID(), offer_id: 'o1', offre: 'Course', label: '', type: 'one_time', amount_cents: 10000, currency: 'USD', interval: null, interval_count: 1, installments: null, trial_days: 0, setup_fee_cents: 0, ...o });
@@ -303,6 +305,32 @@ test('première commande gratuite, sans carte : l\'offre suivante passe par la p
   assert.ok((await payerLigneEssai(ligne, caisse, 'ok')).ok);
   assert.ok((await payerLigneEssai(ligne, caisse, 'ok')).ok);
   assert.deepEqual((await debits(caisse.sale_id)).map((d) => d.amount_cents), [10000]);
+});
+
+test('une commande gratuite n\'abonne que le contact qu\'elle a fait naître', async () => {
+  const etat = async (email: string) => (await one<{ email_status: string }>(`select email_status from contacts where email = $1`, [email]))!.email_status;
+  const gratuit = await prixDe(await offre(), { amount_cents: 0 }), payant = await prixDe(await offre());
+  const m = await tunnel([gratuit]), cher = await tunnel([payant]);
+  const libre = (email: string) => acheter(bon(m, gratuit, 0, { email, carteEssai: undefined }));
+  await libre('free-new@example.com');
+  assert.equal(await etat('free-new@example.com'), 'active');
+  // Né d'une commande dont la carte a été refusée, deux fois sur le même formulaire : c'est toujours lui.
+  const refusee = bon(cher, payant, 10000, { email: 'free-later@example.com', carteEssai: 'refus' });
+  for (let i = 0; i < 2; i++) assert.equal((await passerCommande(refusee, VISITEUR)).ok, false);
+  assert.equal(await etat('free-later@example.com'), 'unconfirmed');
+  await libre('free-later@example.com');
+  assert.equal(await etat('free-later@example.com'), 'active');
+  // Venu d'un fichier, sans accord clair : n'importe qui peut taper son adresse ; une carte, elle, vaut confirmation.
+  await importerContacts('Email,Status\nfree-import@example.com,Pending\nfree-odd@example.com,Archived', {});
+  await libre('free-import@example.com'); await libre('free-odd@example.com');
+  assert.deepEqual([await etat('free-import@example.com'), await etat('free-odd@example.com')], ['unconfirmed', 'unconfirmed']);
+  const { caisse } = await acheter(bon(cher, payant, 10000, { email: 'free-import@example.com' }));
+  assert.equal(await etat('free-import@example.com'), 'active');
+  // Effacée, elle ne laisse ni le nom qu'elle avait tapé ni son adresse de livraison : le pays seul reste sur la commande.
+  await q(`update sales set shipping = '{"line1":"1 Example Street","city":"Paris","zip":"75001","country":"FR"}' where id = $1`, [caisse.sale_id]);
+  await effacerContact(caisse.contact_id);
+  assert.deepEqual([...await q(`select distinct buyer from checkouts where contact_id = $1`, [caisse.contact_id])], [{ buyer: null }]);
+  assert.deepEqual((await one<{ shipping: unknown }>(`select shipping from sales where id = $1`, [caisse.sale_id]))!.shipping, { country: 'FR' });
 });
 
 // ── Remboursements et accès ─────────────────────────────────────────────────────────────────────────────────

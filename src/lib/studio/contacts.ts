@@ -263,6 +263,9 @@ export async function effacerContact(id: string): Promise<void> {
     for (const table of ['events', 'messages_out', 'messages_in', 'contact_tags', 'consents', 'sequence_enrollments', 'automation_runs']) {
       await t(`delete from ${table} where contact_id = $1`, [id]);
     }
+    // Le nom tapé sur le bon de commande et l'adresse de livraison partent aussi ; le pays reste, pour la comptabilité.
+    await t(`update checkouts set buyer = null where contact_id = $1`, [id]);
+    await t(`update sales set shipping = jsonb_build_object('country', shipping->'country') where contact_id = $1 and shipping is not null`, [id]);
     await t(`update contacts set email = 'deleted-' || id || '@deleted.invalid', phone = null, first_name = null, last_name = null, fields = '{}',
                source_url = null, first_touch = null, last_touch = null, user_id = null, email_status = 'unsubscribed', sms_status = 'opted_out',
                deleted_at = now(), updated_at = now() where id = $1`, [id]);
