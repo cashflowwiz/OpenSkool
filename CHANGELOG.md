@@ -24,6 +24,9 @@ Everything published on GitHub, the latest first. OpenFunnel and OpenSkool are t
 - A page about [the six levels of security](https://openfunnel.org/features/security) that protect a site, and answers to the most common questions at the bottom of the home page.
 - The login page now answers the same thing for every address, however many codes are tried. After five wrong codes, it used to give away that an address had an account.
 
+### openfunnel.org
+- The screens of the software can now be seen in eighteen designs. OpenFunnel comes with the first one, and the code is yours to restyle.
+
 ## 2026-12-19
 
 ### Launch from your browser
