@@ -8,7 +8,7 @@ import { montant } from '@/lib/studio/argent';
 import type { Dons } from '@/lib/studio/ventes/acces';
 import { calculer, phraseSuite, type Suite } from '@/lib/studio/ventes/calcul';
 import { caisseCourante, type Caisse } from '@/lib/studio/ventes/jeton';
-import { lireEtapeVente } from '@/lib/studio/ventes/lecture';
+import { bonAvant, lireEtapeVente } from '@/lib/studio/ventes/lecture';
 import './caisse.css';
 
 interface Ligne { id: string; title: string; amount_cents: number; discount_cents: number; plan: Suite | null; grants: Dons; access_active: boolean }
@@ -49,9 +49,9 @@ export default async function RecuCommande({ funnelId, caisse }: { funnelId?: st
   );
 }
 
-/** Dans l'éditeur : ce que verrait l'acheteur de l'offre principale du tunnel. */
-export async function RecuApercu({ funnelId }: { funnelId: string }) {
-  const bon = await one<{ id: string }>(`select id from funnel_steps where funnel_id = $1 and kind = 'checkout' order by published desc, position limit 1`, [funnelId]);
+/** Dans l'éditeur : ce que verrait l'acheteur du bon de commande qui mène à cette page. */
+export async function RecuApercu({ etapeId }: { etapeId: string }) {
+  const bon = await bonAvant(etapeId);
   const p = bon ? (await lireEtapeVente(bon.id))?.prix.find((x) => x.role === 'main') : null;
   if (!p) return <div className="tp-vide">The order shows here after a purchase.</div>;
   return <div className="ve ve-recu"><Commande titre="Order #1" devise={p.currency} code={null} lignes={[{ id: p.id, title: p.offre, amount_cents: calculer([{ prix: p, role: 'main' }], null, new Date()).total_cents, discount_cents: 0, plan: null }]} /></div>;

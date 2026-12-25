@@ -188,6 +188,8 @@ export const ABSENTS: { chapitre: Chapitre | null; titre: string; aide: string }
   { chapitre: 'courses', titre: 'Community posts and topics', aide: 'Your members come over, not what they wrote.' },
   { chapitre: 'products', titre: 'Past orders, invoices and consent records', aide: 'Download them from systeme.io before you close your account.' },
   { chapitre: 'products', titre: 'Subscriptions that are running', aide: 'Look in your Stripe account. The ones you find there can open your course here from their next payment: enter their Stripe product ID in the course. Ask the other customers to subscribe again here, then cancel there.' },
+  { chapitre: 'products', titre: 'Reminders for unfinished orders', aide: 'There are none here.' },
+  { chapitre: 'products', titre: 'The text on your buyers’ card statements', aide: 'Here, it comes from your Stripe or Whop account.' },
   { chapitre: 'products', titre: 'Tags an order page gave to buyers', aide: 'systeme.io only shares the ones a digital product gives. Choose the tags in each offer, or your automations that start with them won’t run.' },
   { chapitre: 'funnels', titre: 'Your domain name', aide: 'It still opens your pages at systeme.io. Once you connect it to this site, the links to your old pages open the new ones.' },
   { chapitre: 'funnels', titre: 'Websites and link in bio pages', aide: 'systeme.io only shares the pages of your funnels. Build the others again in a funnel here.' },

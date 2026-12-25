@@ -1,6 +1,7 @@
 // Ce qu'une étape de tunnel vend, relu en base à chaque affichage et à chaque achat : jamais de prix venu du navigateur.
 import 'server-only';
 import { q, one } from '../../db';
+import { suivante, type EtapeOrdonnee } from '../tunnels/parcours';
 import type { CouponVente, Intervalle, PrixVente } from './calcul';
 import { ventesComptees } from './reglages';
 
@@ -67,15 +68,32 @@ export async function lireEtapeVente(etapeId: string): Promise<EtapeVente | null
   return { id: e.id, kind: e.kind, name: e.name, funnel_id: e.funnel_id, chemin: `/f/${e.tunnel}/${e.slug}`, ouverte: e.ouverte, prix: await prixDeLEtape(e.id) };
 }
 
-// Les pages d'offre qui peuvent suivre le bon de commande : elles décident si la carte doit être gardée, et si une
-// adresse de livraison sera nécessaire.
-export async function offresDuTunnel(funnelId: string): Promise<{ existe: boolean; physique: boolean }> {
-  const r = await one<{ existe: boolean; physique: boolean }>(
-    `select count(*) > 0 as existe, coalesce(bool_or(o.kind = 'physical'), false) as physique
-     from funnel_steps s join step_prices sp on sp.step_id = s.id and sp.role = 'main' join prices p on p.id = sp.price_id join offers o on o.id = p.offer_id
-     where s.funnel_id = $1 and s.kind in ('upsell','downsell') and s.published and p.archived_at is null and o.archived_at is null`, [funnelId]);
-  return { existe: Boolean(r?.existe), physique: Boolean(r?.physique) };
+// Les pages d'offre que l'acheteur peut voir après ce bon de commande : elles décident si la carte doit être gardée, et si
+// une adresse de livraison sera nécessaire. On suit son chemin (tunnels/parcours.ts), dans ses deux réponses, jusqu'au bon
+// de commande suivant : les offres placées avant ce bon, ou après le suivant, suivent un autre achat.
+export async function offresApres(etapeId: string): Promise<{ existe: boolean; physique: boolean }> {
+  const etapes = await q<EtapeOrdonnee & { vend: boolean; physique: boolean }>(
+    `select s.id, s.kind, s.slug, s.published, s.settings, count(o.id) > 0 as vend, coalesce(bool_or(o.kind = 'physical'), false) as physique
+     from funnel_steps c join funnel_steps s on s.funnel_id = c.funnel_id
+       left join step_prices sp on sp.step_id = s.id and sp.role = 'main' left join prices p on p.id = sp.price_id and p.archived_at is null
+       left join offers o on o.id = p.offer_id and o.archived_at is null
+     where c.id = $1 group by s.id order by s.position, s.created_at, s.id`, [etapeId]);
+  const vues = new Map<string, (typeof etapes)[number]>();
+  const suivre = (e: (typeof etapes)[number] | null): void => {
+    if (!e || e.kind === 'checkout' || vues.has(e.id)) return;
+    vues.set(e.id, e);
+    if (e.kind === 'upsell' || e.kind === 'downsell') { suivre(suivante(etapes, e.id, 'yes')); suivre(suivante(etapes, e.id, 'no')); } else suivre(suivante(etapes, e.id));
+  };
+  suivre(suivante(etapes, etapeId));
+  const offres = [...vues.values()].filter((e) => (e.kind === 'upsell' || e.kind === 'downsell') && e.vend);
+  return { existe: offres.length > 0, physique: offres.some((e) => e.physique) };
 }
+
+// Le bon de commande qui mène à cette page (une offre, un merci) : un tunnel peut en avoir plusieurs, c'est le plus proche avant elle.
+export const bonAvant = (etapeId: string) => one<{ id: string; chemin: string; published: boolean }>(
+  `select b.id, '/f/' || f.slug || '/' || b.slug as chemin, b.published
+   from funnel_steps s join funnel_steps b on b.funnel_id = s.funnel_id and b.kind = 'checkout' join funnels f on f.id = s.funnel_id
+   where s.id = $1 order by b.published desc, b.position <= s.position desc, abs(b.position - s.position) limit 1`, [etapeId]);
 
 export const normaliserCode = (v: unknown): string | null => {
   const c = typeof v === 'string' ? v.trim().toUpperCase() : '';

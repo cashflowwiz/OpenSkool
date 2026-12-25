@@ -6,7 +6,7 @@ import { one } from '@/lib/db';
 import { montant } from '@/lib/studio/argent';
 import { calculer, phraseAccord, phrasePrix } from '@/lib/studio/ventes/calcul';
 import { caisseCourante, unClicOuvert } from '@/lib/studio/ventes/jeton';
-import { lireEtapeVente } from '@/lib/studio/ventes/lecture';
+import { bonAvant, lireEtapeVente } from '@/lib/studio/ventes/lecture';
 import FormOffre, { BoutonSuite, type Choix } from './FormOffre';
 import './caisse.css';
 
@@ -25,9 +25,8 @@ export default async function BoutonsOffre({ etapeId, oui, non, apercu = false }
       return <Message><b>This is already in your order.</b><BoutonSuite etapeId={etape.id} /></Message>;
     }
     if (!unClicOuvert(caisse, etape.funnel_id)) {
-      const bon = await one<{ tunnel: string; slug: string }>(
-        `select f.slug as tunnel, s.slug from funnel_steps s join funnels f on f.id = s.funnel_id where s.funnel_id = $1 and s.kind = 'checkout' and s.published order by s.position limit 1`, [etape.funnel_id]);
-      return <Message><b>This offer is only open right after your order.</b>{bon ? <Link className="ve-btn" href={`/f/${bon.tunnel}/${bon.slug}`}>Go to the order form</Link> : null}</Message>;
+      const bon = await bonAvant(etape.id);
+      return <Message><b>This offer is only open right after your order.</b>{bon?.published ? <Link className="ve-btn" href={bon.chemin}>Go to the order form</Link> : null}</Message>;
     }
     if (principaux.filter((p) => !p.epuise && p.currency === caisse.currency).length === 0) return <Message><b>This offer has ended.</b><BoutonSuite etapeId={etape.id} /></Message>;
   }

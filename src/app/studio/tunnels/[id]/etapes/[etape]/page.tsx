@@ -32,7 +32,7 @@ export default async function EditerPage({ params }: P) {
       champs={champs} prix={prix} prixChoisi={choisis.some((c) => c.role === 'main' && prix.some((p) => p.id === c.price_id))} delaiJours={t.settings?.deadline?.days ?? null}
       vente={e.kind === 'checkout' ? <BonDeCommande etapeId={e.id} bouton={(b?.type === 'checkout' && b.button) || undefined} apercu />
         : e.kind === 'upsell' || e.kind === 'downsell' ? <BoutonsOffre etapeId={e.id} oui={(b?.type === 'offer' && b.yes) || undefined} non={(b?.type === 'offer' && b.no) || undefined} apercu />
-          : e.kind === 'thankyou' ? <RecuApercu funnelId={t.id} /> : null}
+          : e.kind === 'thankyou' ? <RecuApercu etapeId={e.id} /> : null}
     />
   );
 }

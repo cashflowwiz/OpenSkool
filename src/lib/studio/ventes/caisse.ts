@@ -21,7 +21,7 @@ import { fournisseurActif, fournisseurVentes } from './fournisseurs';
 import { FERME } from './fournisseurs/essai';
 import { ErreurVente, type CarteEssai, type IdFournisseur } from './fournisseurs/types';
 import type { Caisse } from './jeton';
-import { estUuid, lireCoupon, lireEtapeVente, normaliserCode, offresDuTunnel, placesPrises, type PrixEtape, type Requete } from './lecture';
+import { estUuid, lireCoupon, lireEtapeVente, normaliserCode, offresApres, placesPrises, type PrixEtape, type Requete } from './lecture';
 import { allerApres } from './parcours';
 
 // Stripe garde une page de paiement ouverte au moins 30 minutes ; la réservation dure un peu plus.
@@ -94,7 +94,7 @@ export async function passerCommande(d: Commande, v: Visiteur): Promise<Issue> {
   if (!prenom) return refus('Enter your first name.', 'prenom');
   const choix = await calculerChoix(etape.prix, d.prixId, d.bumps, null);
   if (!choix) return { ok: false, erreur: 'This offer has changed. Check it and try again.', recharger: true };
-  const suites = await offresDuTunnel(etape.funnel_id);
+  const suites = await offresApres(etape.id);
   let adresse: Adresse | null = null;
   if (choix.choisis.some((p) => p.physique) || suites.physique) {
     adresse = d.adresse;

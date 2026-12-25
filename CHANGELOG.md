@@ -18,6 +18,12 @@ Everything published on GitHub, the latest first. OpenFunnel and OpenSkool are t
 - A rule that gives access to a community now comes over.
 - The report names the lessons, courses, funnels and rules you had turned off there.
 - When systeme.io describes someone's access to a course in a way OpenFunnel doesn't know, the whole course no longer opens, and the report names the person.
+- The report also says that reminders for unfinished orders and the text on card statements stay there.
+
+### Funnels with several order forms
+- Each order form now asks only for what its own offers need. Before, one that sells a course could ask for a shipping address, because of a physical product offered after another order form.
+- It no longer says the card will be saved for an offer the buyer won't see.
+- An offer that's no longer open sends people back to the order form just before it. Before, it was always the funnel's first one.
 
 ## 2026-12-24
 

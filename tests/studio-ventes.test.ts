@@ -16,6 +16,7 @@ import { caisseParJeton, type Caisse } from '../src/lib/studio/ventes/jeton';
 import { accepterOffre, payerLigneEssai, refuserOffre, verifierLigne } from '../src/lib/studio/ventes/offre';
 import { renouveler, resilierAbonnement, changerCarteEssai, lireAbonnement, periodeSuivante } from '../src/lib/studio/ventes/abonnements';
 import { rembourser, repartir } from '../src/lib/studio/ventes/remboursements';
+import { bonAvant } from '../src/lib/studio/ventes/lecture';
 import { envoyerRecu } from '../src/lib/studio/ventes/recu';
 import { lignesDuDebit } from '../src/lib/studio/ventes/lignes';
 import { ecrireReglagesVentes } from '../src/lib/studio/ventes/reglages';
@@ -250,6 +251,44 @@ test('places limitées : deux achats simultanés ne prennent pas la même, un re
 });
 
 // ── L'offre en un clic ──────────────────────────────────────────────────────────────────────────────────────
+test('un deuxième bon de commande, placé après l\'offre en plus : ni adresse de livraison, ni carte gardée pour elle', async () => {
+  const cours = await prixDe(await offre({ nom: 'Photo course' })), tirage = await prixDe(await offre({ nom: 'Print', kind: 'physical' }));
+  const m = await tunnel([cours], [], tirage);
+  const second = (await one<{ id: string }>(`insert into funnel_steps (funnel_id, kind, name, slug, position) values ($1, 'checkout', 'Second order form', 'second', 5) returning id`, [m.tunnel]))!.id;
+  await q(`insert into step_prices (step_id, price_id, role) values ($1, $2, 'main')`, [second, cours]);
+  const accord = async (caisse: Caisse) => (await one<{ agreement: string | null }>(`select agreement from checkouts where id = $1`, [caisse.id]))!.agreement ?? '';
+  // Le premier mène au tirage : il faut savoir où l'envoyer.
+  const sans = await passerCommande(bon(m, cours, 10000), VISITEUR);
+  assert.equal(!sans.ok && sans.champ, 'line1');
+  const adresse = { line1: '1 Main Street', line2: '', city: 'Austin', state: 'TX', zip: '78701', country: 'US' };
+  assert.match(await accord((await acheter(bon(m, cours, 10000, { adresse }))).caisse), /card is saved/);
+  // Personne ne revient en arrière : du second, on ne rencontre plus le tirage.
+  const { caisse } = await acheter(bon({ ...m, caisse: second }, cours, 10000));
+  assert.equal(await accord(caisse), '');
+  // Le même tirage proposé après le second : c'est le premier qui ne le rencontre plus.
+  await q(`update funnel_steps set position = 6 where id = $1`, [m.upsell]);
+  assert.equal(await accord((await acheter(bon(m, cours, 10000))).caisse), '');
+  const autre = await passerCommande(bon({ ...m, caisse: second }, cours, 10000), VISITEUR);
+  assert.equal(!autre.ok && autre.champ, 'line1');
+  // Une réponse à une offre peut mener plus loin que le bon suivant : le premier le rencontre de nouveau.
+  await q(`insert into step_prices (step_id, price_id, role) values ($1, $2, 'main')`, [m.downsell, cours]);
+  await q(`update funnel_steps set published = true, settings = jsonb_build_object('no_step', $2::text) where id = $1`, [m.downsell, m.upsell]);
+  const loin = await passerCommande(bon(m, cours, 10000), VISITEUR);
+  assert.equal(!loin.ok && loin.champ, 'line1');
+});
+
+test('une offre fermée ramène au bon de commande qui y mène, pas au premier du tunnel', async () => {
+  const cours = await prixDe(await offre()), m = await tunnel([cours], [], cours);
+  const second = (await one<{ id: string }>(`insert into funnel_steps (funnel_id, kind, name, slug, position) values ($1, 'checkout', 'Second order form', 'second', 5) returning id`, [m.tunnel]))!.id;
+  const offre2 = (await one<{ id: string }>(`insert into funnel_steps (funnel_id, kind, name, slug, position) values ($1, 'upsell', 'Second offer', 'second-offer', 6) returning id`, [m.tunnel]))!.id;
+  assert.equal((await bonAvant(m.upsell))!.id, m.caisse);
+  assert.equal((await bonAvant(m.merci))!.id, m.caisse);
+  assert.match((await bonAvant(offre2))!.chemin, /\/second$/);
+  // Hors ligne, il ne se propose pas : un autre bon de commande publié passe devant.
+  await q(`update funnel_steps set published = false where id = $1`, [second]);
+  assert.equal((await bonAvant(offre2))!.id, m.caisse);
+});
+
 test('upsell : un double clic, un rechargement et un retour arrière ne débitent qu\'une fois', async () => {
   const p = await prixDe(await offre()), u = await prixDe(await offre({ nom: 'Coaching' }), { amount_cents: 29700 }), dn = await prixDe(await offre({ nom: 'Lite' }), { amount_cents: 9700 });
   const m = await tunnel([p], [], u, dn);

@@ -7,7 +7,7 @@ import { jeton } from '@/lib/securite';
 import { contactCourant } from '@/lib/studio/tunnels/visiteur';
 import { fournisseurActif } from '@/lib/studio/ventes/fournisseurs';
 import { caisseCourante } from '@/lib/studio/ventes/jeton';
-import { lireEtapeVente, offresDuTunnel } from '@/lib/studio/ventes/lecture';
+import { lireEtapeVente, offresApres } from '@/lib/studio/ventes/lecture';
 import { MERCI } from '@/lib/studio/ventes/parcours';
 import FormCommande from './FormCommande';
 import './caisse.css';
@@ -21,7 +21,7 @@ export default async function BonDeCommande({ etapeId, bouton, apercu = false }:
     const admin = apercu || (await utilisateurCourant())?.vraiAdmin;
     return <Message>{admin ? <b>Add an offer to this order form in the step settings.</b> : <b>This page isn’t taking orders yet.</b>}</Message>;
   }
-  const [actif, suites, contact, caisse] = await Promise.all([fournisseurActif(), offresDuTunnel(etape.funnel_id), apercu ? null : contactCourant(), apercu ? null : caisseCourante()]);
+  const [actif, suites, contact, caisse] = await Promise.all([fournisseurActif(), offresApres(etape.id), apercu ? null : contactCourant(), apercu ? null : caisseCourante()]);
   if (!actif.ouvert && !apercu) return <Message><b>This page isn’t taking orders yet.</b></Message>;
   if (principaux.every((p) => p.epuise) && !apercu) return <Message><b>Sold out</b></Message>;
   const dejaPaye = caisse?.step_id === etape.id && caisse.status === 'paid' && (caisse.statut_vente === 'paid' || caisse.statut_vente === 'partially_refunded');
