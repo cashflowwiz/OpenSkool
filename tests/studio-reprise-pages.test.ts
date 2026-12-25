@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { markdownVersHtml } from '../src/lib/markdown';
 import { adresseEntiere, htmlVersMarkdown, lireHtml, texteDe } from '../src/lib/studio/reprise/html';
-import { couleurVue, etatDeLaPage, traduirePage, type ContextePage, type PageTraduite } from '../src/lib/studio/reprise/page';
+import { codeAjoute, couleurVue, etatDeLaPage, traduirePage, type ContextePage, type PageTraduite } from '../src/lib/studio/reprise/page';
 import { Carnet } from '../src/lib/studio/reprise/phrases';
 import { monter, sansRien } from '../src/lib/studio/reprise/regles';
 import {
@@ -161,6 +161,10 @@ test('chaque pièce plus rare devient la nôtre la plus proche, ou se signale', 
   assert.deepEqual(codes(p).sort(), ['bouton_fichier', 'carrousel', 'code', 'element_delai', 'fond_image']);
   assert.equal(p.notes.find((n) => n.c === 'fond_image')!.n, 2);
 
+  // Celui qui recommence chaque jour finit à une heure : dix-huit heures n'est pas dix-huit heures à attendre.
+  const chaqueJour = page([{ type: 'Countdown', countdownType: 'daily', daily: { hours: 18, minutes: 30 }, delay: { days: 3 } }, { type: 'Countdown', countdownType: 'deadline' }]);
+  assert.deepEqual([blocDe(chaqueJour, 'countdown')!.minutes, blocDe(chaqueJour, 'countdown', 1)!.minutes, chaqueJour.notes.map((n) => [n.c, n.n])], [1440, 1440, [['rebours', 2]]]);
+
   // Une galerie range ses images dans des rangées, dans des colonnes : elles restent côte à côte.
   const photo = (size: number): Element => ({ type: 'Column', size, enfants: [{ type: 'Row', backgroundFileId: 8, padding: { paddingTop: 75, paddingBottom: 75 }, enfants: [{ type: 'Column', size: 12 }] }] });
   const galerie = (...fin: Element[]): Element => ({ type: 'Row', enfants: [{ type: 'Column', size: 7, enfants: [{ type: 'Row', enfants: [photo(4), photo(4), photo(4)] }] }, { type: 'Column', size: 5, enfants: [{ type: 'Row', enfants: [photo(6), photo(6)] }, ...fin] }] });
@@ -173,6 +177,43 @@ test('chaque pièce plus rare devient la nôtre la plus proche, ou se signale', 
   const etat = etatDeLaPage(pagePublique([mots('Read <span popupid="fen">the terms</span>')]))!;
   Object.assign((etat.page as { entities: Record<string, unknown> }).entities, { fen: { id: 'fen', type: 'Popup', title: 'Terms', childIds: ['t'] }, t: { id: 't', type: 'Text', content: 'Our terms', parentId: 'fen' } });
   assert.deepEqual(codes(traduirePage(etat, { genre: 'sales', champs: new Map(), personnel: (t) => t })), ['fenetre_perdue']);
+});
+
+test('un code collé garde ses textes et ses vidéos à leur place, et dit ce qu\'un autre site montrait là', () => {
+  const colle = (html: string) => { const p = page([{ type: 'RawHtml', html, textAlign: 'center' }], 'sales'); return [types(p.blocks), p.notes.map((n) => n.v ?? n.c)]; };
+  const video = '<iframe width="560" src="https://www.youtube.com/embed/aqz-KE-bpKQ"></iframe>', agenda = 'https://calendar.example.com/ana?x=1&amp;y=2';
+  assert.deepEqual(colle(`<h3>Before</h3>${video}<p>After</p>`), [['text', 'video', 'text'], ['code']]);
+  assert.deepEqual(colle(`<style>.v{padding:0}</style><div class="v">${video}</div>`), [['video'], []], 'le cadre d\'une vidéo n\'est rien de plus');
+  for (const src of [`"${agenda}"`, `'${agenda}'`, agenda, `"${agenda.replace('https:', '')}"`]) assert.deepEqual(colle(`<div><iframe src=${src}></iframe></div>`), [[], ['https://calendar.example.com/ana?x=1&y=2']]);
+  assert.deepEqual(colle(`<p>Book a call</p><iframe src="${agenda}"></iframe>`), [['text'], ['code', 'https://calendar.example.com/ana?x=1&y=2']]);
+  assert.deepEqual(colle(`<p>Loading</p><script>x()</script>${video}`), [['video'], ['code']], 'les mots d\'un script ne disent rien à personne');
+  assert.deepEqual(colle('<div id="widget"></div>'), [[], ['code']]);
+});
+
+test('une icône, un son et un sondage laissent ce qu\'ils ont d\'utile', () => {
+  const icone = (o: Omit<Element, 'type'>): Element => ({ type: 'Icon', iconClassName: 'fab fa-instagram', alignSelf: 'center', ...o });
+  const lien = page([icone({ action: 'OpenUrl', link: 'https://www.example.com/ana_lopez/?x=1' }), icone({ action: 'OpenUrl', link: 'mailto:ana@example.com' })], 'sales');
+  assert.deepEqual(lien.blocks.map((b) => b.type === 'text' && markdownVersHtml(b.md).replace(/<[^>]*>/g, '').trim()), ['example.com/ana_lopez', 'ana@example.com']);
+  assert.deepEqual(lien.blocks.map((b) => b.type === 'text' && [b.align, /href="([^"]*)"/.exec(markdownVersHtml(b.md))?.[1]]), [['center', 'https://www.example.com/ana_lopez/?x=1'], ['center', 'mailto:ana@example.com']]);
+  assert.deepEqual(lien.notes, [{ c: 'icone_lien', n: 2 }]);
+  // Un lien débranché, ou qui descend dans la page : l'icône ne fait plus que décorer.
+  const decor = page([icone({ action: 'None', link: 'https://example.com/old' }), icone({}), icone({ action: 'OpenUrl', link: '#bas' }), mots('Down here', { htmlAttrId: 'bas' })], 'sales');
+  assert.deepEqual([types(decor.blocks), decor.notes], [['text'], [{ c: 'element', v: 'icon', n: 3 }]]);
+  const photo = (action?: string): Element => ({ type: 'Image', url: 'https://example.com/a.png', link: 'https://example.com/old', ...(action && { action }) });
+  assert.deepEqual([photo(), photo('OpenUrl'), photo('None'), photo('ShowPopup')].map((x) => blocDe(page([x], 'sales'), 'image')!.link), ['https://example.com/old', 'https://example.com/old', '', '']);
+
+  const sons = page([{ type: 'Audio', fileId: 7, url: 'https://example.com/old.mp3' }, { type: 'Audio', url: 'https://example.com/b.mp3' }, { type: 'Audio' }], 'sales', { fichiers: { 7: { id: 7, path: 'https://files.example.com/a.mp3' } } });
+  assert.deepEqual([sons.blocks, sons.notes], [[], [{ c: 'audio', v: 'https://files.example.com/a.mp3' }, { c: 'audio', v: 'https://example.com/b.mp3' }, { c: 'audio' }]]);
+
+  // Ce qui suivait les questions : ce que contient le sondage, une page, ou une fenêtre.
+  const questions = ['Beginner?', '<b>Camera?</b>'].map((title) => ({ title, answers: [{ title: 'Yes' }] }));
+  const sondage = (o: Omit<Element, 'type'>): Element => ({ type: 'Survey', questions, enfants: [mots('The result')], ...o });
+  const [fin, ailleurs] = [{}, { redirectUrl: 'https://example.com/result' }].map((o) => page([sondage(o)], 'sales'));
+  assert.deepEqual([blocDe(fin, 'text')!.md, fin.notes.map((n) => [n.c, n.v])], ['The result', [['sondage', 'Beginner?'], ['sondage', 'Camera?']]]);
+  assert.deepEqual([types(ailleurs.blocks), blocDe(ailleurs, 'button')!.url], [['button'], 'https://example.com/result']);
+  const etat = etatDeLaPage(pagePublique([sondage({ popupId: 'fen' }), icone({ action: 'ShowPopup', popupId: 'fen' }), mots('The end')]))!;
+  Object.assign((etat.page as { entities: Record<string, unknown> }).entities, { fen: { id: 'fen', type: 'Popup', title: 'Result', childIds: ['t'] }, t: { id: 't', type: 'Text', content: 'Your score', parentId: 'fen' } });
+  assert.deepEqual(traduirePage(etat, { genre: 'sales', champs: new Map(), personnel: (t) => t }).blocks.map((b) => b.type === 'text' && b.md), ['Your score', 'The end']);
 });
 
 test('ce qui se voit seul dans sa colonne reste, ou se signale', () => {
@@ -263,11 +304,31 @@ test('un bouton, un menu ou un lien qui descend dans la page y descend encore', 
 });
 
 test('ce qui suit un formulaire reste ce que voulait l\'original', () => {
-  const suite = (o: Omit<Element, 'type'>) => { const { after_optin: ou, redirect_url: url, double_optin: deux } = page([{ type: 'Field', slug: 'email' }, { type: 'Button', text: 'Send', action: 'sendForm', ...o }]).reglages; return [ou, url, deux]; };
+  const suite = (o: Omit<Element, 'type'>, regle?: boolean) => { const { after_optin: ou, redirect_url: url, double_optin: deux } = page([{ type: 'Field', slug: 'email' }, { type: 'Button', text: 'Send', action: 'sendForm', ...o }], 'optin', { deux: regle }).reglages; return [ou, url, deux]; };
   assert.deepEqual(suite({ redirectionType: 'nextStep' }), ['next', undefined, undefined]);
   assert.deepEqual(suite({ redirectionType: 'customUrl', urlRedirect: 'https://example.com/a' }), ['url', 'https://example.com/a', undefined]);
   assert.deepEqual(suite({ redirectionType: 'customUrl', urlRedirect: '' }), ['message', undefined, undefined], 'sans adresse, le visiteur reste sur la page');
-  assert.deepEqual(suite({ redirectionType: 'nextStep', doubleOptIn: true }), ['next', undefined, true]);
+  assert.deepEqual(suite({ redirectionType: 'nextStep' }, true), ['next', undefined, true]);
+  assert.deepEqual(suite({ redirectionType: 'none' }, true), ['message', undefined, true], 'leur double inscription vaut pour toute la page');
+  assert.equal(page([mots('Hello')], 'page', { deux: true }).reglages.double_optin, undefined, 'sans formulaire, rien à confirmer');
+});
+
+test('une page garde sa place dans les moteurs de recherche', () => {
+  const vue = (genre: ContextePage['genre'], o: Parameters<typeof pagePublique>[1] = {}) => page([mots('Hello')], genre, o).reglages.indexable;
+  assert.deepEqual((['optin', 'sales', 'checkout', 'page'] as const).map((g) => vue(g)), [true, true, true, true], 'une page se montre tant qu\'on ne l\'a pas cachée');
+  assert.deepEqual((['upsell', 'downsell', 'thankyou'] as const).map((g) => vue(g)), [false, false, false], 'sauf ce qui suit un achat ou une inscription');
+  assert.deepEqual([{ index: false }, { index: true }, { index: null }, { index: 'maybe' }].map((seo) => vue('sales', { seo })), [false, true, true, false]);
+  assert.deepEqual(['popup', 'inline'].map((type) => vue('optin', { type })), [false, false], 'le formulaire d\'un autre site n\'avait pas de page');
+  assert.equal(page([mots('Hello')], 'sales', { seo: { title: '%TITRE%' } }).reglages.seo_title, '', 'le titre qu\'un modèle laisse à remplir n\'en est pas un');
+});
+
+test('un code de suivi et une image de partage se signalent', () => {
+  const code = (o: Parameters<typeof pagePublique>[1]) => codeAjoute(pagePublique([mots('Hello')], o));
+  assert.deepEqual([{}, { tete: '<style>p{color:red}</style>' }, { tete: '<script>window.onload = function () {\n  window.parent.postMessage({}, "*");\n}</script>' }].map(code), [false, false, false]);
+  assert.deepEqual([{ tete: '<script>track()</script>' }, { pied: '<script async src="https://example.org/tag.js"></script>' }, { tete: '<script data-cookieconsent="marketing">track()</script>' }].map(code), [true, true, true]);
+  assert.equal(codeAjoute(pagePublique([]).replace('<div id="app">', '<div id="app"><script>x()</script>')), false, 'un code posé au milieu de la page est déjà un de ses éléments');
+  assert.equal(codeAjoute('not a page'), false);
+  assert.deepEqual([page([mots('Hello')], 'sales', { seo: { socialImage: 52 } }), page([mots('Hello')], 'sales')].map(codes), [['image_partage'], []]);
 });
 
 test('ce qui est écrit autour d\'une liste reste, dans l\'ordre', () => {

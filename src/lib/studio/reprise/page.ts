@@ -36,6 +36,15 @@ export function etatDeLaPage(html: string): Obj | null {
   }
 }
 
+// Tous leurs scripts la portent, sauf celui d'un formulaire fait pour un autre site, qui parle à la page autour de lui.
+const LEUR_SCRIPT = 'data-cookieconsent="ignore"';
+/** Le vendeur a-t-il posé un script à lui en haut ou en bas de sa page, comme un code de suivi ? L'arbre n'en dit rien, à la
+ *  différence d'un code posé au milieu, qui est un de ses éléments. */
+export function codeAjoute(html: string): boolean {
+  const corps = html.indexOf('<body'), autour = html.slice(0, Math.max(0, corps)) + html.slice(Math.max(corps, html.lastIndexOf(LEUR_SCRIPT)));
+  return [...autour.matchAll(/<script\b([^>]{0,2000})>([^<]{0,200})/gi)].some(([, reglages, debut]) => !reglages.includes(LEUR_SCRIPT) && !debut.includes('window.parent.postMessage'));
+}
+
 // ── Couleurs et tailles ─────────────────────────────────────────────────────────────────────────────────────
 /** « rgba(0, 0, 0, 0.8) » posé sur un fond : la couleur qu'on voit, la première pour un dégradé. null : transparente ou illisible. */
 export function couleurVue(v: unknown, fond = '#ffffff'): string | null {
@@ -147,7 +156,7 @@ class Traducteur {
   champs: ChampInscription[] = [];
   /** Ce que disaient les cases à cocher : les mots, et les mêmes avec leurs liens. */
   accords: { mots: string; md: string }[] = [];
-  suite: Pick<ReglagesPage, 'after_optin' | 'redirect_url' | 'message' | 'double_optin'> | null = null;
+  suite: Pick<ReglagesPage, 'after_optin' | 'redirect_url' | 'message'> | null = null;
   caisse = false;
   offre = false;
   recu = false;
@@ -400,15 +409,32 @@ class Traducteur {
         const url = this.fichier(e.fileId) ?? this.lien(e.externalUrl) ?? this.lien(e.url);
         if (!url) { if (e.fileId || texte(e.externalUrl) || texte(e.url)) this.carnet.noter('image_absente'); return []; }
         this.pixels.set(id, Math.min(nombre(e.width) ?? ou.largeur, ou.largeur));
-        const image: Bloc = { id, type: 'image', url, alt: this.ligne(e.alt, 300), width: 100, align: alignDe(e.alignSelf), rounded: false, link: adresseSure(this.lienDuTexte(e.link, false)) ?? '' };
-        const fenetre = fenetreDe(e);
-        return [image, ...(fenetre && this.places.get(fenetre) === e ? this.popup(fenetre, '', ou) : [])];
+        // Un lien réglé puis débranché reste dans l'arbre.
+        const lien = e.action === undefined || e.action === 'OpenUrl' ? adresseSure(this.lienDuTexte(e.link, false)) : null;
+        const image: Bloc = { id, type: 'image', url, alt: this.ligne(e.alt, 300), width: 100, align: alignDe(e.alignSelf), rounded: false, link: lien ?? '' };
+        return [image, ...this.ouvre(e, ou)];
       }
       case 'Badge': return this.court(this.ligne(e.text, 300), alignDe(e.alignSelf));
       case 'Video': {
         const url = texte(e.url) ?? this.fichier(e.fileId);
         if (!url && ident(e.fileId)) this.carnet.noter('video_absente');
         return this.video(url, id);
+      }
+      // Une icône qui mène quelque part laisse son lien, écrit en toutes lettres. Les autres décorent.
+      case 'Icon': {
+        const url = e.action === 'OpenUrl' ? this.lienDuTexte(e.link) : null, nom = nomDuLien(url ?? '');
+        if (url && nom) { this.carnet.noter('icone_lien'); return this.enTexte(`[${enMd(nom)}](${url})`, 'sm', alignDe(e.alignSelf)); }
+        const dedans = this.ouvre(e, ou);
+        if (!dedans.length) this.carnet.noter('element', 'icon');
+        return dedans;
+      }
+      case 'Audio': this.carnet.noter('audio', this.fichier(e.fileId) ?? this.lien(e.url) ?? undefined); return [];
+      // Leurs questions se posent une à une. Ensuite, le sondage ouvre une fenêtre, sinon une page, sinon ce qu'il contient.
+      case 'Survey': {
+        const questions = objets(e.questions).map((q) => this.motsDe(q.title)).filter(Boolean);
+        for (const q of questions.length ? questions : [undefined]) this.carnet.noter('sondage', q);
+        if (fenetreDe(e)) return this.ouvre(e, ou);
+        return texte(e.redirectUrl) ? this.bouton({ action: 'openUrl', linkUrl: e.redirectUrl, alignSelf: 'center' }, ou) : this.blocs(this.enfants(e), ou);
       }
       case 'Button': return this.bouton(e, ou);
       case 'OptInForm': return this.formulaireEntier(e, ou);
@@ -443,7 +469,7 @@ class Traducteur {
         const liens = objets(e.menuItems).flatMap((x) => [x, ...objets(x.subMenuItems)]).map((x) => { const u = this.lienDuTexte(x.link), t = this.ligne(x.text, 80); return t && u ? `[${t.replace(/[[\]]/g, '')}](${u})` : ''; }).filter(Boolean);
         return liens.length ? [{ id, type: 'text', md: liens.join('\u00a0· '), size: 'sm', align: 'center', muted: false }] : [];
       }
-      case 'RawHtml': return this.codeLibre(String(e.html ?? '').slice(0, CODE_MAX), id);
+      case 'RawHtml': return this.codeLibre(String(e.html ?? '').slice(0, CODE_MAX), alignDe(e.textAlign));
       // Le contrôle anti-robot de leurs formulaires : les nôtres ont le leur.
       case 'Recaptcha': case 'OptInRecaptcha': case 'ContactUsRecaptcha': return [];
       case 'SalesRedirectionButton': return this.bouton({ ...e, action: 'nextStepRedirection' }, ou);
@@ -574,17 +600,19 @@ class Traducteur {
     return [];
   }
 
-  // Du code collé : une vidéo se reconnaît, une feuille de style ne manque à personne, le reste est signalé.
-  codeLibre(html: string, id: string): Bloc[] {
-    const cadres = [...html.matchAll(/<iframe\b[^>]*?\ssrc\s*=\s*["']([^"']+)["']/gi)].map((m) => decoder(m[1]).replace(/^\/\//, 'https://')).filter((u) => lireVideo(u));
-    const reste = html.replace(/<!--[\s\S]*?-->|<style\b[\s\S]*?<\/style\s*>|<iframe\b[\s\S]*?<\/iframe\s*>/gi, '').trim();
-    if (/<script\b|<iframe\b|<form\b/i.test(reste) || (!cadres.length && reste && !texteDe(reste))) this.carnet.noter('code');
-    else if (reste && texteDe(reste)) {
-      this.carnet.noter('code');
-      const md = this.markdown(reste);
-      if (md) return [...cadres.map((url) => ({ id: idBloc(), type: 'video', url }) as Bloc), ...couper(md).map((x) => ({ id: idBloc(), type: 'text', md: x, size: 'md', align: 'left', muted: false }) as Bloc)];
-    }
-    return cadres.map((url, i) => ({ id: i ? idBloc() : id, type: 'video', url }));
+  // Du code collé : une vidéo se reconnaît, un texte reste, chacun à sa place ; une feuille de style ne manque à personne.
+  // Le reste est signalé, avec l'adresse de ce qu'un autre site montrait là : un calendrier, un formulaire, une carte.
+  codeLibre(html: string, align: Alignement): Bloc[] {
+    const morceaux = html.replace(/<!--[\s\S]*?-->|<style\b[\s\S]*?<\/style\s*>/gi, '').split(/(<iframe\b[\s\S]*?<\/iframe\s*>)/i);
+    const autour = morceaux.filter((_, i) => i % 2 === 0).join('').trim(), actif = /<script\b|<iframe\b|<form\b/i.test(autour);
+    if (actif || texteDe(autour) || (autour && morceaux.length === 1)) this.carnet.noter('code');
+    return morceaux.flatMap((x, i): Bloc[] => {
+      if (i % 2 === 0) return actif ? [] : this.enTexte(this.markdown(x), 'md', align);
+      const url = decoder(/\ssrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(x)?.slice(1).find(Boolean) ?? '').trim().replace(/^\/\//, 'https://');
+      if (lireVideo(url)) return [{ id: idBloc(), type: 'video', url }];
+      this.carnet.noter('code', url);
+      return [];
+    });
   }
 
   // ── Formulaires et boutons ──
@@ -640,7 +668,6 @@ class Traducteur {
     const mots = [e.optInSuccessText, merci.headingText, merci.text].map((x) => this.ligne(x, 300)).filter(Boolean).join('\n');
     this.suite = {
       ...(url ? { after_optin: 'url', redirect_url: url } : e.redirectionType === 'none' || e.redirectionType === 'customUrl' ? { after_optin: 'message', message: mots || 'Thank you, you’re signed up.' } : { after_optin: 'next' }),
-      ...(e.doubleOptIn === true ? { double_optin: true } : {}),
     };
   }
 
@@ -682,6 +709,11 @@ class Traducteur {
     return bloc({ action: 'next', url: '' });
   }
 
+  /** Ce que contient la fenêtre d'un élément sans bouton, quand c'est lui qui lui donne sa place. */
+  private ouvre(e: Obj, ou: Ou): Bloc[] {
+    const id = fenetreDe(e);
+    return id && this.places.get(id) === e ? this.popup(id, '', ou) : [];
+  }
   // Ici, rien ne s'ouvre par-dessus la page : ce qu'une fenêtre contenait est dans la page, une seule fois.
   popup(id: string, label: string, ou: Ou): Bloc[] {
     const p = this.un(id);
@@ -760,8 +792,9 @@ class Traducteur {
     const n = (k: string) => Math.max(0, nombre(sorte[k]) ?? nombre(e[k]) ?? 0);
     const date = [sorte.date, e.date, e.endDate].map((d) => (typeof d === 'number' ? d : Date.parse(texte(d) ?? ''))).find((d) => Number.isFinite(d) && Math.abs(d) < 8e15);
     const fixe = e.countdownType === 'fixed' && date !== undefined ? new Date(date).toISOString() : '';
-    const minutes = Math.round(n('days') * 1440 + n('hours') * 60 + n('minutes') + n('seconds') / 60);
-    if (!fixe && !(e.countdownType === 'delay' && minutes > 0)) this.carnet.noter('rebours');
+    // Une durée pour « delay » seul : dans « daily », ces mêmes nombres sont l'heure à laquelle il finit chaque jour.
+    const minutes = e.countdownType === 'delay' ? Math.round(n('days') * 1440 + n('hours') * 60 + n('minutes') + n('seconds') / 60) : 0;
+    if (!fixe && !minutes) this.carnet.noter('rebours');
     // La page qui s'ouvre à la fin. Une étape du même tunnel n'a son identifiant qu'à l'écriture (ecriture-tunnels.ts) : d'ici
     // là, son adresse attend dans le message de fin.
     const fin = e.action === 'redirection' ? adresseSure(this.lien(e.redirectUrl)) : null, etape = fin && this.ctx.duTunnel?.(fin) ? fin.split(/[?#]/)[0] : '';
@@ -807,8 +840,10 @@ function autourDesListes(html: string): { liste: boolean; html: string }[] {
 /** Les liens de quelques textes, sur une ligne. */
 const liensDe = (a: { md: string }[]): string => a.flatMap((x) => x.md.match(/(?<!!)\[(?:[^\]\\]|\\.)*\]\([^)\s]+\)/g) ?? []).join('\u00a0· ');
 
-/** La fenêtre qu'un bouton ou une image ouvre. */
-const fenetreDe = (e: Obj): string | null => ident(e.type === 'Image' ? e.popupId : e.action === 'showPopup' ? e.popup : null);
+/** La fenêtre qu'ouvre un bouton, une image, une icône, ou la fin d'un sondage. */
+const fenetreDe = (e: Obj): string | null => ident(e.type === 'Image' || e.type === 'Survey' || (e.type === 'Icon' && e.action === 'ShowPopup') ? e.popupId : e.action === 'showPopup' ? e.popup : null);
+/** Ce qu'une adresse dit d'elle-même : son site et sa page, un numéro, un e-mail. */
+const nomDuLien = (u: string): string => u.replace(/^(https:\/\/(www\.)?|mailto:|tel:)/i, '').replace(/[?#].*$/, '').replace(/\/+$/, '').slice(0, 80);
 /** La part d'une colonne, sur douze. */
 const partDe = (c: Obj): number => Math.min(12, Math.max(1, nombre(c.size) ?? 12));
 // La plus proche de nos tailles, sur un ordinateur : titres de 60, 40, 27 et 18 pixels, textes de 21, 17 et 15.
@@ -845,7 +880,7 @@ export function traduirePage(etat: Obj, ctx: ContextePage): PageTraduite {
   const formulaire = (b: Bloc[]): boolean => JSON.stringify(b).includes('"type":"optin"');
   for (const p of racines.filter((e) => e.type === 'Popup' && !t.popups.has(String(e.id)))) {
     if (!t.porteQuelqueChose(p)) continue;
-    const seule = p.openAutomatically === true || p.openOnExit === true;
+    const seule = p.openAutomatically === true || p.openOnMobileAutomatically === true || p.openOnExit === true;
     if ((seule || !formulaire(blocks)) && ctx.genre === 'optin') blocks = blocks.concat(t.popup(String(p.id), texte(p.title) ?? '', ou));
     else if (seule || t.ouverteParUnTexte(String(p.id))) t.carnet.noter('fenetre_perdue', texte(p.title) ?? undefined);
   }
@@ -863,7 +898,11 @@ export function traduirePage(etat: Obj, ctx: ContextePage): PageTraduite {
 
   if (!/^en([-_]|$)/i.test(texte(page.locale) ?? 'en') && [...tousLesBlocs(lue.blocks)].some((b) => EN_ANGLAIS.has(b.type))) t.carnet.noter('page_langue');
 
-  const seo = estObj(page.seo) ? page.seo : {};
+  // Chez eux, un moteur de recherche peut montrer toute page qu'on ne lui a pas cachée. Ici aussi, sauf ce qui suit une
+  // inscription ou un achat, et le formulaire fait pour un autre site, qui n'a pas de page à lui là-bas.
+  const seo = estObj(page.seo) ? page.seo : {}, cachee = seo.index != null && seo.index !== true;
+  const publique = ctx.genre !== 'thankyou' && ctx.genre !== 'upsell' && ctx.genre !== 'downsell' && page.type !== 'popup' && page.type !== 'inline';
+  if (ident(seo.socialImage)) t.carnet.noter('image_partage');
   const achat = estObj(etat.payment) ? etat.payment : {}, enOption = lireJson(achat.offerBump);
   const prixDe = (offre: unknown) => (estObj(offre) ? objets(offre.pricePlans) : []).map((p) => ident(p.id)).filter((x): x is string => x !== null);
   return {
@@ -875,8 +914,9 @@ export function traduirePage(etat: Obj, ctx: ContextePage): PageTraduite {
       return id && prix ? [[id, prix] as const] : [];
     })),
     reglages: {
-      seo_title: t.ligne(seo.title, 120), seo_description: t.ligne(seo.description, 300), indexable: seo.index === true,
-      ...(formulaire(lue.blocks) ? t.suite ?? { after_optin: 'next' as const } : {}),
+      seo_title: t.ligne(seo.title, 120), seo_description: t.ligne(seo.description, 300), indexable: publique && !cachee,
+      // Leur double inscription vaut pour toute la page, même si elle se règle sur un bouton.
+      ...(formulaire(lue.blocks) ? { ...(t.suite ?? { after_optin: 'next' as const }), ...(page.doubleOptIn === true ? { double_optin: true } : {}) } : {}),
     },
   };
 }

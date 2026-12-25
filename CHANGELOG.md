@@ -4,6 +4,12 @@ Everything published on GitHub, the latest first. OpenFunnel and OpenSkool are t
 
 ## 2026-12-25
 
+### The systeme.io import keeps more of your pages
+- Pages that search engines could show there can show up here too, once you publish them. Before, they all arrived hidden. For those you've already imported, tick "Let search engines show this page" in the step's settings.
+- Forms that asked people to confirm their email address still do.
+- The report now says that tracking tags, surveys, audio players, deadlines and the image shown when a page is shared don't come over.
+- When a page showed a calendar, a form or a map from another site, the report gives its address.
+
 ### Offers made after an order come over from systeme.io
 - The page of an offer made right after an order now comes over. Before, the order form came over in its place. If you've imported one, delete the funnel in OpenFunnel and import again.
 - What a pop-up showed now comes over once, where its first button was. The other buttons lead to it.

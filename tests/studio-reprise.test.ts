@@ -183,7 +183,8 @@ test('un tunnel arrive hors ligne, avec ses pages, ses prix et ses liens', async
   assert.match(image.type === 'image' ? image.url : '', /^\/f\/media\/[0-9a-f-]{36}\.png$/, 'l\'image est copiée ici');
   assert.ok(blocs(0).some((b) => b.type === 'text' && b.md.includes('{{first_name}}')));
   assert.equal(etapes[0].page.style.accent, '#c81e1e');
-  assert.deepEqual([etapes[0].settings.seo_title, etapes[0].settings.indexable], ['Free photo guide', true]);
+  assert.deepEqual([etapes[0].settings.seo_title, etapes[0].settings.double_optin], ['Free photo guide', true]);
+  assert.deepEqual(etapes.map((e) => e.settings.indexable), [true, false, true, true, false, false], 'ce que Google pouvait montrer reste visible, sauf les remerciements et les offres en un clic');
   const bouton = blocs(1).find((b) => b.type === 'button')!;
   assert.deepEqual(bouton.type === 'button' && [bouton.action, bouton.step], ['step', etapes[2].id], 'un lien vers une autre page du tunnel la suit');
   const dehors = blocs(2).find((b) => b.type === 'button')!;
@@ -206,7 +207,7 @@ test('un tunnel arrive hors ligne, avec ses pages, ses prix et ses liens', async
   const w = (await one<{ id: string }>(`select id from funnels where name = 'Webinar'`))!;
   assert.deepEqual((await etapesDe(w.id)).map((e) => [e.kind, e.page.blocks.length > 0]), [['optin', true], ['page', true]]);
   const c = codes(premier.fin);
-  assert.deepEqual([c.page_illisible, c.page_type, c.element, c.ajout_perdu, c.rebours_fin], [1, 1, 1, 1, 1]);
+  assert.deepEqual([c.page_illisible, c.page_type, c.element, c.sondage, c.ajout_perdu, c.rebours_fin, c.code, c.image_partage], [1, 1, 1, 1, 1, 1, 1, 1]);
   const moyens = premier.fin.manques.flatMap((x) => x.manques).find((m) => m.code === 'commande_moyens')!;
   assert.deepEqual(moyens.details, [{ texte: 'Photo funnel · Order form · Klarna, PayPal, new-one', lien: `/studio/tunnels/${t.id}/etapes/${etapes[3].id}` }], 'les moyens de payer qui n\'existent pas ici');
 });

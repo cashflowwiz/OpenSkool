@@ -8,7 +8,7 @@ import { champsPersonnalises } from '../contacts-outils/champs';
 import { A_LIRE, AJOUTER_NOTES, champsDuCompte, element, enfants, poser, prochains, type Contexte, type Element, type Ligne, type Phase, type Sorte } from './base';
 import { entier, ErreurSysteme, essayerCle, estObj, ident, introuvable, lire, lireEntier, lireLot, lireTout, lireUn, laListe, objets, ouiNon, passagere, texte, type Obj } from './api';
 import { verifier, type Forme } from './formes';
-import { etatDeLaPage, traduirePage, type ReglagesPage } from './page';
+import { codeAjoute, etatDeLaPage, traduirePage, type ReglagesPage } from './page';
 import { Carnet, type Note } from './phrases';
 import { oublierSupprimes, prevoir } from './prevoir';
 import {
@@ -254,13 +254,13 @@ const produitDe = (o: Obj): string | null => { const n = ident(o.digitalProductI
  *  ailleurs, au bon de commande par exemple : l'aperçu que donne leur tableau de bord la montre quand même. Il ne passe
  *  qu'en second, parce qu'il montre aussi ce qui n'est pas publié. Chaque page porte le numéro de son étape : celle d'une
  *  autre étape du compte ne prend pas sa place, ni celle qui n'en porte aucun. */
-async function pageDe(x: Contexte, id: string, adresse: string): Promise<Obj | null> {
+async function pageDe(x: Contexte, id: string, adresse: string): Promise<{ etat: Obj; code: boolean } | null> {
   const apercu = new URL(adresse);
   apercu.searchParams.set('preview', 'actual');
   for (const u of [adresse, apercu.toString()]) {
     const html = await x.env.page(u), etat = html ? etatDeLaPage(html) : null;
     const de = etat && estObj(etat.management) ? ident(etat.management.funnelStepId) : null;
-    if (de && (de === id || !(await element('step', de)))) return etat;
+    if (etat && de && (de === id || !(await element('step', de)))) return { etat, code: codeAjoute(html!) };
   }
   return null;
 }
@@ -294,12 +294,13 @@ const uneEtape = (x: Contexte) => detail(x, 'step', async (id, l) => {
 
   // Sa page, telle que la voit un visiteur.
   const adresse = adresseSure(d.url?.replace(/^http:\/\//i, 'https://'));
-  const etat = adresse && d.type !== 'webinar_session' ? await pageDe(x, id, adresse) : null;
-  if (etat) {
+  const page = adresse && d.type !== 'webinar_session' ? await pageDe(x, id, adresse) : null;
+  if (page) {
     const c = await champsDuCompte(x.id), soeurs = l.parent_id ? await enfants<{ url?: string } | null>(x.id, 'step', l.parent_id) : [];
     const autres = new Set(soeurs.flatMap((s) => (s.remote_id !== id && adresseNue(s.data?.url)) || []));
-    const p = traduirePage(etat, { genre, champs: new Map([...c].map(([slug, v]) => [slug, `custom:${v.cle}`])), personnel: (t) => personnel(t, c), duTunnel: (u) => autres.has(adresseNue(u) ?? ''), adresse: adresse ?? undefined });
+    const p = traduirePage(page.etat, { genre, champs: new Map([...c].map(([slug, v]) => [slug, `custom:${v.cle}`])), personnel: (t) => personnel(t, c), duTunnel: (u) => autres.has(adresseNue(u) ?? ''), adresse: adresse ?? undefined });
     carnet.ajouter(p.notes);
+    if (page.code) carnet.noter('code');
     Object.assign(e, { blocks: p.blocks, style: p.style, reglages: p.reglages, prix: p.prix });
     const images = imagesDe(p.blocks), vue = p.option && (p.option.offre ? options.get(p.option.offre) : options.values().next().value);
     for (const [id, o] of options) o.prix = p.prixOptions.get(id) ?? null;

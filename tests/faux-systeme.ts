@@ -17,8 +17,9 @@ const contenu = (subject: string, bodyHtml: string, editorType = 'classic') => (
 // ── Les pages publiques ─────────────────────────────────────────────────────────────────────────────────────
 let rang = 0;
 type Noeud = O & { enfants?: Noeud[] };
-/** Le HTML d'une page publique : un arbre d'éléments rangé à plat, écrit pour un script. Elle porte le numéro de son étape. */
-export function pagePublique(noeuds: Noeud[], o: { fichiers?: O; seo?: O; offre?: O; option?: O; corps?: O; reglages?: O; type?: string; langue?: string; etape?: number } = {}): string {
+/** Le HTML d'une page publique : un arbre d'éléments rangé à plat, écrit pour un script. Elle porte le numéro de son étape.
+ *  `tete` et `pied` : le code que le vendeur y a posé ; `deux` : la double inscription, réglée pour toute la page. */
+export function pagePublique(noeuds: Noeud[], o: { fichiers?: O; seo?: O; offre?: O; option?: O; corps?: O; reglages?: O; type?: string; langue?: string; etape?: number; deux?: boolean; tete?: string; pied?: string } = {}): string {
   const entities: Record<string, O> = {};
   const ranger = (n: Noeud, parentId: string | null): string => {
     const { enfants, ...reste } = n, id = String(n.id ?? `e${++rang}`);
@@ -27,8 +28,9 @@ export function pagePublique(noeuds: Noeud[], o: { fichiers?: O; seo?: O; offre?
     return id;
   };
   ranger({ type: 'Body', ...o.corps, enfants: noeuds }, null);
-  const etat = { page: { type: o.type ?? 'page', locale: o.langue ?? 'en', entities, seo: o.seo ?? {}, globalSettings: o.reglages ?? {} }, management: { funnelStepId: o.etape ? String(o.etape) : '%FUNNEL_STEP_ID%' }, files: o.fichiers ?? {}, payment: o.offre ? { offer: JSON.stringify(o.offre), offerBump: o.option ? JSON.stringify(o.option) : '%OFFER_BUMP%', offerBumps: o.option ? JSON.stringify([o.option]) : '%OFFER_BUMPS%' } : {} };
-  return `<!doctype html><html><head><title>x</title></head><body><script>window.__PRELOADED_STATE__ = ${JSON.stringify(etat).replace(/</g, '\\x3c').replace(/'/g, "\\'")};</script></body></html>`;
+  const etat = { page: { type: o.type ?? 'page', locale: o.langue ?? 'en', entities, seo: { title: '', author: '', keywords: '', description: '', socialImage: null, ...o.seo }, doubleOptIn: o.deux ?? false, globalSettings: o.reglages ?? {} }, management: { funnelStepId: o.etape ? String(o.etape) : '%FUNNEL_STEP_ID%' }, files: o.fichiers ?? {}, payment: o.offre ? { offer: JSON.stringify(o.offre), offerBump: o.option ? JSON.stringify(o.option) : '%OFFER_BUMP%', offerBumps: o.option ? JSON.stringify([o.option]) : '%OFFER_BUMPS%' } : {} };
+  const leur = 'data-cookieconsent="ignore"';
+  return `<!doctype html><html><head><title>x</title><script ${leur}>window.a = 1</script>${o.tete ?? ''}</head><body><div id="app"></div><script ${leur} charSet="UTF-8">window.__PRELOADED_STATE__=${JSON.stringify(etat).replace(/</g, '\\x3c').replace(/'/g, "\\'")}</script><script ${leur} src="https://example.com/page.js" defer=""></script>${o.pied ? `<div>${o.pied}</div>` : ''}</body></html>`;
 }
 const texte = (content: string, o: O = {}): Noeud => ({ type: 'Text', content, ...o });
 const titre = (content: string, o: O = {}): Noeud => ({ type: 'Headline', content, fontSize: 48, textAlign: 'center', ...o });
@@ -44,10 +46,11 @@ const pages = (): Record<string, string> => {
       section(titre('<h1>Shoot better photos</h1>'), texte('<p>Hi {first_name}, get the <strong>free guide</strong>.</p>'), { type: 'Image', fileId: 1, alt: 'A camera', width: '500px' }),
       section({ type: 'Field', slug: 'first_name', placeholder: 'Your name', optional: true }, { type: 'Field', slug: 'email', placeholder: 'Your email' }, { type: 'Field', slug: 'camera', placeholder: 'Your camera' },
         { type: 'Button', text: 'Send me the guide', action: 'sendForm', redirectionType: 'nextStep', background: 'rgba(200, 30, 30, 1)' }),
-    ], { fichiers: { 1: { id: 1, path: PHOTO } }, seo: { title: 'Free photo guide', description: 'Ten tips.', index: true }, etape: 81 }),
+    ], { fichiers: { 1: { id: 1, path: PHOTO } }, seo: { title: 'Free photo guide', description: 'Ten tips.' }, deux: true, etape: 81 }),
     'https://photo.example.com/thanks': pagePublique([section(titre('<h2>Check your inbox</h2>'), { type: 'Button', text: 'See the course', action: 'openUrl', linkUrl: '/the-course' })], { etape: 82 }),
-    'https://photo.example.com/the-course': pagePublique([section(titre('<h1>The photo course</h1>'), { type: 'Button', text: 'Join', action: 'openUrl', linkUrl: 'https://elsewhere.example.org/join' }, { type: 'Survey', text: 'Which camera?' },
-      ...['https://photo.example.com/free-guide?late=1', 'https://elsewhere.example.org/closed'].map((redirectUrl) => ({ type: 'Countdown', countdownType: 'delay', delay: { days: 2 }, action: 'redirection', redirectUrl })))], { etape: 83 }),
+    'https://photo.example.com/the-course': pagePublique([section(titre('<h1>The photo course</h1>'), { type: 'Button', text: 'Join', action: 'openUrl', linkUrl: 'https://elsewhere.example.org/join' }, { type: 'Survey', questions: [{ id: 'q', title: 'Which camera?', subTitle: '', answers: [{ id: 'a', title: 'A small one' }] }] }, { type: 'TwitterTweetButton', text: 'Look' },
+      ...['https://photo.example.com/free-guide?late=1', 'https://elsewhere.example.org/closed'].map((redirectUrl) => ({ type: 'Countdown', countdownType: 'delay', delay: { days: 2 }, action: 'redirection', redirectUrl })))],
+      { seo: { title: '%TITLE%', socialImage: 902 }, tete: '<script>track()</script>', etape: 83 }),
     'https://photo.example.com/12ab34cd-f18f5ca3-719ea6ee': commande,
     // Un visiteur qui n'a rien acheté est envoyé au bon de commande : l'offre ne se voit que dans l'aperçu.
     'https://photo.example.com/one-more': commande,
