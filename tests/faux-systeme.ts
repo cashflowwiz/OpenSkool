@@ -17,8 +17,8 @@ const contenu = (subject: string, bodyHtml: string, editorType = 'classic') => (
 // ── Les pages publiques ─────────────────────────────────────────────────────────────────────────────────────
 let rang = 0;
 type Noeud = O & { enfants?: Noeud[] };
-/** Le HTML d'une page publique : un arbre d'éléments rangé à plat, écrit pour un script. */
-export function pagePublique(noeuds: Noeud[], o: { fichiers?: O; seo?: O; offre?: O; option?: O; corps?: O; reglages?: O; type?: string; langue?: string } = {}): string {
+/** Le HTML d'une page publique : un arbre d'éléments rangé à plat, écrit pour un script. Elle porte le numéro de son étape. */
+export function pagePublique(noeuds: Noeud[], o: { fichiers?: O; seo?: O; offre?: O; option?: O; corps?: O; reglages?: O; type?: string; langue?: string; etape?: number } = {}): string {
   const entities: Record<string, O> = {};
   const ranger = (n: Noeud, parentId: string | null): string => {
     const { enfants, ...reste } = n, id = String(n.id ?? `e${++rang}`);
@@ -27,7 +27,7 @@ export function pagePublique(noeuds: Noeud[], o: { fichiers?: O; seo?: O; offre?
     return id;
   };
   ranger({ type: 'Body', ...o.corps, enfants: noeuds }, null);
-  const etat = { page: { type: o.type ?? 'page', locale: o.langue ?? 'en', entities, seo: o.seo ?? {}, globalSettings: o.reglages ?? {} }, files: o.fichiers ?? {}, payment: o.offre ? { offer: JSON.stringify(o.offre), offerBump: o.option ? JSON.stringify(o.option) : '%OFFER_BUMP%', offerBumps: o.option ? JSON.stringify([o.option]) : '%OFFER_BUMPS%' } : {} };
+  const etat = { page: { type: o.type ?? 'page', locale: o.langue ?? 'en', entities, seo: o.seo ?? {}, globalSettings: o.reglages ?? {} }, management: { funnelStepId: o.etape ? String(o.etape) : '%FUNNEL_STEP_ID%' }, files: o.fichiers ?? {}, payment: o.offre ? { offer: JSON.stringify(o.offre), offerBump: o.option ? JSON.stringify(o.option) : '%OFFER_BUMP%', offerBumps: o.option ? JSON.stringify([o.option]) : '%OFFER_BUMPS%' } : {} };
   return `<!doctype html><html><head><title>x</title></head><body><script>window.__PRELOADED_STATE__ = ${JSON.stringify(etat).replace(/</g, '\\x3c').replace(/'/g, "\\'")};</script></body></html>`;
 }
 const texte = (content: string, o: O = {}): Noeud => ({ type: 'Text', content, ...o });
@@ -35,24 +35,30 @@ const titre = (content: string, o: O = {}): Noeud => ({ type: 'Headline', conten
 const section = (...enfants: Noeud[]): Noeud => ({ type: 'Section', enfants });
 
 export const PHOTO = 'https://images.example.com/photo.png', TIRAGE = 'https://images.example.com/print.png', LISTE = 'https://images.example.com/checklist.png';
-const pages = (): Record<string, string> => ({
-  'https://photo.example.com/free-guide': pagePublique([
-    section(titre('<h1>Shoot better photos</h1>'), texte('<p>Hi {first_name}, get the <strong>free guide</strong>.</p>'), { type: 'Image', fileId: 1, alt: 'A camera', width: '500px' }),
-    section({ type: 'Field', slug: 'first_name', placeholder: 'Your name', optional: true }, { type: 'Field', slug: 'email', placeholder: 'Your email' }, { type: 'Field', slug: 'camera', placeholder: 'Your camera' },
-      { type: 'Button', text: 'Send me the guide', action: 'sendForm', redirectionType: 'nextStep', background: 'rgba(200, 30, 30, 1)' }),
-  ], { fichiers: { 1: { id: 1, path: PHOTO } }, seo: { title: 'Free photo guide', description: 'Ten tips.', index: true } }),
-  'https://photo.example.com/thanks': pagePublique([section(titre('<h2>Check your inbox</h2>'), { type: 'Button', text: 'See the course', action: 'openUrl', linkUrl: '/the-course' })]),
-  'https://photo.example.com/the-course': pagePublique([section(titre('<h1>The photo course</h1>'), { type: 'Button', text: 'Join', action: 'openUrl', linkUrl: 'https://elsewhere.example.org/join' }, { type: 'Survey', text: 'Which camera?' },
-    ...['https://photo.example.com/free-guide?late=1', 'https://elsewhere.example.org/closed'].map((redirectUrl) => ({ type: 'Countdown', countdownType: 'delay', delay: { days: 2 }, action: 'redirection', redirectUrl })))]),
-  'https://photo.example.com/12ab34cd-f18f5ca3-719ea6ee': pagePublique([section(titre('<h1>Order</h1>'), { type: 'Checkbox', content: '<p>I accept the <a href="https://example.com/terms">terms of sale</a></p>' }, 
+const pages = (): Record<string, string> => {
+  const commande = pagePublique([section(titre('<h1>Order</h1>'), { type: 'Checkbox', content: '<p>I accept the <a href="https://example.com/terms">terms of sale</a></p>' },
     { type: 'OrderBump', title: 'Yes, add the checklist', enfants: [{ type: 'Row', enfants: [{ type: 'Column', size: 4, enfants: [{ type: 'Image', externalUrl: LISTE }] }, { type: 'Column', size: 8, enfants: [texte('<p>Don\'t forget a <strong>thing</strong>.</p>'), { type: 'BulletList', content: '<ul><li>Light</li><li>Focus</li></ul>' }] }] }] },
-    { type: 'PaymentButton', text: 'Pay now' })], { offre: { pricePlans: [{ id: 31 }, { id: 33 }] }, option: { id: 64, pricePlans: [{ id: 43 }] } }),
-  'https://photo.example.com/one-more': pagePublique([section(titre('<h1>One more thing</h1>'), { type: 'UpsellAgreeButton', text: 'Yes please' }, { type: 'UpsellDisagreeButton', text: 'No thanks' })]),
-  'https://photo.example.com/90ab12cd': pagePublique([section(titre('<h1>Thank you</h1>'), { type: 'OrderSummary' })]),
-});
+    { type: 'PaymentButton', text: 'Pay now' })], { offre: { pricePlans: [{ id: 31 }, { id: 33 }] }, option: { id: 64, pricePlans: [{ id: 43 }] }, etape: 84 });
+  return {
+    'https://photo.example.com/free-guide': pagePublique([
+      section(titre('<h1>Shoot better photos</h1>'), texte('<p>Hi {first_name}, get the <strong>free guide</strong>.</p>'), { type: 'Image', fileId: 1, alt: 'A camera', width: '500px' }),
+      section({ type: 'Field', slug: 'first_name', placeholder: 'Your name', optional: true }, { type: 'Field', slug: 'email', placeholder: 'Your email' }, { type: 'Field', slug: 'camera', placeholder: 'Your camera' },
+        { type: 'Button', text: 'Send me the guide', action: 'sendForm', redirectionType: 'nextStep', background: 'rgba(200, 30, 30, 1)' }),
+    ], { fichiers: { 1: { id: 1, path: PHOTO } }, seo: { title: 'Free photo guide', description: 'Ten tips.', index: true }, etape: 81 }),
+    'https://photo.example.com/thanks': pagePublique([section(titre('<h2>Check your inbox</h2>'), { type: 'Button', text: 'See the course', action: 'openUrl', linkUrl: '/the-course' })], { etape: 82 }),
+    'https://photo.example.com/the-course': pagePublique([section(titre('<h1>The photo course</h1>'), { type: 'Button', text: 'Join', action: 'openUrl', linkUrl: 'https://elsewhere.example.org/join' }, { type: 'Survey', text: 'Which camera?' },
+      ...['https://photo.example.com/free-guide?late=1', 'https://elsewhere.example.org/closed'].map((redirectUrl) => ({ type: 'Countdown', countdownType: 'delay', delay: { days: 2 }, action: 'redirection', redirectUrl })))], { etape: 83 }),
+    'https://photo.example.com/12ab34cd-f18f5ca3-719ea6ee': commande,
+    // Un visiteur qui n'a rien acheté est envoyé au bon de commande : l'offre ne se voit que dans l'aperçu.
+    'https://photo.example.com/one-more': commande,
+    'https://photo.example.com/one-more?preview=actual': pagePublique([section(titre('<h1>One more thing</h1>'), { type: 'UpsellAgreeButton', text: 'Yes please' }, { type: 'UpsellDisagreeButton', text: 'No thanks' })], { etape: 85 }),
+    'https://photo.example.com/90ab12cd': pagePublique([section(titre('<h1>Thank you</h1>'), { type: 'OrderSummary' })], { etape: 86 }),
+  };
+};
 
 // ── Le compte ───────────────────────────────────────────────────────────────────────────────────────────────
 export const LONG = `Came from the ${'very '.repeat(12)}long tag name`;
+/** `pages` : ce que chaque adresse montre. Son aperçu montre la même chose, sauf s'il est donné à part (« ?preview=actual »). */
 export interface Compte { listes: Record<string, O[]>; fiches: Record<string, O>; pages: Record<string, string>; images: Record<string, Buffer | 'absente' | 'distante'> }
 
 export function compteEssai(): Compte {
@@ -179,7 +185,7 @@ export class FauxSysteme {
   };
   /** Les pages et les images publiques de ce compte. */
   env: Env = {
-    page: async (url) => this.compte.pages[url] ?? null,
+    page: async (url) => this.compte.pages[url] ?? this.compte.pages[url.replace(/\?preview=actual$/, '')] ?? null,
     image: async (url) => this.compte.images[url] ?? 'absente',
   };
   /** Remplace fetch le temps d'un essai. */

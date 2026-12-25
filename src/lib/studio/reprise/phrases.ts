@@ -79,7 +79,7 @@ const PHRASES = {
   prix_detache: { chapitre: 'products', titre: 'Prices that weren’t linked to a product', aide: 'They weren’t for sale, so they’re left out.' },
 
   // Tunnels
-  page_illisible: { chapitre: 'funnels', titre: 'Pages that couldn’t be read', aide: 'They’re offline or protected. The step comes with a starter page.' },
+  page_illisible: { chapitre: 'funnels', titre: 'Pages that couldn’t be read', aide: 'Their address didn’t show them. The step comes with a starter page.' },
   page_type: { chapitre: 'funnels', titre: 'Webinar rooms', aide: 'The step comes as a simple page, without the room.' },
   page_langue: { chapitre: 'funnels', titre: 'Pages whose forms weren’t in English', aide: 'Here, the words our forms add are in English, like “Optional” or the order form’s labels. What you wrote stays in your language.' },
   page_mobile: { chapitre: 'funnels', titre: 'Elements shown only on phones', aide: 'They usually repeat what computers show, so they’re left out.' },
@@ -99,7 +99,7 @@ const PHRASES = {
   lien_perdu: { chapitre: 'funnels', titre: 'Links to a missing part of the page, or without a full address', aide: 'In a text, the words stay without the link. In a menu, they’re left out.' },
   bouton_lien: { chapitre: 'funnels', titre: 'Buttons without a valid link', aide: 'Here, they go to the page’s form. Without a form, they open the next step.' },
   bouton_fichier: { chapitre: 'funnels', titre: 'Buttons that open a file stored at systeme.io', aide: 'They work while your systeme.io account is open. Store the file elsewhere, then change the link.' },
-  fenetre: { chapitre: 'funnels', titre: 'Pop-ups', aide: 'What the pop-up shows goes in the page, where the button that opens it was.' },
+  fenetre: { chapitre: 'funnels', titre: 'Pop-ups', aide: 'What a pop-up shows is in the page itself, once. The other buttons that opened it lead there.' },
   fenetre_perdue: { chapitre: 'funnels', titre: 'Pop-ups that open on their own or from a link in a text', aide: 'They’re left out.' },
   case_a_cocher: { chapitre: 'funnels', titre: 'Boxes to tick in a form', aide: 'Their text goes under the button.' },
   champ_formulaire: { chapitre: 'funnels', titre: 'Form questions that don’t exist here', aide: 'Create the field in Settings › Custom fields, then add it to the form.' },

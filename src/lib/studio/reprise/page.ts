@@ -152,7 +152,10 @@ class Traducteur {
   offre = false;
   recu = false;
   option: OptionLue | null = null;
+  /** Les fenêtres déjà dans la page ; celles qu'un bouton ouvre, avec son nom ; et l'élément qui donne sa place à chacune. */
   popups = new Set<string>();
+  ouvertes = new Map<string, string>();
+  private places = new Map<string, Obj>();
   boutons = new Map<string, number>();
   polices = new Map<string, number>();
   /** Ce que chaque élément est devenu. */
@@ -246,6 +249,31 @@ class Traducteur {
     this.largeur = premierDe(m) ?? 'normal';
   }
 
+  /** Un élément et tout ce qu'il montre, chacun une fois, dans l'ordre de la page. */
+  private tout(e: Obj): Obj[] {
+    const vus = new Set<Obj>(), pile = [e];
+    while (pile.length && vus.size < ELEMENTS_MAX) {
+      const x = pile.pop()!;
+      if (vus.has(x)) continue;
+      vus.add(x);
+      pile.push(...this.visibles(x).reverse());
+    }
+    return [...vus];
+  }
+  /** Ce qu'une fenêtre contient prend la place du premier élément qui l'ouvre. Pas celle d'un bouton posé en haut de la page,
+   *  à côté du logo ou du menu : le formulaire passerait avant tout le reste. */
+  placerFenetres(corps: Obj): void {
+    const rangees = this.visibles(corps).flatMap((s) => (s.type === 'Section' ? this.visibles(s) : [s]));
+    rangees.forEach((rang, i) => {
+      const enTete = this.tout(rang).some((x) => x.type === 'Menu' || (i === 0 && x.type === 'Image'));
+      for (const colonne of rang.type === 'Row' ? this.visibles(rang) : [rang]) {
+        const dedans = this.tout(colonne);
+        if (enTete && !dedans.some((x) => x.type === 'Headline' || x.type === 'Text' || x.type === 'BulletList')) continue;
+        for (const x of dedans) { const id = fenetreDe(x); if (id && this.un(id) && !this.places.has(id)) this.places.set(id, x); }
+      }
+    });
+  }
+
   fichier(id: unknown): string | null {
     const cle = ident(id);
     const f = cle && Object.prototype.hasOwnProperty.call(this.fichiers, cle) ? this.fichiers[cle] : null;
@@ -255,14 +283,23 @@ class Traducteur {
   imageDeFond(e: Obj): string | null {
     return this.fichier(e.backgroundFileId) ?? (texte(e.backgroundExternalUrl) ? this.lien(e.backgroundExternalUrl) : null);
   }
-  // Une boîte vide avec une image de fond est une illustration : elle devient une image. Sous un contenu, l'image est notée.
+  // Une boîte vide avec une image de fond est une illustration : elle devient une image. Sous un contenu, ou dans une frise
+  // qui n'en montre qu'une tranche, l'image est notée.
   avecFond(e: Obj, blocs: Bloc[], ou: Ou): Bloc[] {
     const url = this.imageDeFond(e);
     if (!url) return blocs;
-    if (blocs.length) { this.carnet.noter('fond_image'); return blocs; }
+    if (blocs.length || this.frise(e, ou.largeur)) { this.carnet.noter('fond_image'); return blocs; }
     const id = idBloc();
     this.pixels.set(id, ou.largeur);
     return [{ id, type: 'image', url, alt: '', width: 100, align: 'center', rounded: false, link: '' }];
+  }
+  /** Vide, une section ou une rangée n'a que la hauteur de ses marges. Une colonne, elle, suit sa voisine. */
+  private frise(e: Obj, large: number): boolean {
+    const haut = (x: Obj, reste: number): number => {
+      const dedans = reste ? this.visibles(x).map((y) => haut(y, reste - 1)) : [];
+      return cotes(x, 'Top', 'Bottom') + (x.type === 'Row' ? Math.max(0, ...dedans) : dedans.reduce((a, b) => a + b, 0));
+    };
+    return (e.type === 'Section' || e.type === 'Row') && haut(e, 3) * 8 < large;
   }
   // Un lien de la page : https, sinon rien. « http:// » passe en https, et « /conditions » part du site de la page.
   lien(v: unknown): string | null {
@@ -285,7 +322,7 @@ class Traducteur {
     const nue = (u: string) => { const x = new URL(u, ici); return `${x.host}${x.pathname.replace(/\/+$/, '')}`; };
     return ici && URL.canParse(avant, ici) && nue(avant) === nue(ici) ? nom : null;
   }
-  private nomme(nom: string): Obj | null { return Object.values(this.entites).find((x): x is Obj => estObj(x) && x.htmlAttrId === nom) ?? null; }
+  private nomme(nom: string): Obj | null { return Object.values(this.entites).find((x): x is Obj => estObj(x) && x.htmlAttrId === nom) ?? this.un(nom); }
   /** Les boutons et les liens qui descendent dans la page mènent au bloc que l'élément visé est devenu, sinon à ce qui l'entourait. */
   raccrocher(blocs: Bloc[]): Bloc[] {
     const restent = new Set([...tousLesBlocs(blocs)].map((b) => b.id));
@@ -314,12 +351,25 @@ class Traducteur {
 
   // ── Les éléments ──
   blocs(elements: Obj[], ou: Ou): Bloc[] {
-    return elements.filter((e, i) => !this.etiquette(e, elements[i + 1])).flatMap((e) => this.element(e, ou));
+    const noms = this.nomsDesChamps(elements), pris = new Set(noms.values());
+    return elements.filter((e, i) => !pris.has(e) && !this.etiquette(e, elements[i + 1])).flatMap((e) => this.element(noms.has(e) ? { ...e, label: noms.get(e)!.content } : e, ou));
   }
   // Sur un bon de commande, les mots courts posés au-dessus d'un champ (« Payment method ») : le nôtre a déjà les siens.
   etiquette(e: Obj, suivant: Obj | undefined): boolean {
     return this.ctx.genre === 'checkout' && (e.type === 'Text' || e.type === 'Headline') && suivant !== undefined
       && (suivant.type === 'Field' || DANS_LA_CAISSE.has(String(suivant.type))) && texteDe(String(e.content ?? '')).length <= 40;
+  }
+  // Ailleurs, quelques mots posés au-dessus de chaque champ sont leurs noms : ils y vont. Au-dessus d'un seul, ils peuvent
+  // dire tout autre chose (« Welcome »), sauf quand une colonne n'a rien d'autre.
+  private nomsDesChamps(elements: Obj[]): Map<Obj, Obj> {
+    const noms = new Map<Obj, Obj>(), champs = elements.filter((e) => e.type === 'Field');
+    if (this.ctx.genre === 'checkout' || (champs.length < 2 && elements.length !== 2)) return noms;
+    for (const c of champs) {
+      const dessus = elements[elements.indexOf(c) - 1], mots = dessus?.type === 'Text' ? texteDe(String(dessus.content ?? '')) : '';
+      if (!mots || mots.length > 40 || this.motsDe(c.label) || (nombre(dessus.fontSize) ?? this.defaut) >= 20) return new Map();
+      noms.set(c, dessus);
+    }
+    return noms;
   }
 
   element(e: Obj, ou: Ou): Bloc[] {
@@ -351,7 +401,8 @@ class Traducteur {
         if (!url) { if (e.fileId || texte(e.externalUrl) || texte(e.url)) this.carnet.noter('image_absente'); return []; }
         this.pixels.set(id, Math.min(nombre(e.width) ?? ou.largeur, ou.largeur));
         const image: Bloc = { id, type: 'image', url, alt: this.ligne(e.alt, 300), width: 100, align: alignDe(e.alignSelf), rounded: false, link: adresseSure(this.lienDuTexte(e.link, false)) ?? '' };
-        return [image, ...(this.un(e.popupId) ? this.popup(String(e.popupId), '', ou) : [])];
+        const fenetre = fenetreDe(e);
+        return [image, ...(fenetre && this.places.get(fenetre) === e ? this.popup(fenetre, '', ou) : [])];
       }
       case 'Badge': return this.court(this.ligne(e.text, 300), alignDe(e.alignSelf));
       case 'Video': {
@@ -413,8 +464,10 @@ class Traducteur {
     const enfants = this.enfants(e), la = this.contenu(e);
     const blocks = this.avecFond(e, this.blocs(enfants, { ...ou, largeur: la }), { ...ou, largeur: la }).flatMap((b) => (b.type === 'section' ? b.blocks : [b]));
     if (!blocks.length || ou.colonnes) return blocks;
-    // Le fond de la section, ou celui de sa seule rangée.
-    const teinte = couleurVue(e.backgroundColor, this.fond) ?? (enfants.length === 1 ? couleurVue(enfants[0].backgroundColor, this.fond) : null);
+    // Le fond de la section, ou celui de sa seule rangée : d'un bord à l'autre de l'écran, elle couvre la section.
+    const fonds = [e.backgroundColor, enfants.length === 1 ? enfants[0].backgroundColor : null].map((c) => couleurVue(c, this.fond));
+    if (e.contentWidth === 'fullPage' && !cotes(e, 'Top', 'Right', 'Bottom', 'Left')) fonds.reverse();
+    const teinte = fonds[0] ?? fonds[1];
     const largeur = this.largeurDe(e);
     return [{ id: idBloc(), type: 'section', background: teinte && teinte !== this.fond ? teinte : '', padding: this.air(e, enfants, blocks), width: largeur === this.largeur ? 'page' : largeur, blocks }];
   }
@@ -425,13 +478,26 @@ class Traducteur {
     return px < 8 && blocs.every((b) => b.type === 'image') ? 'none' : px < 44 ? 'sm' : px < 88 ? 'md' : 'lg';
   }
 
+  /** Les colonnes d'une rangée. Une galerie met souvent des rangées dans ses colonnes : ses images forment une seule rangée. */
+  private colonnes(e: Obj): { cols: { c: Obj; part: number }[]; galerie: boolean } {
+    const cols = this.enfants(e).map((c) => ({ c, part: partDe(c) }));
+    const image = (c: Obj) => { const x = this.tout(c); return x.every((y) => ['Column', 'Row', 'Image'].includes(String(y.type))) && x.filter((y) => y.type === 'Image' || this.imageDeFond(y)).length === 1; };
+    const siennes = cols.map(({ c, part }) => {
+      const dedans = this.visibles(c), rang = dedans.length === 1 && dedans[0].type === 'Row' ? this.visibles(dedans[0]) : [];
+      return rang.every(image) ? rang.map((x) => ({ c: x, part: (part * partDe(x)) / 12 })) : [];
+    });
+    const galerie = cols.length > 1 && siennes.every((x) => x.length);
+    return { cols: galerie ? siennes.flat() : cols, galerie };
+  }
   rangee(e: Obj, ou: Ou): Bloc[] {
     const largeur = Math.max(0, ou.largeur - cotes(e, 'Left', 'Right'));
-    const cols = this.enfants(e).map((c) => ({ c, part: partDe(c) }));
+    const { cols, galerie } = this.colonnes(e);
     // Des colonnes dans une colonne : empilées.
     if (ou.colonnes || cols.length < 2) return this.avecFond(e, cols.flatMap(({ c, part }) => this.element(c, { ...ou, largeur: (largeur * part) / 12 })), ou);
-    const pleines = cols.map(({ c, part }) => ({ part, centre: c.alignSelf === 'center', blocs: this.element(c, { colonnes: false, largeur: (largeur * part) / 12 }) })).filter((x) => x.blocs.length);
+    const pleines = cols.map(({ c, part }) => { const la = (largeur * part) / 12; return { part, la, centre: c.alignSelf === 'center', blocs: this.element(c, { colonnes: false, largeur: la }) }; }).filter((x) => x.blocs.length);
     if (pleines.length < 2) return this.avecFond(e, pleines.flatMap((x) => x.blocs), ou);
+    // Une photo de galerie remplissait sa colonne : elle remplit la nôtre, plus large.
+    if (galerie) pleines.forEach((x) => x.blocs.forEach((b) => { if (this.pixels.get(b.id) === x.la) this.pixels.delete(b.id); }));
     this.avecFond(e, pleines[0].blocs, ou);
     // Une rangée de quatre devient deux rangées de deux.
     const parRang = pleines.length <= 3 ? pleines.length : pleines.length % 2 === 0 ? 2 : 3;
@@ -494,7 +560,7 @@ class Traducteur {
       return this.enTexte(this.markdown(numeros ? html.replace(/<ol\b/i, `<ol start="${Math.round(debut)}"`) : html), size, 'left');
     }
     const classe = `${e.listItemClassName ?? ''}`;
-    const icon = numeros ? 'number' : /times|xmark|ban|close/.test(classe) ? 'cross' : /circle(?!-)|dot|minus|arrow|chevron|angle/.test(classe) && !/check/.test(classe) ? 'dot' : 'check';
+    const icon = numeros ? 'number' : /times|xmark|ban|close/.test(classe) ? 'cross' : !classe || /check|tick|thumbs-up/.test(classe) ? 'check' : 'dot';
     return [{ id: idBloc(), type: 'bullets', items: points, icon, size }];
   }
 
@@ -525,12 +591,12 @@ class Traducteur {
   /** Ce que demande une question : les mots au-dessus du champ, sinon ceux écrits dedans. */
   private nomDuChamp(e: Obj): string { return this.motsDe(e.label) || this.motsDe(e.placeholder); }
   champ(e: Obj): Bloc[] {
-    const slug = texte(e.slug) ?? 'email', mots = this.nomDuChamp(e);
-    if (this.ctx.genre === 'checkout') { if (!CHAMPS_DE_COMMANDE.has(slug)) this.carnet.noter('champ_commande', mots || slug); return []; }
+    const slug = texte(e.slug) ?? 'email', mots = this.nomDuChamp(e), defaut = LIBELLES[CHAMPS_DE_BASE[slug] ?? ''] ?? slug.replace(/_/g, ' ');
+    if (this.ctx.genre === 'checkout') { if (!CHAMPS_DE_COMMANDE.has(slug)) this.carnet.noter('champ_commande', mots || defaut); return []; }
     const name = CHAMPS_DE_BASE[slug] ?? this.ctx.champs.get(slug);
-    if (!name) { this.carnet.noter('champ_formulaire', mots || slug); return []; }
+    if (!name) { this.carnet.noter('champ_formulaire', mots || defaut); return []; }
     if (!this.champs.some((c) => c.name === name)) {
-      this.champs.push({ name, label: this.tenir(mots, 80).replace(/[.…:]+$/, '').trim() || (LIBELLES[name] ?? slug.replace(/_/g, ' ')), required: name === 'email' || e.optional !== true, country: '' });
+      this.champs.push({ name, label: this.tenir(mots, 80).replace(/[.…:]+$/, '').trim() || defaut, required: name === 'email' || e.optional !== true, country: '' });
     }
     return [];
   }
@@ -595,7 +661,14 @@ class Traducteur {
       if (!url) this.carnet.noter('bouton_lien', label || undefined);
       return bloc(url ? { action: 'url', url } : { action: 'block', url: '', block: '' });
     };
-    if (e.action === 'showPopup') return this.un(e.popup) ? this.popup(String(e.popup), label, ou) : versUnLien(null);
+    if (e.action === 'showPopup') {
+      const id = fenetreDe(e);
+      if (!id || !this.un(id)) return versUnLien(null);
+      const dedans = this.places.get(id) === e ? this.popup(id, label, ou) : [];
+      if (dedans.length) return dedans;
+      if (!this.ouvertes.has(id)) this.ouvertes.set(id, label);
+      return bloc({ action: 'block', url: '', block: id });
+    }
     if (e.action === 'downloadFile') {
       const url = this.fichier(e.fileId);
       if (url) this.carnet.noter('bouton_fichier', label || undefined);
@@ -609,19 +682,18 @@ class Traducteur {
     return bloc({ action: 'next', url: '' });
   }
 
-  // Le bouton qui ouvrait une fenêtre laisse sa place à ce qu'elle contenait : le formulaire est alors dans la page.
+  // Ici, rien ne s'ouvre par-dessus la page : ce qu'une fenêtre contenait est dans la page, une seule fois.
   popup(id: string, label: string, ou: Ou): Bloc[] {
     const p = this.un(id);
-    if (!p || this.popups.has(`ici:${id}`)) return [];
+    if (!p || this.popups.has(id)) return [];
     this.popups.add(id);
-    this.popups.add(`ici:${id}`);
     const [champs, accords] = [this.champs, this.accords];
     this.champs = []; this.accords = [];
-    const dedans = this.blocs(this.enfants(p), ou);
+    const dedans = this.blocs(this.enfants(p), ou).flatMap((b) => (b.type === 'section' ? b.blocks : [b]));
     this.champs = champs; this.accords = accords;
-    this.popups.delete(`ici:${id}`);
-    this.carnet.noter('fenetre', label || undefined);
-    return dedans.flatMap((b) => (b.type === 'section' ? b.blocks : [b]));
+    this.sorties.set(p, dedans);
+    if (dedans.length) this.carnet.noter('fenetre', label || undefined);
+    return dedans;
   }
 
   /** Une fenêtre que rien d'autre n'ouvre qu'un lien dans un texte. */
@@ -735,6 +807,8 @@ function autourDesListes(html: string): { liste: boolean; html: string }[] {
 /** Les liens de quelques textes, sur une ligne. */
 const liensDe = (a: { md: string }[]): string => a.flatMap((x) => x.md.match(/(?<!!)\[(?:[^\]\\]|\\.)*\]\([^)\s]+\)/g) ?? []).join('\u00a0· ');
 
+/** La fenêtre qu'un bouton ou une image ouvre. */
+const fenetreDe = (e: Obj): string | null => ident(e.type === 'Image' ? e.popupId : e.action === 'showPopup' ? e.popup : null);
 /** La part d'une colonne, sur douze. */
 const partDe = (c: Obj): number => Math.min(12, Math.max(1, nombre(c.size) ?? 12));
 // La plus proche de nos tailles, sur un ordinateur : titres de 60, 40, 27 et 18 pixels, textes de 21, 17 et 15.
@@ -761,10 +835,12 @@ export function traduirePage(etat: Obj, ctx: ContextePage): PageTraduite {
   const racines = Object.values(t.entites).filter((e): e is Obj => estObj(e) && !texte(e.parentId));
   const corps = racines.find((e) => e.type === 'Body');
   t.fond = couleurVue(corps?.backgroundColor) ?? STYLE_DEFAUT.background;
-  if (corps) t.reglerLargeur(corps);
+  if (corps) { t.reglerLargeur(corps); t.placerFenetres(corps); }
   const ou: Ou = { colonnes: false, largeur: LA_BAS.wide };
   let blocks = corps ? t.blocs(t.enfants(corps), ou) : [];
 
+  // Une fenêtre que seul le haut de la page ouvre, ou une autre fenêtre : à la fin, où mène son bouton.
+  for (const [id, label] of t.ouvertes) blocks = blocks.concat(t.popup(id, label, ou));
   // Une fenêtre qui s'ouvrait seule, avec un formulaire : sans elle, la page n'inscrirait personne.
   const formulaire = (b: Bloc[]): boolean => JSON.stringify(b).includes('"type":"optin"');
   for (const p of racines.filter((e) => e.type === 'Popup' && !t.popups.has(String(e.id)))) {

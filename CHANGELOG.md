@@ -2,6 +2,13 @@
 
 Everything published on GitHub, the latest first. OpenFunnel and OpenSkool are the same software since December 19, 2026.
 
+## 2026-12-25
+
+### Offers made after an order come over from systeme.io
+- The page of an offer made right after an order now comes over. Before, the order form came over in its place. If you've imported one, delete the funnel in OpenFunnel and import again.
+- What a pop-up showed now comes over once, where its first button was. The other buttons lead to it.
+- Pictures in a gallery stay side by side, the words written above a question become its label, and sections keep the background color people see.
+
 ## 2026-12-24
 
 ### Imports no longer guess who wants your emails

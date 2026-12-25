@@ -16,7 +16,7 @@ import { enregistrerBrouillon, lireEtape, lireEtapes, prixDeEtape } from '../src
 import { tousLesBlocs } from '../src/lib/studio/tunnels/pages';
 import { ECRITURE } from '../src/lib/studio/reprise/ecriture';
 import { lireEntier } from '../src/lib/studio/reprise/api';
-import { compteEssai, CLE_ESSAI, FauxSysteme, LONG } from './faux-systeme';
+import { compteEssai, CLE_ESSAI, FauxSysteme, LONG, pagePublique } from './faux-systeme';
 
 process.env.SITE_URL = 'https://site.example.com';
 const tout = { chapters: LISTE_CHAPITRES, agreed_emails: true, agreed_pages: true };
@@ -198,6 +198,8 @@ test('un tunnel arrive hors ligne, avec ses pages, ses prix et ses liens', async
   const accord = blocs(3).at(-1)!;
   assert.equal(accord.type === 'text' && accord.md, 'I accept the [terms of sale](https://example.com/terms)', 'le texte de la case suit le bon de commande');
   assert.deepEqual((await prixDeEtape(etapes[4].id)).map((p) => noms.get(p.price_id)), ['Small']);
+  // Une offre en plus ne se voit qu'après un achat : c'est bien sa page qui arrive, pas le bon de commande où un visiteur est envoyé.
+  assert.deepEqual(blocs(4).map((x) => (x.type === 'heading' ? x.text : x.type === 'offer' ? x.yes : x.type)), ['section', 'One more thing', 'Yes please']);
   // Une page fermée garde sa place, avec une page de départ.
   const w = (await one<{ id: string }>(`select id from funnels where name = 'Webinar'`))!;
   assert.deepEqual((await etapesDe(w.id)).map((e) => [e.kind, e.page.blocks.length > 0]), [['optin', true], ['page', true]]);
@@ -333,6 +335,26 @@ test('un élément en panne est laissé de côté, une partie refusée aussi, un
   assert.deepEqual([p.status, p.error], ['stopped', 'muet']);
   await interrompre(id);
   assert.equal((await dernierPassage())!.error, 'abandon');
+});
+
+test('une page se lit comme la voient ses visiteurs, sinon dans son aperçu, et jamais à la place d\'une autre', async () => {
+  await q(`delete from funnels`);
+  const c = compteEssai(), vus: string[] = [], ici = 'https://photo.example.com/', brouillon = c.pages[`${ici}one-more?preview=actual`];
+  // L'aperçu montre aussi ce qui n'est pas publié ; éteinte, une page n'a plus que lui ; et une adresse qui montre une autre étape n'est pas la sienne.
+  c.pages[`${ici}free-guide?preview=actual`] = brouillon;
+  c.pages[`${ici}thanks?preview=actual`] = c.pages[`${ici}thanks`]; c.pages[`${ici}thanks`] = '<html>offline</html>';
+  c.pages[`${ici}the-course`] = c.pages[`${ici}90ab12cd`];
+  // Un numéro inconnu n'est celui d'aucune autre étape : la page est la sienne. Sans numéro, ce n'est pas une page de tunnel.
+  c.pages[`${ici}90ab12cd`] = pagePublique([{ type: 'Headline', content: '<h1>Numbered elsewhere</h1>' }], { etape: 990086 });
+  c.pages[`${ici}closed`] = pagePublique([{ type: 'Headline', content: '<h1>A blog</h1>' }]);
+  const g = new FauxSysteme(c), page = g.env.page;
+  g.env.page = (u) => { vus.push(u.replace(ici, '')); return page(u); };
+  const { fin } = await reprendre(g, ['funnels']);
+  const etapes = await etapesDe((await one<{ id: string }>(`select id from funnels where name = 'Photo funnel'`))!.id);
+  const mots = (i: number) => [...tousLesBlocs(etapes[i].page.blocks)].flatMap((b) => (b.type === 'heading' ? [b.text] : []))[0];
+  assert.deepEqual([mots(0), mots(1), mots(4), mots(5)], ['Shoot better photos', 'Check your inbox', 'One more thing', 'Numbered elsewhere']);
+  assert.deepEqual(fin.manques.flatMap((x) => x.manques).find((m) => m.code === 'page_illisible')!.details.map((d) => d.texte), ['Photo funnel · The course · https://photo.example.com/the-course', 'Webinar · Sign up · https://photo.example.com/closed']);
+  assert.deepEqual(vus.filter((u) => !u.startsWith('closed')).slice(0, 5), ['free-guide', 'thanks', 'thanks?preview=actual', 'the-course', 'the-course?preview=actual']);
 });
 
 test('une liste donnée d\'un seul tenant se lit jusqu\'au bout, même quand elle annonce une suite', async () => {

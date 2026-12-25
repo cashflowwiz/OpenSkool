@@ -5,7 +5,7 @@ import { q, one } from '../../db';
 import { normaliserEmail } from '../../securite';
 import { adresseSure, tousLesBlocs, type Bloc, type StylePage } from '../tunnels/pages';
 import { champsPersonnalises } from '../contacts-outils/champs';
-import { A_LIRE, AJOUTER_NOTES, champsDuCompte, enfants, poser, prochains, type Contexte, type Element, type Ligne, type Phase, type Sorte } from './base';
+import { A_LIRE, AJOUTER_NOTES, champsDuCompte, element, enfants, poser, prochains, type Contexte, type Element, type Ligne, type Phase, type Sorte } from './base';
 import { entier, ErreurSysteme, essayerCle, estObj, ident, introuvable, lire, lireEntier, lireLot, lireTout, lireUn, laListe, objets, ouiNon, passagere, texte, type Obj } from './api';
 import { verifier, type Forme } from './formes';
 import { etatDeLaPage, traduirePage, type ReglagesPage } from './page';
@@ -247,6 +247,21 @@ const unTunnel = (x: Contexte) => detail(x, 'funnel', async (id, l) => {
 
 const produitDe = (o: Obj): string | null => { const n = ident(o.digitalProductId), p = ident(o.physicalProductId); return n ? `d${n}` : p ? `p${p}` : null; };
 
+/** La page d'une étape, telle que la voient ses visiteurs. Une page éteinte, ou celle qu'on n'ouvre qu'après un achat, les envoie
+ *  ailleurs, au bon de commande par exemple : l'aperçu que donne leur tableau de bord la montre quand même. Il ne passe
+ *  qu'en second, parce qu'il montre aussi ce qui n'est pas publié. Chaque page porte le numéro de son étape : celle d'une
+ *  autre étape du compte ne prend pas sa place, ni celle qui n'en porte aucun. */
+async function pageDe(x: Contexte, id: string, adresse: string): Promise<Obj | null> {
+  const apercu = new URL(adresse);
+  apercu.searchParams.set('preview', 'actual');
+  for (const u of [adresse, apercu.toString()]) {
+    const html = await x.env.page(u), etat = html ? etatDeLaPage(html) : null;
+    const de = etat && estObj(etat.management) ? ident(etat.management.funnelStepId) : null;
+    if (de && (de === id || !(await element('step', de)))) return etat;
+  }
+  return null;
+}
+
 const uneEtape = (x: Contexte) => detail(x, 'step', async (id, l) => {
   const d = l.data as { type: string; url: string | null; offre: string | null };
   const carnet = new Carnet(), genre = genreEtape(d.type);
@@ -276,8 +291,7 @@ const uneEtape = (x: Contexte) => detail(x, 'step', async (id, l) => {
 
   // Sa page, telle que la voit un visiteur.
   const adresse = adresseSure(d.url?.replace(/^http:\/\//i, 'https://'));
-  const html = adresse && d.type !== 'webinar_session' ? await x.env.page(adresse) : null;
-  const etat = html ? etatDeLaPage(html) : null;
+  const etat = adresse && d.type !== 'webinar_session' ? await pageDe(x, id, adresse) : null;
   if (etat) {
     const c = await champsDuCompte(x.id), soeurs = l.parent_id ? await enfants<{ url?: string } | null>(x.id, 'step', l.parent_id) : [];
     const autres = new Set(soeurs.flatMap((s) => (s.remote_id !== id && adresseNue(s.data?.url)) || []));
