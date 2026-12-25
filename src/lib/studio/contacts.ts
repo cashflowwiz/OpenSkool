@@ -47,21 +47,6 @@ export function provenance(params: URLSearchParams | Record<string, string | und
   return p;
 }
 
-// Un numéro au format international (E.164), seul format accepté par Twilio. Un numéro sans indicatif (06…) n'est
-// accepté qu'avec l'indicatif du pays choisi dans le formulaire : jamais un pays supposé.
-export function normaliserTelephone(v: unknown, indicatif?: string | null): string | null {
-  if (typeof v !== 'string') return null;
-  let s = v.trim().replace(/[\s().-]/g, '');
-  if (!s) return null;
-  if (s.startsWith('00')) s = `+${s.slice(2)}`;
-  if (!s.startsWith('+')) {
-    const ind = indicatif?.replace(/\D/g, '');
-    if (!ind) return null;
-    s = `+${ind}${s.replace(/^0+/, '')}`;
-  }
-  return /^\+[1-9]\d{6,14}$/.test(s) ? s : null;
-}
-
 export function nomComplet(c: Pick<Contact, 'first_name' | 'last_name' | 'email' | 'phone'>): string {
   return [c.first_name, c.last_name].filter(Boolean).join(' ') || c.email || c.phone || 'Unknown';
 }

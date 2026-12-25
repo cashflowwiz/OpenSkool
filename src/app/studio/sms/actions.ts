@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { exigerAdmin } from '@/lib/auth';
 import { ecrireReglage, reglagePose } from '@/lib/reglages';
-import { normaliserTelephone } from '@/lib/studio/contacts';
+import { normaliserTelephone } from '@/lib/studio/telephone';
 import { estUuid } from '@/lib/studio/messages/liens';
 import { envoyerSmsAuContact } from '@/lib/studio/sms/envoi';
 import { marquerLus } from '@/lib/studio/sms/fils';

@@ -27,6 +27,9 @@ test('un import complète, n\'écrase pas par du vide, garde les désinscrits', 
   assert.equal((await contactParEmail('parti@example.com'))!.email_status, 'unsubscribed');
   // Un second fichier ne réinscrit personne.
   await importerContacts('Email,Subscribed\nparti@example.com,yes', {});
+  // Un tableur retire le « + » d'un numéro ; d'autres fichiers n'ont jamais eu d'indicatif.
+  await importerContacts('Email,Phone\ntel1@example.com,33612345671\ntel2@example.com,06 12 34 56 72\ntel3@example.com,+14155550173', { indicatif: '+33' });
+  assert.deepEqual(await Promise.all([1, 2, 3].map(async (n) => (await contactParEmail(`tel${n}@example.com`))!.phone)), ['+33612345671', '+33612345672', '+14155550173']);
   assert.equal((await contactParEmail('parti@example.com'))!.email_status, 'unsubscribed');
   const tags = (await q<{ name: string }>(`select t.name from contact_tags c join tags t on t.id = c.tag_id where c.contact_id = $1 order by 1`, [lea.id])).map((t) => t.name);
   assert.deepEqual(tags, ['Import mars', 'Lead', 'VIP']);

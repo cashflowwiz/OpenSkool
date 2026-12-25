@@ -7,4 +7,3 @@ export const PAYS: Pays[] = TABLE.split('|').map((l) => {
   const m = l.match(/^([A-Z]{2})(\d+)(.+)$/)!;
   return { code: m[1], indicatif: m[2], nom: m[3] };
 });
-export const indicatifDe = (code: unknown): string | null => PAYS.find((p) => p.code === code)?.indicatif ?? null;

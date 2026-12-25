@@ -5,7 +5,7 @@ import { markdownVersHtml } from '../src/lib/markdown';
 import { adresseEntiere, htmlVersMarkdown, lireHtml, texteDe } from '../src/lib/studio/reprise/html';
 import { couleurVue, etatDeLaPage, traduirePage, type ContextePage, type PageTraduite } from '../src/lib/studio/reprise/page';
 import { Carnet } from '../src/lib/studio/reprise/phrases';
-import { monter } from '../src/lib/studio/reprise/regles';
+import { monter, sansRien } from '../src/lib/studio/reprise/regles';
 import {
   adresseNue, ceQueVend, cleDeChamp, personnel, traduireAcces, traduireAction, traduireCode, traduireContact, traduireDeclencheurs, traduireMail, traduireNumerique, traduirePrix, traduireRythme, type Champs,
 } from '../src/lib/studio/reprise/traduire';
@@ -443,6 +443,9 @@ test('les contacts et les champs', () => {
   const x = c({ fields: [champ('phone_number', '06 12 34 56 78'), champ('country', 'FR'), champ('first_name', 'Léa <b>'), champ('size', 'big'), champ('camera', 'X')], registeredAt: '2999-01-01T00:00:00+00:00', unsubscribed: true, bounced: true });
   assert.deepEqual([x.data!.phone, x.data!.first, x.data!.fields, x.data!.at, x.data!.status], ['+33612345678', 'Léa b', { camera: 'X' }, null, 'unsubscribed']);
   assert.deepEqual(x.notes.map((n) => n.c), ['contact_valeur']);
+  // Leur liste donne les numéros sans leur « + » : 33612345678, même quand la personne n'a pas de pays.
+  const tel = (value: string, pays?: string) => { const y = c({ unsubscribed: false, bounced: false, needsConfirmation: false, fields: [champ('phone_number', value), ...(pays ? [champ('country', pays)] : [])] }); return [y.data!.phone, ...y.notes.map((n) => n.c)]; };
+  assert.deepEqual([tel('33612345678'), tel('33612345678', 'FR'), tel('0612345678'), tel('0701234567', 'CI')], [['+33612345678'], ['+33612345678'], [null, 'contact_telephone'], ['+2250701234567']]);
   assert.deepEqual(['Date d’arrivée', '2nd choice', 'email', 'source'].map(cleDeChamp), ['date_d_arrivee', 'f_2nd_choice', 'email_sio', 'source_sio']);
   const inconnus = new Set<string>();
   assert.equal(personnel('{first_name} {{Surname}} {camera} {{constructor}} {nope}', CHAMPS, inconnus), '{{first_name}} {{last_name}} {{camera}} {{constructor}} {nope}');
@@ -452,6 +455,7 @@ test('les contacts et les champs', () => {
   assert.equal(personnel('{phone} {phone_number} {firstname} {MyCamera}', aElle), '{{phone_sio}} {{phone}} {{first_name}} {{mycamera}}');
   const acces = (o: object) => traduireAcces({ contact: { id: 1, email: 'a@example.com' }, course: { id: 2 }, accessType: 'full_access', active: true, ...o })!;
   assert.deepEqual([acces({}).ouvrir, acces({ active: false }).ouvrir, acces({ accessType: 'partial_dripping_access' }).ouvrir, acces({ accessType: 'dripping_content' }).ouvrir], [true, false, false, true]);
+  assert.deepEqual(['limited_access', 'Partial access', 'trial', ''].map((accessType) => [acces({ accessType }).ouvrir, acces({ accessType }).notes.map((n) => n.c)]), Array(4).fill([false, ['acces_partiel']]), 'un accès inconnu n\'est jamais toute la formation');
   assert.equal(traduireAcces({ contact: { id: 1 }, course: { id: 2 } }), null);
 });
 
@@ -474,9 +478,10 @@ test('les prix, les codes et les produits', () => {
 
   const n = traduireNumerique({ name: 'Pack', resources: [
     { type: 'membership_course', courseId: 1, enrollmentAccessType: 'partial_access', modules: [3] }, { type: 'membership_course', courseId: 2, enrollmentAccessType: 'dripping_content' },
+    { type: 'membership_course', courseId: 5, enrollmentAccessType: 'limited_access', modules: [] }, { type: 'membership_course', courseId: 6, enrollmentAccessType: null, modules: [] },
     { type: 'membership_course_bundle', courseBundleId: 4 }, { type: 'booking_event' }, { type: 'downloadable_file', dataFileId: 9 }, { type: 'systemeio_tag', value: '7' }, { type: 'something_new' },
   ], pricePlans: [] }, 'd1', new Map());
-  assert.deepEqual([n.data.cours, n.data.tags], [['2'], ['7']]);
+  assert.deepEqual([n.data.cours, n.data.tags], [['2', '6'], ['7']]);
   assert.deepEqual(n.notes.map((x) => x.c), ['produit_partiel', 'produit_progressif', 'produit_pack', 'produit_rendezvous', 'produit_fichier_absent', 'produit_autre', 'produit_sans_prix']);
 });
 
@@ -501,8 +506,15 @@ test('les e-mails, leur rythme et les règles', async () => {
   ], carnet);
   assert.deepEqual(d.map((x) => [x.type, x.cible?.id]), [['lesson.completed', '3'], ['charge.refunded', '4'], ['subscription.canceled', '4'], ['form.submitted', '5']], 'une cible absente voudrait dire « n\'importe laquelle »');
   assert.deepEqual(carnet.notes().map((n) => n.c), ['regle_cible', 'regle_declencheur', 'regle_bouton', 'regle_declencheur']);
+  const inscrits = (o: object) => { const k = new Carnet(); return [traduireDeclencheurs([{ type: 'form_subscribed', details: { funnelStepId: 5, formIds: null, buttonId: null, checkboxId: null, ...o } }], k).length, k.notes().map((n) => n.c)]; };
+  assert.deepEqual([{}, { formIds: [] }, { formIds: ['f1'] }, { checkboxId: 7 }].map(inscrits), [[1, []], [1, []], [1, ['regle_bouton']], [0, ['regle_declencheur']]]);
   const note = new Carnet(), a = (type: string, details: object, message: object | null = null) => traduireAction({ type, details }, message as never, CHAMPS, note);
-  assert.equal(a('enroll_in_course', { courseId: 1, courseAccessType: 'partial_access' }), null, 'jamais toute la formation à qui n\'en avait qu\'une part');
+  const formation = (o: object) => a('enroll_in_course', { courseId: 1, courseAccessType: 'full_access', courseModuleIds: null, ...o });
+  for (const o of [{ courseAccessType: 'partial_access' }, { courseAccessType: 'partial_dripping_access' }, { courseAccessType: null }, { courseAccessType: 'limited_access' }, { courseModuleIds: [3] }]) assert.equal(formation(o), null, 'jamais toute la formation à qui n\'en avait qu\'une part');
+  assert.ok(formation({}) && !note.notes().some((x) => x.c === 'regle_progressif'));
+  assert.ok(formation({ courseAccessType: 'dripping_content', courseModuleIds: [] }) && note.notes().some((x) => x.c === 'regle_progressif'));
+  assert.deepEqual(['grant_access_to_community', 'revoke_access_to_community'].map((t) => a(t, { communityId: 5 })), [{ type: 'give_course', cible: { quoi: 'course', id: 'c5' } }, null]);
+  assert.deepEqual(traduireDeclencheurs([{ type: 'enrolled_in_community', details: { communityId: 5 } }], note).map((x) => [x.type, x.cible?.id]), [['course.access_granted', 'c5']]);
   assert.deepEqual(a('send_sms', { smsTemplateId: 1 }, { content: 'Hi {first_name}' }), { type: 'send_sms', body: 'Hi {{first_name}}' });
   assert.ok(note.notes().some((x) => x.c === 'regle_sms'), 'un accord pour les SMS ne se lit pas là-bas');
   assert.equal(a('send_webhook', { webhookUrl: 'http://127.0.0.1/x' }), null);
@@ -511,4 +523,5 @@ test('les e-mails, leur rythme et les règles', async () => {
   const declencheurs = Array.from({ length: 11 }, () => ({ type: 'tag.added' as const, cible: { quoi: 'tag' as const, id: '1' }, cle: 'tag_id' as const }));
   assert.equal((await monter({ declencheurs, actions: [], actif: true } as never, trouver, longue)).triggers.length, 10);
   assert.deepEqual(longue.notes(), [{ c: 'regle_longue' }]);
+  assert.deepEqual([[], [{ c: 'regle_eteinte' }], [{ c: 'regle_eteinte' }, { c: 'regle_cible' }]].map((notes) => sansRien(notes as never).map((n) => n.c)), [['regle_vide'], ['regle_eteinte', 'regle_vide'], ['regle_eteinte', 'regle_cible']], 'une règle laissée de côté dit toujours pourquoi');
 });

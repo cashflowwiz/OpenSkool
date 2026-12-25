@@ -62,7 +62,7 @@ export const LONG = `Came from the ${'very '.repeat(12)}long tag name`;
 export interface Compte { listes: Record<string, O[]>; fiches: Record<string, O>; pages: Record<string, string>; images: Record<string, Buffer | 'absente' | 'distante'> }
 
 export function compteEssai(): Compte {
-  const cours = { id: 11, name: 'Photo basics', description: '<p>Learn to <b>shoot</b>.</p>', path: 'photo-basics', image: { dataFileId: 1, url: PHOTO }, coursePublicUrl: 'https://photo.example.com/school/course/photo-basics',
+  const cours = { id: 11, active: true, name: 'Photo basics', description: '<p>Learn to <b>shoot</b>.</p>', path: 'photo-basics', image: { dataFileId: 1, url: PHOTO }, coursePublicUrl: 'https://photo.example.com/school/course/photo-basics',
     locale: 'fr', issueCertificateUponCompletion: true, emailRemindersEnabled: true, salesFunnelStepId: 83, embeddedCode: '<script>track()</script>' };
   const numerique = { id: 21, name: 'Photo course', source: 'digital-store', resources: [
     donne('membership_course', { courseId: 11, enrollmentAccessType: 'full_access' }), donne('systemeio_tag', { value: '2' }), donne('downloadable_file', { dataFileId: 902 }),
@@ -70,7 +70,7 @@ export function compteEssai(): Compte {
     formule(33, { name: 'Three payments', type: 'limited_subscription', amount: 2000, recurringOptions: { trialPeriod: 0, trialInterval: 'day', interval: 'month', intervalCount: 1, limitOfPayments: 3 } })] };
   const passe = { id: 22, name: 'Community pass', source: 'digital-store', confirmationEmailId: 131, resources: [donne('community_access', { value: '5' })], pricePlans: [formule(34, { currency: 'xof' })] };
   const memo = { id: 23, name: 'Checklist', source: 'digital-store', resources: [], pricePlans: [formule(40, { name: 'On its own', amount: 1700 }), formule(43, { name: 'With an order', amount: 700 })] };
-  const tirage = { id: 41, name: 'Print', description: 'A print.', currency: 'usd', price: 2500, limitStock: true, stock: 5, weight: 0, shippingFeesDisabled: true, images: [904, 905], pricePlan: formule(35, { amount: 2500 }),
+  const tirage = { id: 41, name: 'Print', description: 'A print.', currency: 'usd', price: 2500, limitStock: true, stock: 5, weight: 0, shippingFeesDisabled: true, images: [904, 905], pricePlan: formule(41, { amount: 2500, category: 'physical' }),
     productVariants: [{ id: 'b1f0-wide', sku: 'W', price: 4500, stock: 0, imageId: 905, pricePlan: formule(37, { amount: 4500 }), productOptionValues: [{ value: 'Wide' }] }, { id: 'b1f0-small', sku: 'S', price: 2500, stock: 3, imageId: null, pricePlan: formule(35, { amount: 2500 }), productOptionValues: [{ value: 'Small' }] }, { id: 'b1f0-large', sku: 'L', price: 3500, stock: 2, imageId: null, pricePlan: formule(36, { amount: 3500 }), productOptionValues: [{ value: 'Large' }] }] };
   const epuise = { id: 42, name: 'Old print', description: null, currency: 'usd', price: 1500, limitStock: true, stock: 0, weight: 300, shippingFeesDisabled: false, images: [999], pricePlan: formule(38, { amount: 1500 }), productVariants: [] };
   const etapes = [
@@ -101,7 +101,7 @@ export function compteEssai(): Compte {
       '/school/courses': [{ id: 11, name: 'Photo basics' }, { id: 12, name: 'Coming soon' }],
       '/school/courses/11/modules-with-lectures': [{ courseId: 11, courseType: 'classic_course', modules: [
         { id: 13, name: 'Light', position: 2, lectures: [{ id: 17, name: 'Golden hour', active: true, position: 1, delayBeforePreviousLecture: 0 }] },
-        { id: 14, name: 'Start here', position: 1, lectures: [{ id: 15, name: 'Welcome', active: true, position: 1, delayBeforePreviousLecture: 0 }, { id: 16, name: 'Your camera', active: true, position: 2, delayBeforePreviousLecture: 2 }] },
+        { id: 14, name: 'Start here', position: 1, lectures: [{ id: 15, name: 'Welcome', active: true, position: 1, delayBeforePreviousLecture: 0 }, { id: 16, name: 'Your camera', active: false, position: 2, delayBeforePreviousLecture: 2 }] },
       ] }],
       '/school/courses/12/modules-with-lectures': [],
       '/school/enrollments': [inscrit(201, contacts[0], 11), inscrit(202, contacts[1], 11), inscrit(203, contacts[3], 11, { accessType: 'partial_access' }), inscrit(204, contacts[4], 11, { active: false }), inscrit(205, contacts[0], 99)],
@@ -112,14 +112,14 @@ export function compteEssai(): Compte {
         { id: 903, name: 'cover.png', type: 'image', source: 'funnel', url: PHOTO }, { id: 904, name: 'print.png', type: 'image', source: 'product', url: TIRAGE }],
       '/payment/digital-products': [{ id: 21, name: 'Photo course', source: 'digital-store' }, { id: 22, name: 'Community pass', source: 'digital-store' }, { id: 23, name: 'Checklist', source: 'digital-store' }],
       '/payment/physical-products': [{ id: 41, name: 'Print' }, { id: 42, name: 'Old print' }],
-      '/payment/price-plans': [31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 43].map((id) => formule(id)),
+      '/payment/price-plans': [...[31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 43].map((id) => formule(id)), formule(41, { category: 'physical' })],
       '/payment/coupons': [
         { id: 51, innerName: 'Welcome', code: 'WELCOME10', discountAmount: 10, discountType: 'percent', expirationDate: null, limitOfUse: 100, active: true },
         { id: 52, innerName: 'Odd', code: 'été !', discountAmount: 10, discountType: 'percent', expirationDate: null, limitOfUse: null, active: true },
         { id: 53, innerName: 'Old', code: 'OLD5', discountAmount: 500, discountType: 'fixed', expirationDate: null, limitOfUse: null, active: false, currency: 'usd' },
         { id: 54, innerName: 'Nowhere', code: 'NOWHERE', discountAmount: 5, discountType: 'percent', expirationDate: null, limitOfUse: null, active: true },
       ],
-      '/funnels': [{ id: 71, name: 'Photo funnel' }, { id: 72, name: 'Webinar' }],
+      '/funnels': [{ id: 71, name: 'Photo funnel', isActive: true }, { id: 72, name: 'Webinar', isActive: false }],
       '/funnels/71/steps': etapes,
       '/funnels/72/steps': [{ id: 87, name: 'Sign up', type: 'webinar_registration', url: 'https://photo.example.com/closed', position: 1, offerId: null }, { id: 88, name: 'Room', type: 'webinar_session', url: 'https://photo.example.com/room', position: 2, offerId: null }],
       '/mailing/campaigns': [{ id: 91, name: 'Welcome' }],
@@ -127,11 +127,11 @@ export function compteEssai(): Compte {
       '/mailing/newsletters': [{ id: 111, content: { subject: 'Spring news' }, state: { isSent: false } }, { id: 112, content: { subject: 'Winter news' }, state: { isSent: true } }],
       '/mailing/newsletters/111/included-tags': [{ id: 1, name: 'Lead' }],
       '/mailing/newsletters/111/excluded-tags': [{ id: 2, name: 'Buyer' }],
-      '/automation/rules': [121, 122, 123, 124, 125].map((id) => ({ id })),
+      '/automation/rules': [121, 122, 123, 124, 125, 126].map((id) => ({ id })),
     },
     fiches: {
       '/school/courses/11': cours,
-      '/school/courses/12': { id: 12, name: 'Coming soon', description: null, path: 'coming-soon', image: null, locale: 'en_US', issueCertificateUponCompletion: false, emailRemindersEnabled: false, coursePublicUrl: 'https://photo.example.com/school/course/coming-soon', salesFunnelStepId: 9999, embeddedCode: null },
+      '/school/courses/12': { id: 12, active: false, name: 'Coming soon', description: null, path: 'coming-soon', image: null, locale: 'en_US', issueCertificateUponCompletion: false, emailRemindersEnabled: false, coursePublicUrl: 'https://photo.example.com/school/course/coming-soon', salesFunnelStepId: 9999, embeddedCode: null },
       '/payment/digital-products/21': numerique, '/payment/digital-products/22': passe, '/payment/digital-products/23': memo, '/payment/physical-products/41': tirage, '/payment/physical-products/42': epuise,
       '/payment/offers/61': { id: 61, digitalProductId: 21, physicalProductId: null, bumps: [62, 63, 64], coupons: [51], saleLimit: null, saleSettings: { paymentMethods: ['stripe:card', 'stripe:applepay', 'stripe:klarna', 'paypal-rest', 'paypal-soap', 'new-one'] } },
       '/payment/offers/62': { id: 62, digitalProductId: null, physicalProductId: 41, bumps: [], coupons: [], saleLimit: null },
@@ -147,6 +147,8 @@ export function compteEssai(): Compte {
       '/automation/rules/123': regle(123, [{ type: 'new_sale', details: { funnelStepId: 84 } }], [{ type: 'enroll_in_course', details: { courseId: 11, courseAccessType: 'full_access' } }, { type: 'revoke_access_to_course', details: { courseId: 12 } }]),
       '/automation/rules/124': regle(124, [{ type: 'booking_created', details: { bookingEventId: 5 } }], [{ type: 'add_tag', details: { tagId: 1 } }]),
       '/automation/rules/125': regle(125, [{ type: 'tag_removed', details: { tagId: 999 } }], [{ type: 'add_tag', details: { tagId: 1 } }]),
+      '/automation/rules/126': { ...regle(126, [{ type: 'form_subscribed', details: { funnelStepId: 81, formIds: ['a1b2'], buttonId: null, checkboxId: null } }], [
+        { type: 'enroll_in_course', details: { courseId: 11, courseAccessType: 'dripping_content', courseModuleIds: null } }, { type: 'grant_access_to_community', details: { communityId: 5 } }]), state: { isActive: false } },
     },
     pages: pages(), images: { [PHOTO]: PNG, [TIRAGE]: PNG, [LISTE]: PNG },
   };

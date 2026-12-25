@@ -487,6 +487,11 @@ test('SMS : rien sans la case cochée, le texte exact est gardé, le pays n\'est
   assert.equal(!sans.ok && sans.erreur, 'Choose the country of your phone number.');
   assert.equal(await contactParEmail('noa@example.com'), null);
   assert.ok((await envoyer2({ email: 'noa@example.com', phone: '06 12 34 56 78', phone_country: 'FR' })).ok);
+  // Chacun tape son numéro comme chez lui : en Côte d'Ivoire, le zéro du début en fait partie.
+  assert.ok((await envoyer2({ email: 'awa@example.com', phone: '07 01 23 45 67', phone_country: 'CI' })).ok);
+  assert.equal((await contactParEmail('awa@example.com'))!.phone, '+2250701234567');
+  const court = await envoyer2({ email: 'awa@example.com', phone: '07 01', phone_country: 'CI' });
+  assert.equal(!court.ok && court.erreur, 'Enter a valid phone number.');
   let c = (await contactParEmail('noa@example.com'))!;
   assert.equal(c.phone, '+33612345678');
   assert.equal(c.sms_status, 'none');

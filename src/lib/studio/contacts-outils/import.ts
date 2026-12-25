@@ -2,7 +2,8 @@
 // Un contact déjà connu est complété, jamais écrasé par du vide, et un désinscrit le reste.
 import 'server-only';
 import { normaliserEmail } from '../../securite';
-import { enregistrerContact, ajouterTag, changerStatutEmail, normaliserTelephone, tagParNom } from '../contacts';
+import { enregistrerContact, ajouterTag, changerStatutEmail, tagParNom } from '../contacts';
+import { telephoneImporte } from '../telephone';
 import { champsPersonnalises } from './champs';
 import { lireCsv } from './csv';
 
@@ -67,7 +68,7 @@ export async function importerContacts(texte: string, o: { tag?: string; indicat
     r.lus++;
     const v = (i: number) => (i >= 0 ? (l[i] ?? '').trim() : '');
     const email = normaliserEmail(v(col.email));
-    const phone = normaliserTelephone(v(col.phone), o.indicatif);
+    const phone = telephoneImporte(v(col.phone), o.indicatif);
     if (!email && !phone) { r.ignores++; continue; }
     const complet = v(col.name).split(/\s+/).filter(Boolean);
     const { contact, cree } = await enregistrerContact({

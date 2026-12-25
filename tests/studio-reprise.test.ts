@@ -106,7 +106,8 @@ test('tout le compte est lu sans rien écrire ici, puis repris après un oui', a
   assert.deepEqual((await q<{ status: string; source: string }>(`select c.status, c.source from consents c join contacts k on k.id = c.contact_id where k.email = 'ben@example.com'`)).map((c) => [c.status, c.source]), [['opted_out', 'systeme.io']]);
   // Un nom de tag trop long est coupé ; un champ d'office que personne n'a rempli n'encombre pas.
   assert.equal(await n('tags', `name = '${LONG.slice(0, 60).trim()}'`), 1);
-  assert.deepEqual((await q<{ key: string }>(`select key from contact_fields order by key`)).map((c) => c.key), ['camera', 'country', 'lens', 'phone_sio', 'systeme_io_phone']);
+  assert.deepEqual((await q<{ key: string; label: string }>(`select key, label from contact_fields order by key`)).map((c) => [c.key, c.label]),
+    [['camera', 'Camera'], ['country', 'Country'], ['lens', 'lens'], ['phone_sio', 'Other phone'], ['systeme_io_phone', 'Phone (systeme.io)']], 'un champ d\'office nommé par son seul identifiant se lit quand même');
 });
 
 test('une formation arrive hors ligne, dans l\'ordre, avec ses élèves', async () => {
@@ -121,6 +122,7 @@ test('une formation arrive hors ligne, dans l\'ordre, avec ses élèves', async 
   assert.deepEqual(eleves.map((e) => [e.email, e.name, e.email_notifications]), [['ana@example.com', 'Anna Reed', true], ['ben@example.com', 'Ben', false]], 'ni accès partiel, ni accès fermé, ni formation absente');
   const c = codes(premier.fin);
   assert.deepEqual([c.lecon_delai, c.acces_partiel, c.acces_ferme, c.acces_sans_cours], [1, 1, 1, 1]);
+  assert.deepEqual([c.lecon_eteinte, c.cours_eteint, c.tunnel_eteint, c.regle_eteinte], [1, 1, 1, 1], 'ce qui était éteint là-bas se dit : ici, tout arrive éteint');
   assert.deepEqual([c.cours_certificat, c.cours_rappel, c.cours_langue, c.cours_code], [1, 1, 1, 1], 'ce que la formation faisait de plus là-bas');
   assert.deepEqual([c.cours_vente, await n('products', `title = 'Coming soon' and buy_url is null`)], [1, 1], 'une page de vente qui n\'est pas là se dit');
 });
@@ -239,9 +241,9 @@ test('les campagnes, le brouillon et les règles, sans que rien ne parte', async
   assert.deepEqual(b.map((x) => [x.subject, x.status, x.include_tags.length, x.exclude_tags.length]), [['Spring news', 'draft', 1, 1]]);
   assert.match(b[0].body_md, /\{nickname\}/);
   const a = await q<{ name: string; active: boolean; triggers: { type: string; filter: Record<string, string> }[]; steps: { type: string }[] }>(`select * from automations order by created_at`);
-  assert.equal(a.length, 3);
+  assert.equal(a.length, 4);
   assert.ok(a.every((x) => x.active === false), 'toujours éteintes');
-  assert.deepEqual(a.map((x) => [x.triggers[0].type, x.steps.map((y) => y.type)]), [['tag.added', ['enroll_sequence', 'add_tag']], ['form.submitted', ['send_email']], ['offer.purchased', ['give_course']]]);
+  assert.deepEqual(a.map((x) => [x.triggers[0].type, x.steps.map((y) => y.type)]), [['tag.added', ['enroll_sequence', 'add_tag']], ['form.submitted', ['send_email']], ['offer.purchased', ['give_course']], ['form.submitted', ['give_course', 'give_course']]]);
   assert.ok(a.every((x) => Object.keys(x.triggers[0].filter).length > 0), 'un filtre vide voudrait dire « n\'importe lequel »');
   assert.equal(await n('sequence_enrollments'), 0);
   assert.equal(await n('messages_out'), 0);
@@ -249,6 +251,9 @@ test('les campagnes, le brouillon et les règles, sans que rien ne parte', async
   assert.equal(await n('jobs', `kind <> 'reprise.avancer' and done_at is null and kind not like 'evenement.%'`), 0);
   const c = codes(premier.fin);
   assert.deepEqual([c.mail_champ, c.mail_visuel, c.mail_envoye, c.mail_prevu, c.regle_declencheur, c.regle_action, c.regle_cible], [1, 1, 1, 1, 1, 1, 1]);
+  assert.deepEqual([c.regle_bouton, c.regle_progressif], [1, 1], 'un seul formulaire de la page, une formation ouverte peu à peu : ici, ils ouvrent plus large');
+  const donnees = (await q<{ title: string }>(`select p.title from automations a cross join lateral jsonb_array_elements(a.steps) with ordinality e(e, i) join products p on p.id::text = e.e->>'course_id' where a.name like 'Free guide%' or jsonb_array_length(a.steps) = 2 and a.steps->1->>'type' = 'give_course' order by e.i`)).map((r) => r.title);
+  assert.deepEqual(donnees, ['Photo basics', 'Photo club'], 'une communauté s\'ouvre comme une formation');
 });
 
 test('rien ne s\'écrit chez systeme.io, et la clé ne se montre nulle part', async () => {

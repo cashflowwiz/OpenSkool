@@ -32,6 +32,8 @@ const PHRASES = {
 
   // Formations
   lecon_delai: { chapitre: 'courses', titre: 'Lessons that opened some days after the one before', aide: 'Here, a lesson opens as soon as you publish it.' },
+  lecon_eteinte: { chapitre: 'courses', titre: 'Lessons that were turned off', aide: 'Here, every lesson comes offline. Leave these offline until they’re ready.' },
+  cours_eteint: { chapitre: 'courses', titre: 'Courses that were turned off', aide: 'Here, every course comes offline. Leave these offline until they’re ready.' },
   cours_image: { chapitre: 'courses', titre: 'Course images that couldn’t be copied', aide: 'Add the image again in the course.' },
   cours_texte: { chapitre: 'courses', titre: 'Course descriptions over 600 characters', aide: 'The end of the text is cut.' },
   cours_certificat: { chapitre: 'courses', titre: 'Courses that gave a certificate', aide: 'There are no certificates here.' },
@@ -79,6 +81,7 @@ const PHRASES = {
   prix_detache: { chapitre: 'products', titre: 'Prices that weren’t linked to a product', aide: 'They weren’t for sale, so they’re left out.' },
 
   // Tunnels
+  tunnel_eteint: { chapitre: 'funnels', titre: 'Funnels that were turned off', aide: 'Here, every page comes offline. Leave these offline until they’re ready.' },
   page_illisible: { chapitre: 'funnels', titre: 'Pages that couldn’t be read', aide: 'Their address didn’t show them. The step comes with a starter page.' },
   page_type: { chapitre: 'funnels', titre: 'Webinar rooms', aide: 'The step comes as a simple page, without the room.' },
   page_langue: { chapitre: 'funnels', titre: 'Pages whose forms weren’t in English', aide: 'Here, the words our forms add are in English, like “Optional” or the order form’s labels. What you wrote stays in your language.' },
@@ -129,7 +132,9 @@ const PHRASES = {
   // Règles
   regle_declencheur: { chapitre: 'rules', titre: 'Triggers that don’t exist here', aide: 'The automation comes without this trigger, or is left out if it had no other.' },
   regle_action: { chapitre: 'rules', titre: 'Actions that don’t exist here', aide: 'The automation comes without this action, or is left out if it had no other.' },
-  regle_bouton: { chapitre: 'rules', titre: 'Rules that followed one button of a form', aide: 'Here, they run for everyone who signs up on that page.' },
+  regle_eteinte: { chapitre: 'rules', titre: 'Rules that were turned off', aide: 'Here, every automation comes turned off. Leave these off.' },
+  regle_progressif: { chapitre: 'rules', titre: 'Rules that opened a course little by little', aide: 'Here, they open the whole course at once.' },
+  regle_bouton: { chapitre: 'rules', titre: 'Rules that followed one form or one button of a page', aide: 'Here, they run for everyone who signs up on that page.' },
   regle_sms: { chapitre: 'rules', titre: 'Rules that send a text', aide: 'Here, texts only go to people who agreed to get them, and systeme.io doesn’t say who did. Ask for it on a form, next to the phone number.' },
   regle_longue: { chapitre: 'rules', titre: 'Rules with more than 10 triggers or 100 actions', aide: 'The rest is left out.' },
   regle_vide: { chapitre: 'rules', titre: 'Rules without a trigger or an action', aide: 'They did nothing, so they’re left out.' },
@@ -183,6 +188,7 @@ export const ABSENTS: { chapitre: Chapitre | null; titre: string; aide: string }
   { chapitre: 'courses', titre: 'Community posts and topics', aide: 'Your members come over, not what they wrote.' },
   { chapitre: 'products', titre: 'Past orders, invoices and consent records', aide: 'Download them from systeme.io before you close your account.' },
   { chapitre: 'products', titre: 'Subscriptions that are running', aide: 'Look in your Stripe account. The ones you find there can open your course here from their next payment: enter their Stripe product ID in the course. Ask the other customers to subscribe again here, then cancel there.' },
+  { chapitre: 'products', titre: 'Tags an order page gave to buyers', aide: 'systeme.io only shares the ones a digital product gives. Choose the tags in each offer, or your automations that start with them won’t run.' },
   { chapitre: 'funnels', titre: 'Your domain name', aide: 'It still opens your pages at systeme.io. Once you connect it to this site, the links to your old pages open the new ones.' },
   { chapitre: 'funnels', titre: 'Websites and link in bio pages', aide: 'systeme.io only shares the pages of your funnels. Build the others again in a funnel here.' },
   { chapitre: 'funnels', titre: 'A/B tests', aide: 'Here, everyone sees the same page. Keep the step you prefer and delete the other.' },

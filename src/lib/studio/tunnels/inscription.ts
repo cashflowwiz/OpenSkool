@@ -5,7 +5,7 @@ import { q, one } from '../../db';
 import { empreinte, limiter, normaliserEmail } from '../../securite';
 import { siteUrl } from '../../config';
 import {
-  ajouterTag, changerStatutEmail, changerStatutSms, contactParEmail, contactParId, enregistrerContact, normaliserTelephone,
+  ajouterTag, changerStatutEmail, changerStatutSms, contactParEmail, contactParId, enregistrerContact,
   type Contact, type PreuveAccord, type Provenance,
 } from '../contacts';
 import { champsPersonnalises, lireValeur } from '../contacts-outils/champs';
@@ -13,7 +13,8 @@ import { emettre } from '../evenements';
 import { inscrireSequence } from '../messages/sequences';
 import { adresseSure, estUuid, pagePourRendu, trouverBloc, type BlocInscription } from './pages';
 import { cheminEtape, etapeSuivante } from './parcours';
-import { indicatifDe } from './pays';
+import { normaliserTelephone } from '../telephone';
+import { PAYS } from './pays';
 import type { ReglagesEtape } from './etapes';
 import type { Saisie } from './visiteur';
 
@@ -90,9 +91,9 @@ export async function inscrire(e: EntreeInscription): Promise<Inscription> {
     const v = lire(c.name);
     if (!v) { if (c.required) return refus(`Fill in this field: ${c.label}.`); continue; }
     if (c.name === 'phone') {
-      const indicatif = indicatifDe(e.valeurs.f_phone_country);
-      if (!indicatif && !/^(\+|00)/.test(v)) return refus('Choose the country of your phone number.');
-      phone = normaliserTelephone(v, indicatif);
+      const pays = PAYS.find((p) => p.code === e.valeurs.f_phone_country)?.code;
+      if (!pays && !/^(\+|00)/.test(v)) return refus('Choose the country of your phone number.');
+      phone = normaliserTelephone(v, pays);
       if (!phone) return refus('Enter a valid phone number.');
       saisie.phone = phone;
     } else if (c.name === 'first_name' || c.name === 'last_name') saisie[c.name] = v.slice(0, 80);

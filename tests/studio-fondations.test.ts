@@ -2,7 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { q, one } from '../src/lib/db';
-import { enregistrerContact, ajouterTag, retirerTag, normaliserTelephone, changerStatutSms, chercherContacts } from '../src/lib/studio/contacts';
+import { enregistrerContact, ajouterTag, retirerTag, changerStatutSms, chercherContacts } from '../src/lib/studio/contacts';
+import { normaliserTelephone, telephoneImporte } from '../src/lib/studio/telephone';
 import { journal } from '../src/lib/studio/evenements';
 import { executerTaches, planifier } from '../src/lib/studio/taches';
 import { enCentimes, montant } from '../src/lib/studio/argent';
@@ -39,7 +40,27 @@ test('un téléphone sans indicatif n\'est accepté qu\'avec le pays choisi', ()
   assert.equal(normaliserTelephone('06 12 34 56 78', '33'), '+33612345678');
   assert.equal(normaliserTelephone('0033 6 12 34 56 78'), '+33612345678');
   assert.equal(normaliserTelephone('+1 (415) 555-0100'), '+14155550100');
-  assert.equal(normaliserTelephone('abc'), null);
+  for (const v of ['abc', 'At work: 06 12 34 56 78', '', null, 33612345678]) assert.equal(normaliserTelephone(v, 'FR'), null, String(v));
+  assert.deepEqual(['06 12 34 56', '06 12 34 56 78 90'].map((v) => normaliserTelephone(v, 'FR')), [null, null], 'trop court, trop long');
+});
+
+test('chaque pays écrit ses numéros à sa façon', () => {
+  const cas: [string, string, string][] = [
+    ['CI', '07 01 23 45 67', '+2250701234567'], ['BJ', '01 95 12 34 56', '+2290195123456'], ['CG', '06 123 4567', '+242061234567'], ['IT', '06 1234 5678', '+390612345678'], // le zéro reste
+    ['DO', '(809) 234-5678', '+18092345678'], ['JM', '876 210 1234', '+18762101234'], ['RU', '8 (912) 345-67-89', '+79123456789'], ['HU', '06 20 123 4567', '+36201234567'],
+    ['FR', '612345678', '+33612345678'], ['FR', '33612345678', '+33612345678'], ['DE', '4915123456789', '+4915123456789'], ['+1', '415 555 0100', '+14155550100'], ['+999', '415 555 0100', ''],
+    ['+7', '8 (912) 345-67-89', '+79123456789'], ['+ 33', '06 12 34 56 78', '+33612345678'], ['0033', '06 12 34 56 78', '+33612345678'], ['+1 809', '234-5678', ''],
+  ];
+  for (const [pays, ecrit, attendu] of cas) assert.equal(normaliserTelephone(ecrit, pays) ?? '', attendu, `${pays} ${ecrit}`);
+});
+
+test('un numéro venu d\'ailleurs a pu perdre son « + »', () => {
+  const cas: [string, string | null, string | null][] = [
+    ['33612345678', null, '+33612345678'], ['33612345678', 'FR', '+33612345678'], ['+33612345678', null, '+33612345678'], ['41791234567', 'FR', '+41791234567'], ['2250701234567', null, '+2250701234567'],
+    ['4155550101', 'US', '+14155550101'], ['13812345678', 'CN', '+8613812345678'], ['0612345678', 'FR', '+33612345678'], ['0612345678', null, null], ['4155550101', null, null],
+    ['4798765432', null, null], ['4798765432', 'US', null], ['4798765432', 'NO', '+4798765432'], // en Norvège, ou dans l'Arkansas
+  ];
+  for (const [ecrit, pays, attendu] of cas) assert.equal(telephoneImporte(ecrit, pays), attendu, `${ecrit} ${pays}`);
 });
 
 test('l\'accord SMS garde sa preuve', async () => {

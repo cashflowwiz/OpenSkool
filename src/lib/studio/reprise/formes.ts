@@ -18,8 +18,8 @@ const FORMES = {
   champ: ['fields', 'slug:t fieldName:t'],
   contact: ['contacts', `${DE_CONTACT} email:t? sourceURL:t? fields:l fields[]:o fields[].slug:t fields[].value:v? tags:l tags[]:o tags[].id:i tags[].name:t`],
   coursListe: ['courses', 'id:i name:t'],
-  cours: ['courses', 'name:t description:t? locale:t? image:o? image.url:t issueCertificateUponCompletion:b emailRemindersEnabled:b embeddedCode:t? coursePublicUrl:t? salesFunnelStepId:i?'],
-  module: ['courses', 'id:i name:t position:n lectures:l lectures[]:o lectures[].id:i lectures[].name:t lectures[].position:n lectures[].delayBeforePreviousLecture:n?'],
+  cours: ['courses', 'active:b name:t description:t? locale:t? image:o? image.url:t issueCertificateUponCompletion:b emailRemindersEnabled:b embeddedCode:t? coursePublicUrl:t? salesFunnelStepId:i?'],
+  module: ['courses', 'id:i name:t position:n lectures:l lectures[]:o lectures[].id:i lectures[].name:t lectures[].active:b lectures[].position:n lectures[].delayBeforePreviousLecture:n?'],
   inscription: ['enrollments', `id:i contact:o ${DE_CONTACT.split(' ').map((c) => `contact.${c}`).join(' ')} contact.email:t course:o course.id:i accessType:t=${ACCES} active:b`],
   communaute: ['communities', 'id:i name:t imagePath:t? communityPublicUrl:t?'],
   membre: ['members', 'id:i community:o community.id:i contact:o contact.id:i'],
@@ -29,7 +29,7 @@ const FORMES = {
   physique: ['products', `name:t description:t? currency:t price:n limitStock:b stock:n? images:l images[]:i pricePlan:o ${prix('pricePlan')} productVariants:l productVariants[]:o productVariants[].id:i productVariants[].price:n? productVariants[].stock:n? productVariants[].imageId:i? productVariants[].pricePlan:o? ${prix('productVariants[].pricePlan')} productVariants[].productOptionValues:l productVariants[].productOptionValues[].value:t`],
   prix: ['products', 'id:i name:t? category:t=digital|physical|whitelabel'],
   code: ['coupons', 'id:i code:t innerName:t? discountAmount:n discountType:t=fixed|percent expirationDate:d? limitOfUse:n? active:b'],
-  tunnel: ['funnels', 'id:i name:t?'],
+  tunnel: ['funnels', 'id:i name:t? isActive:b?'],
   etape: ['funnels', 'id:i name:t? type:t? url:t? position:n? offerId:i?'],
   offre: ['pages', 'digitalProductId:i? physicalProductId:i? bumps:l bumps[]:i coupons:l coupons[]:i saleLimit:n? saleSettings:o? saleSettings.paymentMethods:l'],
   campagne: ['campaigns', 'id:i name:t'],
@@ -40,7 +40,7 @@ const FORMES = {
   public: ['newsletters', 'id:i'],
   date: ['newsletters', 'scheduledAt:d?'],
   regleListe: ['rules', 'id:i'],
-  regle: ['rules', 'triggers:l triggers[]:o triggers[].type:t triggers[].details:o actions:l actions[]:o actions[].type:t actions[].details:o'],
+  regle: ['rules', 'state:o state.isActive:b triggers:l triggers[]:o triggers[].type:t triggers[].details:o actions:l actions[]:o actions[].type:t actions[].details:o'],
   message: ['rules', DE_MAIL],
 } as const satisfies Record<string, readonly [keyof typeof PARTIES, string]>;
 export type Forme = keyof typeof FORMES;

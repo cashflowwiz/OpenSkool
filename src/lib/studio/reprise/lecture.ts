@@ -67,12 +67,14 @@ async function champs(x: Contexte): Promise<boolean> {
   await poserChamps(x, lus);
   return true;
 }
+// Un compte peut donner à un champ d'office son identifiant pour nom : « street_address » se lit « Street address ».
+const nomDuChamp = (n: string, slug: string): string => (n && n !== slug ? n : CHAMPS_OFFICE.has(slug) ? slug.replace(/_/g, ' ').replace(/^[a-z]/, (c) => c.toUpperCase()) : slug);
 async function poserChamps(x: Contexte, trouves: Obj[]): Promise<void> {
   const [ici, deja] = await Promise.all([champsPersonnalises(), champsDuCompte(x.id)]);
   const prises = new Set([...deja.values()].map((c) => c.cle));
   const lus: Element[] = [];
   for (const [i, f] of trouves.entries()) {
-    const slug = texte(f.slug)?.slice(0, 100), label = nom(f.fieldName, 80) || slug || '';
+    const slug = texte(f.slug)?.slice(0, 100), label = nomDuChamp(nom(f.fieldName, 80), slug ?? '');
     if (!slug || DE_LA_FICHE.has(slug) || deja.has(slug)) continue;
     // Le même champ existe peut-être déjà ici, sous cette clé ou sous ce nom.
     const meme = ici.find((c) => !prises.has(c.key) && (c.key === cleDeChamp(slug) || c.label.trim().toLowerCase() === label.toLowerCase()));
@@ -130,7 +132,7 @@ const unCours = (x: Contexte) => detail(x, 'course', async (id, l) => {
   const delais = tous.flatMap((m) => m.lecons).filter((c) => c.delai).length;
   await poser(x.id, tous.flatMap((m, i): Element[] => [
     { kind: 'module', id: m.id, parent: id, position: i, name: m.title, data: { title: m.title } },
-    ...m.lecons.map((c, j): Element => ({ kind: 'lesson', id: c.id, parent: m.id, position: j, name: c.title, data: { title: c.title, course: id } })),
+    ...m.lecons.map((c, j): Element => ({ kind: 'lesson', id: c.id, parent: m.id, position: j, name: c.title, data: { title: c.title, course: id }, notes: c.eteinte ? [{ c: 'lecon_eteinte' }] : [] })),
   ]));
   if (data.image) await garder(x, l, [data.image]);
   await poser(x.id, [{ kind: 'course', id, position: l.position, name: data.title, data, notes: [...notes, ...(delais ? [{ c: 'lecon_delai', n: delais } as Note] : [])] }]);
@@ -216,10 +218,11 @@ async function imagesDesProduits(x: Contexte): Promise<boolean> {
   return true;
 }
 
-// Un prix que ne porte aucun produit n'est en vente nulle part : il n'est que signalé.
+// Un prix que ne porte aucun produit n'est en vente nulle part : il n'est que signalé. Celui d'un produit physique en a toujours un ;
+// quand ce produit a des tailles, ce sont leurs prix qui se vendent, pas le sien.
 const prixSeuls = async (x: Contexte): Promise<boolean> => {
   const connus = new Set((await q<{ plan: string }>(`select data->>'plan' as plan from import_items where import_id = $1 and kind = 'price'`, [x.id])).map((r) => r.plan));
-  return liste(x, '/payment/price-plans', 'prix', (o, id, position) => (connus.has(id) || o.category === 'whitelabel' ? [] : [{
+  return liste(x, '/payment/price-plans', 'prix', (o, id, position) => (connus.has(id) || o.category === 'whitelabel' || o.category === 'physical' ? [] : [{
     kind: 'price', id: `seul-${id}`, position, name: nom(o.name) || nom(o.innerName), data: {}, state: 'skipped', notes: [{ c: 'prix_detache', v: nom(o.name) || nom(o.innerName) }],
   }]));
 };
@@ -242,7 +245,7 @@ const unTunnel = (x: Contexte) => detail(x, 'funnel', async (id, l) => {
     const eid = ident(e.id);
     return eid ? [{ kind: 'step' as const, id: eid, parent: id, position: i, name: nom(e.name, 120) || 'Untitled step', data: { a_lire: true, type: texte(e.type) ?? 'unknown', url: texte(e.url), offre: ident(e.offerId) } }] : [];
   }));
-  await poser(x.id, [{ kind: 'funnel', id, position: l.position, name: nom(l.name, 120) || 'Untitled funnel', data: { types: etapes.map((e) => texte(e.type) ?? 'unknown') } }]);
+  await poser(x.id, [{ kind: 'funnel', id, position: l.position, name: nom(l.name, 120) || 'Untitled funnel', data: { types: etapes.map((e) => texte(e.type) ?? 'unknown') }, notes: l.data.eteint ? [{ c: 'tunnel_eteint' }] : [] }]);
 });
 
 const produitDe = (o: Obj): string | null => { const n = ident(o.digitalProductId), p = ident(o.physicalProductId); return n ? `d${n}` : p ? `p${p}` : null; };
@@ -380,7 +383,8 @@ const uneRegle = (x: Contexte) => detail(x, 'rule', async (id, l) => {
     const lue = traduireAction(a, message, c, carnet);
     if (lue) { actions.push(lue); if (lue.type === 'send_email') await garder(x, l, imagesDuTexte(lue.body_md)); }
   }
-  const data: RegleLue = { declencheurs: traduireDeclencheurs(o.triggers, carnet), actions, active: estObj(o.state) && ouiNon(o.state.isActive) === true };
+  const data: RegleLue = { declencheurs: traduireDeclencheurs(o.triggers, carnet), actions };
+  if (estObj(o.state) && ouiNon(o.state.isActive) === false) carnet.noter('regle_eteinte');
   await poser(x.id, [{ kind: 'rule', id, position: l.position, name: '', data, notes: carnet.notes() }]);
 });
 
@@ -402,7 +406,7 @@ export const LECTURE: Phase[] = [
   { nom: 'images', pour: ['products'], pas: imagesDesProduits },
   { nom: 'products', pour: ['products'], pas: prixSeuls },
   { nom: 'coupons', pour: ['products'], pas: codes },
-  { nom: 'funnels', pour: ['funnels'], pas: (x) => liste(x, '/funnels', 'tunnel', aLire('funnel')) },
+  { nom: 'funnels', pour: ['funnels'], pas: (x) => liste(x, '/funnels', 'tunnel', (o, id, position) => [{ kind: 'funnel', id, position, name: nom(o.name), data: { a_lire: true, eteint: ouiNon(o.isActive) === false } }]) },
   { nom: 'funnels', pour: ['funnels'], pas: unTunnel },
   { nom: 'pages', pour: ['funnels'], pas: uneEtape },
   { nom: 'campaigns', pour: ['emails'], pas: (x) => liste(x, '/mailing/campaigns', 'campagne', aLire('campaign')) },

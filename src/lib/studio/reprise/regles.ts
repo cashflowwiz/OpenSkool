@@ -36,5 +36,6 @@ export function nommer({ triggers, steps }: { triggers: Declencheur[]; steps: Et
   return couper(`${triggers.length ? phraseEvenement(triggers[0], noms) : quand ?? '…'} → ${steps.length ? phraseEtape(steps[0], noms, steps).titre : quoi ?? '…'}${steps.length > 1 ? `, +${steps.length - 1}` : ''}`, 120);
 }
 
+const MANQUES = new Set<string>(['regle_declencheur', 'regle_action', 'regle_cible'] satisfies Code[]);
 /** Les notes d'une règle qu'on ne peut pas créer : s'il ne lui manquait rien, c'est qu'elle était vide. */
-export const sansRien = (notes: Note[]): Note[] => (notes.length ? notes : [{ c: 'regle_vide' satisfies Code }]);
+export const sansRien = (notes: Note[]): Note[] => (notes.some((n) => MANQUES.has(n.c)) ? notes : [...notes, { c: 'regle_vide' satisfies Code }]);

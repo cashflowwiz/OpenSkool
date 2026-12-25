@@ -40,6 +40,8 @@ test('un prix, un code ou un stock illisible ne prend pas la valeur la plus cour
   assert.deepEqual([c({}).data!.actif, c({ active: undefined }).data!.actif, c({ limitOfUse: 'ten' }).data!.actif, c({ expirationDate: 'soon' }).data!.actif, c({ limitOfUse: '10' }).data!.max], [true, false, false, false, 10]);
   assert.deepEqual([c({ discountType: 'gift' }).data, codes(c({ discountType: 'gift' }))], [null, ['code_valeur']]);
   assert.deepEqual([c({}), c({ limitOfUse: 0 }), c({ expirationDate: 'soon' }), c({ limitOfUse: 0, active: false })].map(codes), [[], ['code_limite'], ['code_limite'], []], 'un code éteint se dit');
+  assert.deepEqual(['2027-01-31T12:00:00+01:00', '2027-01-31T11:00:00Z', '2027-01-31T12:00:00', '2027-01-31'].map((expirationDate) => [c({ expirationDate }).data!.expires, c({ expirationDate }).data!.actif]),
+    [['2027-01-31T11:00:00.000Z', true], ['2027-01-31T11:00:00.000Z', true], [null, false], [null, false]], 'une fin sans fuseau ne prend pas celui du serveur');
 
   const stock = (o: object) => traduirePhysique({ id: 1, name: 'Print', currency: 'usd', price: 2500, limitStock: true, stock: 5, productVariants: [], ...o }, 'p1').data.stock;
   assert.deepEqual([stock({}), stock({ limitStock: false }), stock({ limitStock: null }), stock({ stock: null }), stock({ limitStock: null, stock: null })], [5, null, 5, 0, null]);

@@ -4,12 +4,11 @@
 import 'server-only';
 import { enLettresSimples } from '../../lettres';
 import { normaliserEmail } from '../../securite';
-import { normaliserTelephone } from '../contacts';
+import { telephoneImporte } from '../telephone';
 import { lireValeur, type Champ } from '../contacts-outils/champs';
 import { lireAdresse } from '../webhooks/adresse';
 import { normaliserCode } from '../ventes/lecture';
 import { DEVISES } from '../ventes/reglages';
-import { indicatifDe } from '../tunnels/pays';
 import { adresseSure } from '../tunnels/pages';
 import type { But, Genre } from '../tunnels/modeles';
 import type { Dons } from '../ventes/acces';
@@ -26,7 +25,7 @@ const instant = (v: unknown): string | null => { const t = typeof v === 'string'
 
 // ── Champs et textes personnels ─────────────────────────────────────────────────────────────────────────────
 // Les champs d'office d'un compte systeme.io : ils ne sont créés ici que si un contact les remplit.
-export const CHAMPS_OFFICE = new Set(['first_name', 'surname', 'last_name', 'email', 'phone_number', 'country', 'street_address', 'city', 'state', 'postcode', 'company_name', 'tax_number']);
+export const CHAMPS_OFFICE = new Set(['first_name', 'surname', 'last_name', 'email', 'phone_number', 'country', 'street_address', 'street_number', 'neighborhood', 'city', 'state', 'postcode', 'company_name', 'tax_number']);
 /** Ceux que notre fiche a déjà. Un autre, même nommé « phone » ou « firstname », est un champ que la personne a créé. */
 export const DE_LA_FICHE = new Set(['first_name', 'surname', 'last_name', 'email', 'phone_number']);
 const DE_BASE: Record<string, string> = { first_name: 'first_name', firstname: 'first_name', surname: 'last_name', last_name: 'last_name', lastname: 'last_name', email: 'email', phone_number: 'phone', phone: 'phone' };
@@ -73,7 +72,7 @@ export function traduireContact(o: Obj, champs: Champs): { data: ContactLu | nul
 
   const fields: Record<string, unknown> = {};
   const numero = valeurs.get('phone_number');
-  const phone = numero ? normaliserTelephone(numero, indicatifDe(valeurs.get('country')?.toUpperCase())) : null;
+  const phone = numero ? telephoneImporte(numero, valeurs.get('country')) : null;
   if (numero && !phone) { fields[CLE_TELEPHONE] = couper(numero, 500); carnet.noter('contact_telephone'); }
   for (const [slug, v] of valeurs) {
     const c = DE_LA_FICHE.has(slug) ? null : champs.get(slug);
@@ -101,6 +100,7 @@ export function traduireCours(o: Obj): { data: CoursLu; notes: Note[] } {
   const carnet = new Carnet();
   const description = texteDe(texte(o.description) ?? '');
   if (description.length > 600) carnet.noter('cours_texte');
+  if (ouiNon(o.active) === false) carnet.noter('cours_eteint');
   if (ouiNon(o.issueCertificateUponCompletion)) carnet.noter('cours_certificat');
   if (ouiNon(o.emailRemindersEnabled)) carnet.noter('cours_rappel');
   if (!/^en([-_]|$)/i.test(texte(o.locale) ?? 'en')) carnet.noter('cours_langue');
@@ -115,15 +115,24 @@ export const estCommunaute = (id: string): boolean => id.startsWith('c');
 export function traduireCommunaute(o: Obj): CoursLu {
   return { title: ligne(o.name, 120) || 'Community', description: '', image: adresseSure(o.imagePath), url: texte(o.communityPublicUrl) };
 }
-export interface ModuleLu { id: string; title: string; position: number; lecons: { id: string; title: string; position: number; delai: boolean }[] }
+export interface ModuleLu { id: string; title: string; position: number; lecons: { id: string; title: string; position: number; delai: boolean; eteinte: boolean }[] }
 export function traduireModules(v: unknown): ModuleLu[] {
   const rang = (a: { position: number }, b: { position: number }) => a.position - b.position;
   return objets(v).flatMap((m, i) => {
     const id = ident(m.id);
     if (!id) return [];
-    const lecons = objets(m.lectures).flatMap((l, j) => { const lid = ident(l.id); return lid ? [{ id: lid, title: ligne(l.name, 160) || 'Untitled lesson', position: entier(l.position) ?? j, delai: (entier(l.delayBeforePreviousLecture) ?? 0) > 0 }] : []; });
+    const lecons = objets(m.lectures).flatMap((l, j) => { const lid = ident(l.id); return lid ? [{ id: lid, title: ligne(l.name, 160) || 'Untitled lesson', position: entier(l.position) ?? j, delai: (entier(l.delayBeforePreviousLecture) ?? 0) > 0, eteinte: ouiNon(l.active) === false }] : []; });
     return [{ id, title: ligne(m.name, 120) || 'Untitled module', position: entier(m.position) ?? i, lecons: lecons.sort(rang) }];
   }).sort(rang);
+}
+
+/** Ce qu'ouvre un accès à une formation. Seul « full » ouvre tout : une liste de modules ou un mot inconnu vaut une partie. `muet` :
+ *  ce que vaut un accès dont le compte ne dit rien. */
+type Ouverture = 'tout' | 'peu_a_peu' | 'partie';
+function ouverture(type: unknown, modules: unknown, muet: Ouverture = 'partie'): Ouverture {
+  const t = texte(type);
+  if (Array.isArray(modules) && modules.length) return 'partie';
+  return t === null ? muet : /^full/i.test(t) ? 'tout' : /^dripping/i.test(t) ? 'peu_a_peu' : 'partie';
 }
 
 export interface AccesLu { contact: string; email: string; status: EtatEmail; cours: string }
@@ -133,12 +142,11 @@ export function traduireAcces(o: Obj): { data: AccesLu | null; nom: string; ouvr
   const email = normaliserEmail(texte(c?.email) ?? ''), contact = ident(c?.id), cours = ident(f?.id);
   if (!c || !email || !contact || !cours) return null;
   // Rien ne s'ouvre sans un oui clair, ni quand le compte ne dit pas ce que la personne avait.
-  const carnet = new Carnet(), type = texte(o.accessType), ouvert = ouiNon(o.active) === true;
-  const partiel = type === null || /partial/i.test(type);
+  const carnet = new Carnet(), quoi = ouverture(o.accessType, null), ouvert = ouiNon(o.active) === true;
   if (!ouvert) carnet.noter('acces_ferme', email);
-  else if (partiel) carnet.noter('acces_partiel', email);
-  else if (/dripping/i.test(type)) carnet.noter('acces_progressif');
-  return { data: { contact, email, status: etatEmail(c), cours }, nom: email, ouvrir: ouvert && !partiel, notes: carnet.notes() };
+  else if (quoi === 'partie') carnet.noter('acces_partiel', email);
+  else if (quoi === 'peu_a_peu') carnet.noter('acces_progressif');
+  return { data: { contact, email, status: etatEmail(c), cours }, nom: email, ouvrir: ouvert && quoi !== 'partie', notes: carnet.notes() };
 }
 
 // ── Produits et prix ────────────────────────────────────────────────────────────────────────────────────────
@@ -194,14 +202,15 @@ export function traduireNumerique(o: Obj, id: string, fichiers: Map<string, { na
   const carnet = new Carnet();
   const cours = new Set<string>(), tags = new Set<string>(), files = new Map<string, { name: string; url: string }>();
   for (const r of objets(o.resources)) {
-    const acces = texte(r.enrollmentAccessType) ?? '';
     const course = ident(r.courseId);
     if ((entier(r.expirationPeriod) ?? 0) > 0 || texte(r.accessFrom)) carnet.noter('produit_fin');
     switch (r.type) {
-      case 'membership_course':
-        if (/partial/i.test(acces) || (Array.isArray(r.modules) && r.modules.length > 0)) carnet.noter('produit_partiel');
-        else if (course) { cours.add(course); if (/dripping/i.test(acces)) carnet.noter('produit_progressif'); } else carnet.noter('produit_cours');
+      case 'membership_course': {
+        const quoi = ouverture(r.enrollmentAccessType, r.modules, 'tout');
+        if (quoi === 'partie') carnet.noter('produit_partiel');
+        else if (course) { cours.add(course); if (quoi === 'peu_a_peu') carnet.noter('produit_progressif'); } else carnet.noter('produit_cours');
         break;
+      }
       case 'membership_course_bundle': carnet.noter('produit_pack'); break;
       case 'systemeio_tag': { const t = ident(texte(r.value) ?? r.value); if (t) tags.add(t); else carnet.noter('produit_tag'); break; }
       case 'community_access': { const c = ident(texte(r.value) ?? r.value); if (c) cours.add(idCommunaute(c)); else carnet.noter('produit_communaute'); break; }
@@ -261,7 +270,7 @@ export function traduireCode(o: Obj): { data: CodeLu | null; nom: string; notes:
   const brut = typeof o.discountAmount === 'number' ? o.discountAmount : Number(o.discountAmount);
   const value = fixe ? Math.round(brut) : Math.round(brut * 100) / 100;
   if (!(value > 0) || (fixe ? value > 99_999_999 || !DEVISES.includes(currency!) : value > 100)) { carnet.noter('code_valeur', nom); return rien(); }
-  const max = entier(o.limitOfUse), fin = instant(o.expirationDate);
+  const max = entier(o.limitOfUse), fin = /(?:z|[+-]\d{2}:?\d{2})$/i.test(texte(o.expirationDate) ?? '') ? instant(o.expirationDate) : null;
   // Une fin ou une limite qu'on ne sait pas lire : le code attend un regard, éteint.
   const clair = (fin !== null || o.expirationDate == null) && (max === null ? o.limitOfUse == null : max > 0), actif = ouiNon(o.active) === true;
   if (actif && !clair) carnet.noter('code_limite', nom);
@@ -380,11 +389,15 @@ export type ActionLue =
   | { type: 'send_sms'; body: string }
   | { type: 'notify_team'; to: string; subject: string; body: string }
   | { type: 'call_url'; url: string };
-export interface RegleLue { declencheurs: DeclencheurLu[]; actions: ActionLue[]; active: boolean }
+export interface RegleLue { declencheurs: DeclencheurLu[]; actions: ActionLue[] }
 
 const NOMS_DECLENCHEUR: Record<string, string> = { booking_created: 'New booking', course_completed: 'Course completed', module_completed: 'Module completed', checkbox: 'Box ticked in a form' };
 const NOMS_ACTION: Record<string, string> = { revoke_access_to_course: 'Remove access to a course', enroll_in_course: 'Give part of a course', send_webhook: 'Call a URL', send_sms: 'Send an SMS', send_email: 'Send an email' };
 
+/** « assign_to_pipeline_stage » se lit « Assign to pipeline stage ». */
+const enMots = (v: unknown): string => ligne(v, 60).replace(/_/g, ' ').replace(/^[a-z]/, (c) => c.toUpperCase());
+const communaute = (v: unknown): string | null => { const id = ident(v); return id && idCommunaute(id); };
+const choisi = (v: unknown): boolean => v != null && v !== '' && !(Array.isArray(v) && !v.length);
 export function traduireDeclencheurs(v: unknown, carnet: Carnet): DeclencheurLu[] {
   return objets(v).flatMap((t): DeclencheurLu[] => {
     const d = estObj(t.details) ? t.details : {};
@@ -394,12 +407,13 @@ export function traduireDeclencheurs(v: unknown, carnet: Carnet): DeclencheurLu[
       case 'tag_removed': return vers('tag.removed', 'tag_id', 'tag', d.tagId);
       case 'form_subscribed':
         // Une case cochée vaut souvent un accord : sans elle, la règle viserait tous les inscrits de la page.
-        if (texte(d.checkboxId)) { carnet.noter('regle_declencheur', NOMS_DECLENCHEUR.checkbox); return []; }
-        if (texte(d.buttonId)) carnet.noter('regle_bouton');
+        if (choisi(d.checkboxId)) { carnet.noter('regle_declencheur', NOMS_DECLENCHEUR.checkbox); return []; }
+        if (choisi(d.buttonId) || choisi(d.formIds)) carnet.noter('regle_bouton');
         return vers('form.submitted', 'step_id', 'step', d.funnelStepId);
       case 'page_visited': return vers('page.visited', 'step_id', 'step', d.funnelStepId);
       case 'campaign_completed': return vers('sequence.completed', 'sequence_id', 'campaign', d.campaignId);
       case 'enrolled_in_course': return vers('course.access_granted', 'course_id', 'course', d.courseId);
+      case 'enrolled_in_community': return vers('course.access_granted', 'course_id', 'course', communaute(d.communityId));
       case 'lecture_completed': {
         const lecon = ident(d.lectureId), cours = ident(d.courseId);
         if (lecon && cours) return [{ type: 'lesson.completed', cle: 'lesson_id', cible: { quoi: 'lesson', id: lecon }, cours }];
@@ -409,7 +423,7 @@ export function traduireDeclencheurs(v: unknown, carnet: Carnet): DeclencheurLu[
       case 'new_sale': return vers('offer.purchased', 'offer_id', 'vente', d.funnelStepId);
       case 'sale_canceled': return [...vers('charge.refunded', 'offer_id', 'vente', d.funnelStepId), ...vers('subscription.canceled', 'offer_id', 'vente', d.funnelStepId)];
       case 'subscription_payment_failed': return vers('subscription.past_due', 'offer_id', 'vente', d.funnelStepId);
-      default: carnet.noter('regle_declencheur', NOMS_DECLENCHEUR[String(t.type)] ?? ligne(t.type, 60).replace(/_/g, ' ')); return [];
+      default: carnet.noter('regle_declencheur', NOMS_DECLENCHEUR[String(t.type)] ?? enMots(t.type)); return [];
     }
   });
 }
@@ -418,13 +432,18 @@ export function traduireDeclencheurs(v: unknown, carnet: Carnet): DeclencheurLu[
 export function traduireAction(a: Obj, message: Obj | null, champs: Champs, carnet: Carnet): ActionLue | null {
   const d = estObj(a.details) ? a.details : {};
   const vers = (type: 'add_tag' | 'remove_tag' | 'enroll_sequence' | 'leave_sequence' | 'give_course', quoi: Cible['quoi'], brut: unknown): ActionLue | null => { const id = ident(brut); if (!id) { carnet.noter('regle_cible'); return null; } return { type, cible: { quoi, id } }; };
-  const perdue = (): null => { carnet.noter('regle_action', NOMS_ACTION[String(a.type)] ?? ligne(a.type, 60).replace(/_/g, ' ')); return null; };
+  const perdue = (): null => { carnet.noter('regle_action', NOMS_ACTION[String(a.type)] ?? enMots(a.type)); return null; };
   switch (a.type) {
     case 'add_tag': return vers('add_tag', 'tag', d.tagId);
     case 'remove_tag': return vers('remove_tag', 'tag', d.tagId);
     case 'subscribe_to_campaign': return vers('enroll_sequence', 'campaign', d.campaignId);
     case 'unsubscribe_from_campaign': return vers('leave_sequence', 'campaign', d.campaignId);
-    case 'enroll_in_course': return /partial/.test(texte(d.courseAccessType) ?? '') ? perdue() : vers('give_course', 'course', d.courseId);
+    case 'enroll_in_course': {
+      const quoi = ouverture(d.courseAccessType, d.courseModuleIds);
+      if (quoi === 'partie') return perdue();
+      if (quoi === 'peu_a_peu') carnet.noter('regle_progressif');
+      return vers('give_course', 'course', d.courseId);
+    }
     case 'send_email': {
       if (!message) return perdue();
       const m = traduireMail(message.content, champs);
@@ -445,6 +464,8 @@ export function traduireAction(a: Obj, message: Obj | null, champs: Champs, carn
       return { type: 'send_sms', body: couper(personnel(body, champs), 1600) };
     }
     case 'send_webhook': { const u = lireAdresse(d.webhookUrl); return 'url' in u ? { type: 'call_url', url: u.url } : perdue(); }
+    // Une communauté est ici une formation sans leçon. Leur documentation tait cette action ; leur tableau de bord la nomme ainsi.
+    case 'grant_access_to_community': return vers('give_course', 'course', communaute(d.communityId));
     default: return perdue();
   }
 }

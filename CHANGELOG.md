@@ -9,6 +9,16 @@ Everything published on GitHub, the latest first. OpenFunnel and OpenSkool are t
 - What a pop-up showed now comes over once, where its first button was. The other buttons lead to it.
 - Pictures in a gallery stay side by side, the words written above a question become its label, and sections keep the background color people see.
 
+### Phone numbers are read the way each country writes them
+- In 24 countries, like Ivory Coast, Benin, Russia and the Dominican Republic, a number typed on your forms the way people write it there was saved wrong, and texts couldn't reach the person. It's now right in every country.
+- If you have contacts there, check the numbers they gave before today.
+- Imports now understand numbers without their "+", like 33612345678, the way systeme.io keeps them.
+
+### The systeme.io import understands more of your account
+- A rule that gives access to a community now comes over.
+- The report names the lessons, courses, funnels and rules you had turned off there.
+- When systeme.io describes someone's access to a course in a way OpenFunnel doesn't know, the whole course no longer opens, and the report names the person.
+
 ## 2026-12-24
 
 ### Imports no longer guess who wants your emails
